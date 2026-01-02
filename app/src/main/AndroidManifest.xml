@@ -16,7 +16,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.HealthSetu"
         tools:targetApi="31">
-        
+
+
         <!-- Main Activity (Login) -->
         <activity
             android:name=".MainActivity"
