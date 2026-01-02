@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "109438786068",
+    "project_id": "healthsetu-3c5f6",
+    "storage_bucket": "healthsetu-3c5f6.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:109438786068:android:6ca18bf3603f019334e501",
+        "android_client_info": {
+          "package_name": "com.example.healthsetu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9Ye0oBateQLAQ8XDgjqm0meFybZkY7u0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
