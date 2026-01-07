@@ -148,8 +148,8 @@ class HomeActivity : AppCompatActivity() {
         
         // Book Checkup
         cardBookCheckup.setOnClickListener {
-            Toast.makeText(this, "Book Checkup", Toast.LENGTH_SHORT).show()
-            // TODO: Navigate to book checkup screen
+            val intent = Intent(this, BookCheckupActivity::class.java)
+            startActivity(intent)
         }
         
         // Medical Records
