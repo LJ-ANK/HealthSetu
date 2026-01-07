@@ -118,10 +118,20 @@ class HomeActivity : AppCompatActivity() {
     }
     
     private fun setupClickListeners() {
-        // Profile image - view profile
+        // Profile image - view profile / Logout
         profileImage.setOnClickListener {
-            Toast.makeText(this, "Profile clicked", Toast.LENGTH_SHORT).show()
-            // TODO: Navigate to profile screen
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Profile Options")
+                .setItems(arrayOf("View Profile", "Logout")) { _, which ->
+                    when (which) {
+                        0 -> Toast.makeText(this, "Profile feature coming soon", Toast.LENGTH_SHORT).show()
+                        1 -> {
+                            FirebaseManager.signOut()
+                            navigateToLogin()
+                        }
+                    }
+                }
+                .show()
         }
         
         // Notifications
