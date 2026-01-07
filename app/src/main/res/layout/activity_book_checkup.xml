@@ -147,7 +147,7 @@
                 android:layout_weight="1"
                 android:layout_marginEnd="8dp"
                 android:text="Select Date"
-                app:icon="@android:drawable/ic_menu_calendar" />
+                app:icon="@drawable/ic_calendar" />
 
             <Button
                 android:id="@+id/btnSelectTime"
@@ -157,7 +157,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="8dp"
                 android:text="Select Time"
-                app:icon="@android:drawable/ic_menu_recent_history" />
+                app:icon="@drawable/ic_time" />
         </LinearLayout>
 
         <TextView
