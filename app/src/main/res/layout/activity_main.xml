@@ -94,7 +94,6 @@
                 android:layout_width="72dp"
                 android:layout_height="72dp"
                 android:src="@android:drawable/ic_menu_add"
-                android:tint="@color/health_green"
                 app:tint="@color/health_green"
                 android:background="@drawable/bg_logo"
                 android:padding="16dp"

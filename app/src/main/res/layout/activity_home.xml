@@ -42,9 +42,9 @@
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_menu_myplaces"
                         android:scaleType="centerCrop"
-                        android:tint="@color/health_green"
                         android:padding="12dp"
-                        android:background="@color/light_surface_variant"/>
+                        android:background="@color/light_surface_variant"
+                        app:tint="@color/health_green" />
                 </androidx.cardview.widget.CardView>
 
                 <!-- User Info -->
@@ -103,10 +103,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_popup_reminder"
-                        android:tint="@color/white"
                         android:padding="12dp"
                         android:clickable="true"
-                        android:focusable="true" />
+                        android:focusable="true"
+                        app:tint="@color/white" />
                 </FrameLayout>
             </LinearLayout>
         </RelativeLayout>
@@ -275,9 +275,9 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:src="@android:drawable/ic_menu_agenda"
-                            android:tint="@color/health_green"
                             android:background="@drawable/bg_language_selector"
-                            android:padding="10dp"/>
+                            android:padding="10dp"
+                            app:tint="@color/health_green" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -317,9 +317,9 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:src="@android:drawable/ic_menu_today"
-                            android:tint="@color/health_blue"
                             android:background="@drawable/bg_language_selector"
-                            android:padding="10dp"/>
+                            android:padding="10dp"
+                            app:tint="@color/health_blue" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -368,9 +368,9 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:src="@android:drawable/ic_menu_report_image"
-                            android:tint="@color/accent_orange"
                             android:background="@drawable/bg_language_selector"
-                            android:padding="10dp"/>
+                            android:padding="10dp"
+                            app:tint="@color/accent_orange" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -410,9 +410,9 @@
                             android:layout_width="48dp"
                             android:layout_height="48dp"
                             android:src="@android:drawable/ic_dialog_info"
-                            android:tint="@color/accent_yellow"
                             android:background="@drawable/bg_language_selector"
-                            android:padding="10dp"/>
+                            android:padding="10dp"
+                            app:tint="@color/accent_yellow" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -492,9 +492,9 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:src="@android:drawable/ic_menu_compass"
-                        android:tint="@color/health_green"
                         android:padding="8dp"
-                        android:background="@drawable/bg_language_selector"/>
+                        android:background="@drawable/bg_language_selector"
+                        app:tint="@color/health_green" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -554,9 +554,9 @@
                         android:layout_width="48dp"
                         android:layout_height="48dp"
                         android:src="@android:drawable/ic_menu_today"
-                        android:tint="@color/health_blue"
                         android:padding="8dp"
-                        android:background="@drawable/bg_language_selector"/>
+                        android:background="@drawable/bg_language_selector"
+                        app:tint="@color/health_blue" />
 
                     <LinearLayout
                         android:layout_width="0dp"
