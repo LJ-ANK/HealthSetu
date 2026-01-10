@@ -332,23 +332,6 @@
                 android:padding="8dp" />
         </LinearLayout>
 
-        <!-- Emergency Access Button - More Prominent -->
-        <Button
-            android:id="@+id/emergencyButton"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_button_emergency"
-            android:text="@string/emergency_access"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="@color/accent_red"
-            android:drawableStart="@android:drawable/ic_dialog_alert"
-            android:drawableTint="@color/accent_red"
-            android:drawablePadding="8dp"
-            android:gravity="center"
-            android:elevation="0dp" />
-
         <Space
             android:layout_width="match_parent"
             android:layout_height="20dp" />
