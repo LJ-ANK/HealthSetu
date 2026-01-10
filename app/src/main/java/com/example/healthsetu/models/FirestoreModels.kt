@@ -16,6 +16,11 @@ data class User(
     val email: String? = null,
     val language: String = "en", // "en", "hi", "gu"
     val village: String? = null,
+    val hospital: String? = null,
+    val specialization: String? = null,
+    val medicalLicense: String? = null,
+    val organization: String? = null,
+    val designation: String? = null,
     val district: String? = null,
     val state: String? = null,
     val profilePictureUrl: String? = null,

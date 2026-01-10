@@ -50,4 +50,11 @@
     <string name="toast_signing_in">Signing in as %1$s\nPhone: %2$s</string>
     <string name="toast_registration_success">Registration successful!</string>
     <string name="toast_registration_failed">Registration failed: %1$s</string>
+
+    <!-- Additional fields for roles -->
+    <string name="hospital_clinic">Hospital / Clinic</string>
+    <string name="specialization">Specialization</string>
+    <string name="medical_license">Medical License Number</string>
+    <string name="organization_dept">Organization / Department</string>
+    <string name="designation">Designation</string>
 </resources>

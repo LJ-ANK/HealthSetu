@@ -30,6 +30,10 @@ class BookCheckupActivity : AppCompatActivity() {
     private var dateSelected = false
     private var timeSelected = false
     private var currentUser: User? = null
+    
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.onAttach(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

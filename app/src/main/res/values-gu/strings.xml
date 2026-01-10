@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HealthSetu</string>
+    
+    <!-- Login Screen -->
+    <string name="welcome_back">સ્વાગત છે!</string>
+    <string name="sign_in_continue">ચાલુ રાખવા માટે સાઇન ઇન કરો</string>
+    <string name="i_am_a">હું છું</string>
+    <string name="phone_number">ફોન નંબર</string>
+    <string name="password">પાસવર્ડ</string>
+    <string name="forgot_password">પાસવર્ડ ભૂલી ગયા?</string>
+    <string name="sign_in">સાઇન ઇન કરો</string>
+    <string name="dont_have_account">એકાઉન્ટ નથી?</string>
+    <string name="register">નોંધણી કરો</string>
+    <string name="emergency_access">⚠ કટોકટી પ્રવેશ</string>
+    
+    <!-- Registration Screen -->
+    <string name="create_account">એકાઉન્ટ બનાવો</string>
+    <string name="join_healthsetu">HealthSetu સમુદાયમાં જોડાઓ</string>
+    <string name="full_name">પૂરું નામ</string>
+    <string name="village_city">ગામ / શહેર</string>
+    <string name="confirm_password">પાસવર્ડની પુષ્ટિ કરો</string>
+    <string name="password_hint">ઓછામાં ઓછા 6 અક્ષરો</string>
+    <string name="agree_terms">હું નિયમો અને શરતો સાથે સંમત છું</string>
+    <string name="already_have_account">પહેલેથી એકાઉન્ટ છે?</string>
+    <string name="back">પાછા</string>
+    
+    <!-- Roles -->
+    <string name="role_villager">ગ્રામજન</string>
+    <string name="role_health_worker">આરોગ્ય\nકાર્યકર</string>
+    <string name="role_doctor">ડૉક્ટર</string>
+    
+    <!-- Validation Messages -->
+    <string name="error_phone_required">ફોન નંબર જરૂરી છે</string>
+    <string name="error_password_required">પાસવર્ડ જરૂરી છે</string>
+    <string name="error_invalid_phone">કૃપા કરીને માન્ય 10 અંકનો ફોન નંબર દાખલ કરો</string>
+    <string name="error_invalid_password">પાસવર્ડ ઓછામાં ઓછો 6 અક્ષરોનો હોવો જોઈએ</string>
+    <string name="error_name_required">નામ જરૂરી છે</string>
+    <string name="error_village_required">ગામ/શહેર જરૂરી છે</string>
+    <string name="error_password_mismatch">પાસવર્ડ મેળ ખાતા નથી</string>
+    <string name="error_terms_required">કૃપા કરીને નિયમો અને શરતો સ્વીકારો</string>
+    
+    <!-- Toast Messages -->
+    <string name="toast_forgot_password">પાસવર્ડ ભૂલી ગયા પર ક્લિક કર્યું</string>
+    <string name="toast_register">રજીસ્ટર પર ક્લિક કર્યું</string>
+    <string name="toast_emergency">કટોકટી પ્રવેશ સક્રિય</string>
+    <string name="toast_signing_in">સાઇન ઇન થઈ રહ્યું છે: %1$s\nફોન: %2$s</string>
+    <string name="toast_registration_success">નોંધણી સફળ!</string>
+    <string name="toast_registration_failed">નોંધણી નિષ્ફળ: %1$s</string>
+
+    <!-- Additional fields for roles -->
+    <string name="hospital_clinic">હોસ્પિટલ / ક્લિનિક</string>
+    <string name="specialization">વિશેષતા</string>
+    <string name="medical_license">મેડિકલ લાયસન્સ નંબર</string>
+    <string name="organization_dept">સંસ્થા / વિભાગ</string>
+    <string name="designation">હોદ્દો</string>
+</resources>
