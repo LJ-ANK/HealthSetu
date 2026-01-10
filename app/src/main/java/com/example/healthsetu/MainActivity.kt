@@ -21,7 +21,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var signInButton: Button
     private lateinit var forgotPassword: TextView
     private lateinit var registerLink: TextView
-    private lateinit var emergencyButton: Button
     
     // Text views that need to be updated based on language
     private lateinit var welcomeText: TextView
@@ -95,7 +94,6 @@ class MainActivity : AppCompatActivity() {
         signInButton = findViewById(R.id.signInButton)
         forgotPassword = findViewById(R.id.forgotPassword)
         registerLink = findViewById(R.id.registerLink)
-        emergencyButton = findViewById(R.id.emergencyButton)
         
         // Text views for language updates
         welcomeText = findViewById(R.id.welcomeText)
@@ -154,11 +152,6 @@ class MainActivity : AppCompatActivity() {
         registerLink.setOnClickListener {
             val intent = Intent(this, RegisterActivity::class.java)
             startActivity(intent)
-        }
-        
-        // Emergency Button
-        emergencyButton.setOnClickListener {
-            Toast.makeText(this, getString(R.string.toast_emergency), Toast.LENGTH_SHORT).show()
         }
     }
     

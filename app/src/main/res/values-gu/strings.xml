@@ -54,4 +54,33 @@
     <string name="medical_license">મેડિકલ લાયસન્સ નંબર</string>
     <string name="organization_dept">સંસ્થા / વિભાગ</string>
     <string name="designation">હોદ્દો</string>
+
+    <!-- Home Page Actions -->
+    <string name="action_health_card">હેલ્થ કાર્ડ</string>
+    <string name="action_book_checkup">ચેકઅપ બુક કરો</string>
+    <string name="action_medical_records">મેડિકલ રેકોર્ડ્સ</string>
+    <string name="action_health_alerts">હેલ્થ એલર્ટ્સ</string>
+    <string name="action_emergency_sos">🚨 ઈમરજન્સી SOS</string>
+    
+    <!-- Doctor Actions -->
+    <string name="action_appointments">એપોઈન્ટમેન્ટ્સ</string>
+    <string name="action_consultations">પરામર્શ</string>
+    <string name="action_patient_records">પેશન્ટ રેકોર્ડ્સ</string>
+    <string name="action_schedule">શેડ્યૂલ</string>
+    <string name="doctor_dashboard">ડૉક્ટર ડેશબોર્ડ</string>
+    
+    <!-- Health Worker Actions -->
+    <string name="action_household_visits">ઘરની મુલાકાતો</string>
+    <string name="action_community_screening">સામુદાયિક સ્ક્રિનિંગ</string>
+    <string name="action_medicine_delivery">દવા વિતરણ</string>
+    <string name="action_vaccination_drive">રસીકરણ અભિયાન</string>
+    <string name="hw_dashboard">HW ડેશબોર્ડ</string>
+    
+    <!-- Quick Stats -->
+    <string name="stat_health_score">હેલ્થ સ્કોર</string>
+    <string name="stat_checkups">ચેકઅપ્સ</string>
+    <string name="stat_reports">રિપોર્ટ્સ</string>
+    <string name="stat_patients_today">આજના દર્દીઓ</string>
+    <string name="stat_pending_visits">બાકી મુલાકાતો</string>
+    <string name="stat_completed_tasks">પૂર્ણ</string>
 </resources>
