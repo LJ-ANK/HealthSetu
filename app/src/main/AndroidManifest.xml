@@ -38,10 +38,22 @@
             android:parentActivityName=".MainActivity" />
         
         <!-- Home Activity -->
+
+
+
+
         <activity
             android:name=".HomeActivity"
             android:exported="false"
             android:theme="@style/Theme.HealthSetu" />
+
+        <!-- Book Checkup Activity -->
+        <activity
+            android:name=".BookCheckupActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Book Checkup"
+            android:parentActivityName=".HomeActivity" />
     </application>
 
 </manifest>

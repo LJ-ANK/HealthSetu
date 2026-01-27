@@ -50,4 +50,40 @@
     <string name="toast_signing_in">Signing in as %1$s\nPhone: %2$s</string>
     <string name="toast_registration_success">Registration successful!</string>
     <string name="toast_registration_failed">Registration failed: %1$s</string>
+
+    <!-- Additional fields for roles -->
+    <string name="hospital_clinic">Hospital / Clinic</string>
+    <string name="specialization">Specialization</string>
+    <string name="medical_license">Medical License Number</string>
+    <string name="organization_dept">Organization / Department</string>
+    <string name="designation">Designation</string>
+
+    <!-- Home Page Actions -->
+    <string name="action_health_card">Health Card</string>
+    <string name="action_book_checkup">Book Checkup</string>
+    <string name="action_medical_records">Medical Records</string>
+    <string name="action_health_alerts">Health Alerts</string>
+    <string name="action_emergency_sos">🚨 EMERGENCY SOS</string>
+    
+    <!-- Doctor Actions -->
+    <string name="action_appointments">Appointments</string>
+    <string name="action_consultations">Consultations</string>
+    <string name="action_patient_records">Patient Records</string>
+    <string name="action_schedule">Schedule</string>
+    <string name="doctor_dashboard">Doctor Dashboard</string>
+    
+    <!-- Health Worker Actions -->
+    <string name="action_household_visits">Household Visits</string>
+    <string name="action_community_screening">Community Screening</string>
+    <string name="action_medicine_delivery">Medicine Delivery</string>
+    <string name="action_vaccination_drive">Vaccination Drive</string>
+    <string name="hw_dashboard">HW Dashboard</string>
+    
+    <!-- Quick Stats -->
+    <string name="stat_health_score">Health Score</string>
+    <string name="stat_checkups">Checkups</string>
+    <string name="stat_reports">Reports</string>
+    <string name="stat_patients_today">Patients Today</string>
+    <string name="stat_pending_visits">Pending Visits</string>
+    <string name="stat_completed_tasks">Completed</string>
 </resources>

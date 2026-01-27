@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HealthSetu</string>
+    
+    <!-- Login Screen -->
+    <string name="welcome_back">स्वागत है!</string>
+    <string name="sign_in_continue">जारी रखने के लिए साइन इन करें</string>
+    <string name="i_am_a">मैं हूँ</string>
+    <string name="phone_number">फोन नंबर</string>
+    <string name="password">पासवर्ड</string>
+    <string name="forgot_password">पासवर्ड भूल गए?</string>
+    <string name="sign_in">साइन इन करें</string>
+    <string name="dont_have_account">खाता नहीं है?</string>
+    <string name="register">रजिस्टर करें</string>
+    <string name="emergency_access">⚠ आपातकालीन पहुंच</string>
+    
+    <!-- Registration Screen -->
+    <string name="create_account">खाता बनाएं</string>
+    <string name="join_healthsetu">HealthSetu समुदाय में शामिल हों</string>
+    <string name="full_name">पूरा नाम</string>
+    <string name="village_city">गांव / शहर</string>
+    <string name="confirm_password">पासवर्ड की पुष्टि करें</string>
+    <string name="password_hint">कम से कम 6 अक्षर</string>
+    <string name="agree_terms">मैं नियम और शर्तों से सहमत हूँ</string>
+    <string name="already_have_account">पहले से खाता है?</string>
+    <string name="back">पीछे</string>
+    
+    <!-- Roles -->
+    <string name="role_villager">ग्रामीण</string>
+    <string name="role_health_worker">स्वास्थ्य\nकार्यकर्ता</string>
+    <string name="role_doctor">डॉक्टर</string>
+    
+    <!-- Validation Messages -->
+    <string name="error_phone_required">फोन नंबर आवश्यक है</string>
+    <string name="error_password_required">पासवर्ड आवश्यक है</string>
+    <string name="error_invalid_phone">कृपया मान्य 10 अंकों का फोन नंबर दर्ज करें</string>
+    <string name="error_invalid_password">पासवर्ड कम से कम 6 अक्षरों का होना चाहिए</string>
+    <string name="error_name_required">नाम आवश्यक है</string>
+    <string name="error_village_required">गांव/शहर आवश्यक है</string>
+    <string name="error_password_mismatch">पासवर्ड मेल नहीं खाते</string>
+    <string name="error_terms_required">कृपया नियम और शर्तें स्वीकार करें</string>
+    
+    <!-- Toast Messages -->
+    <string name="toast_forgot_password">पासवर्ड भूल गए पर क्लिक किया</string>
+    <string name="toast_register">रजिस्टर पर क्लिक किया</string>
+    <string name="toast_emergency">आपातकालीन पहुंच सक्रिय</string>
+    <string name="toast_signing_in">साइन इन हो रहा है: %1$s\nफोन: %2$s</string>
+    <string name="toast_registration_success">पंजीकरण सफल!</string>
+    <string name="toast_registration_failed">पंजीकरण विफल: %1$s</string>
+
+    <!-- Additional fields for roles -->
+    <string name="hospital_clinic">अस्पताल / क्लिनिक</string>
+    <string name="specialization">विशेषज्ञता</string>
+    <string name="medical_license">मेडिकल लाइसेंस नंबर</string>
+    <string name="organization_dept">संगठन / विभाग</string>
+    <string name="designation">पद</string>
+
+    <!-- Home Page Actions -->
+    <string name="action_health_card">स्वास्थ्य कार्ड</string>
+    <string name="action_book_checkup">चेकअप बुक करें</string>
+    <string name="action_medical_records">चिकित्सा रिकॉर्ड</string>
+    <string name="action_health_alerts">स्वास्थ्य अलर्ट</string>
+    <string name="action_emergency_sos">🚨 आपातकालीन एसओएस</string>
+    
+    <!-- Doctor Actions -->
+    <string name="action_appointments">नियुक्तियां</string>
+    <string name="action_consultations">परामर्श</string>
+    <string name="action_patient_records">रोगी रिकॉर्ड</string>
+    <string name="action_schedule">समय सारणी</string>
+    <string name="doctor_dashboard">डॉक्टर डैशबोर्ड</string>
+    
+    <!-- Health Worker Actions -->
+    <string name="action_household_visits">घरेलू मुलाकातें</string>
+    <string name="action_community_screening">सामुदायिक स्क्रीनिंग</string>
+    <string name="action_medicine_delivery">दवा वितरण</string>
+    <string name="action_vaccination_drive">टीकाकरण अभियान</string>
+    <string name="hw_dashboard">एचडब्ल्यू डैशबोर्ड</string>
+    
+    <!-- Quick Stats -->
+    <string name="stat_health_score">स्वास्थ्य स्कोर</string>
+    <string name="stat_checkups">चेकअप</string>
+    <string name="stat_reports">रिपोर्ट</string>
+    <string name="stat_patients_today">आज के मरीज</string>
+    <string name="stat_pending_visits">लंबित मुलाकातें</string>
+    <string name="stat_completed_tasks">पूर्ण</string>
+</resources>
