@@ -26,7 +26,7 @@ import com.example.healthsetu.data.local.converters.DatabaseConverters
         VaccinationRecordEntity::class
     ],
     version = 1,
-    exportSchema = true
+    exportSchema = false
 )
 @TypeConverters(DatabaseConverters::class)
 abstract class HealthSetuDatabase : RoomDatabase() {

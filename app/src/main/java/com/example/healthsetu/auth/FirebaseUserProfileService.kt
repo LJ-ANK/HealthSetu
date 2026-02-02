@@ -56,7 +56,9 @@ class FirebaseUserProfileService @Inject constructor(
                 .await()
             
             // Store offline copy for offline access
-            secureStorageService.storeOfflineUserData(userDocument as Map<String, Any>)
+            secureStorageService.storeOfflineUserData(
+                userDocument.mapValues { it.value ?: "" }
+            )
             
             // Log analytics event
             firebaseManager.logAnalyticsEvent(
@@ -154,7 +156,7 @@ class FirebaseUserProfileService @Inject constructor(
                     ),
                     createdAt = data["createdAt"] as? Timestamp,
                     lastLoginAt = data["lastLoginAt"] as? Timestamp,
-                    profileData = data["profileData"] as? Map<String, Any> ?: emptyMap()
+                    profileData = (data["profileData"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value ?: "" } ?: emptyMap()
                 )
                 
                 // Update offline copy
@@ -180,7 +182,7 @@ class FirebaseUserProfileService @Inject constructor(
                         ),
                         createdAt = offlineData["createdAt"] as? Timestamp,
                         lastLoginAt = offlineData["lastLoginAt"] as? Timestamp,
-                        profileData = offlineData["profileData"] as? Map<String, Any> ?: emptyMap()
+                        profileData = (offlineData["profileData"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value ?: "" } ?: emptyMap()
                     )
                 } else {
                     null
@@ -207,7 +209,7 @@ class FirebaseUserProfileService @Inject constructor(
                     ),
                     createdAt = offlineData["createdAt"] as? Timestamp,
                     lastLoginAt = offlineData["lastLoginAt"] as? Timestamp,
-                    profileData = offlineData["profileData"] as? Map<String, Any> ?: emptyMap()
+                    profileData = (offlineData["profileData"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value ?: "" } ?: emptyMap()
                 )
             } else {
                 null

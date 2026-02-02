@@ -48,7 +48,7 @@ class HealthCardActivity : AppCompatActivity() {
 
     private fun setupToolkit() {
         toolbar.setNavigationOnClickListener {
-            onBackPressed()
+            onBackPressedDispatcher.onBackPressed()
         }
     }
 
@@ -76,7 +76,7 @@ class HealthCardActivity : AppCompatActivity() {
 
     private fun updateUI(user: User) {
         userName.text = user.name
-        userRole.text = user.role.capitalize()
+        userRole.text = user.role.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
         userIdText.text = "ID: ${user.id}"
         userPhone.text = user.phone
         userDistrict.text = user.district ?: "Not Specified"

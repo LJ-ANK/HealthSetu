@@ -155,6 +155,13 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(this, RegisterActivity::class.java)
             startActivity(intent)
         }
+        
+        // Emergency Button
+        val emergencyButton = findViewById<Button>(R.id.emergencyButton)
+        emergencyButton.setOnClickListener {
+            Toast.makeText(this, getString(R.string.emergency_access), Toast.LENGTH_SHORT).show()
+            // TODO: Implement emergency access functionality
+        }
     }
     
     private fun handleSignIn() {
@@ -210,6 +217,9 @@ class MainActivity : AppCompatActivity() {
                             val user = document.toObject(com.example.healthsetu.models.User::class.java)
                             
                             if (user?.role == selectedRole) {
+                                // Update last login timestamp
+                                document.reference.update("lastLogin", com.google.firebase.Timestamp.now())
+                                
                                 Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
                                 
                                 val intent = Intent(this, HomeActivity::class.java)
@@ -219,12 +229,12 @@ class MainActivity : AppCompatActivity() {
                             } else {
                                 signInButton.isEnabled = true
                                 signInButton.text = getString(R.string.sign_in)
-                                Toast.makeText(this, "Wrong role selected", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this, "Wrong role selected. Please select: ${user?.role}", Toast.LENGTH_LONG).show()
                             }
                         } else {
                             signInButton.isEnabled = true
                             signInButton.text = getString(R.string.sign_in)
-                            Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "User data not found. Please register first.", Toast.LENGTH_SHORT).show()
                         }
                     }
                     .addOnFailureListener { exception ->

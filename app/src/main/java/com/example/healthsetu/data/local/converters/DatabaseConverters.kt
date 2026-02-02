@@ -73,99 +73,6 @@ class DatabaseConverters {
 }
 
 /**
- * Data classes for structured JSON storage in database
- */
-
-/**
- * Emergency contact information
- */
-data class EmergencyContact(
-    val name: String,
-    val relationship: String, // SPOUSE, PARENT, CHILD, SIBLING, FRIEND, etc.
-    val phoneNumber: String,
-    val isPrimary: Boolean = false
-)
-
-/**
- * Medication information
- */
-data class Medication(
-    val name: String,
-    val dosage: String,
-    val frequency: String, // ONCE_DAILY, TWICE_DAILY, THREE_TIMES_DAILY, etc.
-    val startDate: Long?,
-    val endDate: Long?,
-    val instructions: String?,
-    val isActive: Boolean = true
-)
-
-/**
- * Allergy information
- */
-data class Allergy(
-    val allergen: String,
-    val severity: String, // MILD, MODERATE, SEVERE, LIFE_THREATENING
-    val reaction: String?,
-    val notes: String?
-)
-
-/**
- * Chronic condition information
- */
-data class ChronicCondition(
-    val condition: String,
-    val diagnosedDate: Long?,
-    val severity: String?, // MILD, MODERATE, SEVERE
-    val status: String, // ACTIVE, CONTROLLED, REMISSION
-    val notes: String?
-)
-
-/**
- * Symptom information
- */
-data class Symptom(
-    val name: String,
-    val severity: String, // MILD, MODERATE, SEVERE
-    val duration: String?, // Duration description
-    val notes: String?
-)
-
-/**
- * Medical summary for emergencies
- */
-data class MedicalSummary(
-    val bloodGroup: String,
-    val allergies: List<String>,
-    val chronicConditions: List<String>,
-    val currentMedications: List<String>,
-    val emergencyNotes: String?
-)
-
-/**
- * Vaccination information
- */
-data class VaccinationInfo(
-    val vaccineName: String,
-    val doseNumber: Int,
-    val dateGiven: Long,
-    val batchNumber: String?,
-    val administeredBy: String,
-    val siteOfInjection: String?,
-    val adverseEvents: List<String>?
-)
-
-/**
- * Location information
- */
-data class LocationInfo(
-    val latitude: Double,
-    val longitude: Double,
-    val accuracy: Float?,
-    val address: String?,
-    val timestamp: Long
-)
-
-/**
  * Vital signs ranges for validation
  */
 object VitalSignsRanges {
@@ -206,25 +113,26 @@ enum class RiskLevel(val displayName: String, val priority: Int) {
 }
 
 /**
- * Gender definitions
+ * Location information
  */
-enum class Gender(val displayName: String) {
-    MALE("Male"),
-    FEMALE("Female"),
-    OTHER("Other")
-}
+data class LocationInfo(
+    val latitude: Double,
+    val longitude: Double,
+    val accuracy: Float?,
+    val address: String?,
+    val timestamp: Long
+)
 
 /**
- * Blood group definitions
+ * Medical summary for emergencies
  */
-enum class BloodGroup(val displayName: String) {
-    A_POSITIVE("A+"),
-    A_NEGATIVE("A-"),
-    B_POSITIVE("B+"),
-    B_NEGATIVE("B-"),
-    AB_POSITIVE("AB+"),
-    AB_NEGATIVE("AB-"),
-    O_POSITIVE("O+"),
-    O_NEGATIVE("O-"),
-    UNKNOWN("Unknown")
-}
+data class MedicalSummary(
+    val bloodGroup: String,
+    val allergies: List<String>,
+    val chronicConditions: List<String>,
+    val currentMedications: List<String>,
+    val emergencyNotes: String?
+)
+
+// Note: Other data classes like EmergencyContact, Medication, Allergy, ChronicCondition, 
+// Gender, and BloodGroup are defined in HealthCardModels.kt to avoid duplication

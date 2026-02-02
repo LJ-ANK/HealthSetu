@@ -522,7 +522,7 @@ class FirebaseAuthenticationService @Inject constructor(
                     ),
                     createdAt = data["createdAt"] as? Timestamp,
                     lastLoginAt = data["lastLoginAt"] as? Timestamp,
-                    profileData = data["profileData"] as? Map<String, Any> ?: emptyMap()
+                    profileData = (data["profileData"] as? Map<*, *>)?.mapKeys { it.key.toString() }?.mapValues { it.value ?: "" } ?: emptyMap()
                 )
             } else {
                 null

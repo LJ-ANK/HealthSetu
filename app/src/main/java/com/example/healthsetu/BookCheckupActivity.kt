@@ -27,6 +27,7 @@ class BookCheckupActivity : AppCompatActivity() {
     private lateinit var btnSelectTime: Button
     private lateinit var tvSelectedDateTime: TextView
     private lateinit var btnSubmitBooking: Button
+    private lateinit var backButton: android.widget.ImageView
 
     private var selectedCalendar = Calendar.getInstance()
     private var dateSelected = false
@@ -47,6 +48,7 @@ class BookCheckupActivity : AppCompatActivity() {
     }
 
     private fun initializeViews() {
+        backButton = findViewById(R.id.backButton)
         symptomChipGroup = findViewById(R.id.symptomChipGroup)
         etNotes = findViewById(R.id.etNotes)
         btnSelectDate = findViewById(R.id.btnSelectDate)
@@ -68,6 +70,10 @@ class BookCheckupActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
+        backButton.setOnClickListener {
+            finish()
+        }
+        
         btnSelectDate.setOnClickListener {
             showDatePicker()
         }

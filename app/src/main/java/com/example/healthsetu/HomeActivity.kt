@@ -8,10 +8,13 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.User
+import com.example.healthsetu.models.GeoLocation
+import com.example.healthsetu.models.Emergency
 import com.google.firebase.Timestamp
 import java.util.Calendar
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,6 +50,25 @@ class HomeActivity : AppCompatActivity() {
         
         // Load user data
         loadUserData()
+        
+        // Setup back press handling
+        setupBackPressHandling()
+    }
+    
+    private fun setupBackPressHandling() {
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                androidx.appcompat.app.AlertDialog.Builder(this@HomeActivity)
+                    .setTitle("Exit App")
+                    .setMessage("Do you want to exit HealthSetu?")
+                    .setPositiveButton("Yes") { _, _ ->
+                        finish()
+                    }
+                    .setNegativeButton("No", null)
+                    .show()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, callback)
         
         // Set up common click listeners
         setupCommonClickListeners()
@@ -120,10 +142,11 @@ class HomeActivity : AppCompatActivity() {
         val cardBookCheckup = view.findViewById<CardView>(R.id.cardBookCheckup)
         val cardMedicalRecords = view.findViewById<CardView>(R.id.cardMedicalRecords)
         val cardAlerts = view.findViewById<CardView>(R.id.cardAlerts)
-        val emergencySOS = view.findViewById<Button>(R.id.emergencySOS)
+        val cardEmergency = view.findViewById<CardView>(R.id.cardEmergency)
+        val emergencySOS = view.findViewById<ImageView>(R.id.emergencySOS)
 
         cardHealthCard.setOnClickListener {
-            Toast.makeText(this, "Opening Health Card...", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, HealthCardActivity::class.java))
         }
         cardBookCheckup.setOnClickListener {
             startActivity(Intent(this, BookCheckupActivity::class.java))
@@ -133,6 +156,9 @@ class HomeActivity : AppCompatActivity() {
         }
         cardAlerts.setOnClickListener {
             Toast.makeText(this, "Health Alerts", Toast.LENGTH_SHORT).show()
+        }
+        cardEmergency.setOnClickListener {
+            handleEmergencySOS()
         }
         emergencySOS.setOnClickListener {
             handleEmergencySOS()
@@ -260,14 +286,14 @@ class HomeActivity : AppCompatActivity() {
         val userPhone = currentUser?.phone ?: ""
 
         val geoLocation = if (location != null) {
-            com.example.healthsetu.models.GeoLocation(
+            GeoLocation(
                 latitude = location.latitude,
                 longitude = location.longitude,
                 accuracy = location.accuracy
             )
         } else null
 
-        val emergency = com.example.healthsetu.models.Emergency(
+        val emergency = Emergency(
             userId = userId,
             userName = userName,
             userPhone = userPhone,
@@ -302,16 +328,5 @@ class HomeActivity : AppCompatActivity() {
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()
-    }
-    
-    override fun onBackPressed() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Exit App")
-            .setMessage("Do you want to exit HealthSetu?")
-            .setPositiveButton("Yes") { _, _ ->
-                super.onBackPressed()
-            }
-            .setNegativeButton("No", null)
-            .show()
     }
 }

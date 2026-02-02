@@ -96,8 +96,6 @@ class FirebaseConfigService @Inject constructor() {
             // Enable offline persistence if not already enabled
             try {
                 val settings = FirebaseFirestoreSettings.Builder()
-                    .setPersistenceEnabled(true)
-                    .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
                     .build()
                 
                 firestore.firestoreSettings = settings

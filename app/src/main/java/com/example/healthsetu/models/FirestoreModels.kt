@@ -63,26 +63,7 @@ data class Vaccination(
     val administeredBy: String? = null
 )
 
-/**
- * Emergency contact information
- */
-data class EmergencyContact(
-    val name: String = "",
-    val relationship: String = "",
-    val phone: String = "",
-    val alternatePhone: String? = null
-)
-
-/**
- * Medical history entry
- */
-data class MedicalHistoryEntry(
-    val date: Timestamp? = null,
-    val condition: String = "",
-    val treatment: String? = null,
-    val doctor: String? = null,
-    val notes: String? = null
-)
+// EmergencyContact and MedicalHistoryEntry are defined in HealthCardModels.kt
 
 /**
  * Health Worker model

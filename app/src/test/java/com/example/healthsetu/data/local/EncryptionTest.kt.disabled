@@ -1,19 +1,19 @@
 package com.example.healthsetu.data.local
 
+import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.*
 import org.junit.runner.RunWith
-import android.content.Context
+import org.junit.runners.JUnit4
+import kotlinx.coroutines.runBlocking
+import com.example.healthsetu.data.local.converters.DatabaseConverters
+import com.example.healthsetu.data.local.entities.*
 import net.sqlcipher.database.SQLiteDatabase
 import net.sqlcipher.database.SupportFactory
-import com.example.healthsetu.data.local.entities.*
-import com.example.healthsetu.data.local.converters.DatabaseConverters
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -25,7 +25,7 @@ import android.util.Base64
  * Unit tests for encryption/decryption of sensitive health data
  * Tests Requirements: 7.1 (Data Security and Privacy)
  */
-@RunWith(AndroidJUnit4::class)
+@RunWith(JUnit4::class)
 class EncryptionTest {
 
     private lateinit var context: Context

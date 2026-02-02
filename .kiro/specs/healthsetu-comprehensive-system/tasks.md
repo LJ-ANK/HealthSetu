@@ -44,7 +44,7 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - Implement role-based access control (Villager, Health Worker, Doctor, Government Official)
     - _Requirements: 7.2, 7.3_
 
- b  - [x] 2.2 Create user profile management
+  - [x] 2.2 Create user profile management
     - Implement user profile creation and updates
     - Add profile validation for different user roles
     - Create secure storage for user credentials and tokens
@@ -59,13 +59,13 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - _Requirements: 7.2, 7.3_
 
 - [ ] 3. Digital Health Card System
-  - [ ] 3.1 Implement health card data models
+  - [x] 3.1 Implement health card data models
     - Create VillagerProfile, HealthCard, and related data classes
     - Implement JSON serialization for Firebase storage
     - Add validation for health card data fields
     - Create Room entities for offline storage
     - _Requirements: 1.1, 1.3_
-
+ 
   - [ ] 3.2 Implement QR code generation and scanning
     - Integrate ML Kit Barcode Scanning API
     - Create QR code generation using health card ID

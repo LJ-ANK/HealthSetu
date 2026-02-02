@@ -3,16 +3,29 @@ package com.example.healthsetu.data.local.entities
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.ColumnInfo
+import androidx.room.Index
 
 /**
  * Room entity representing a villager/patient in the local database
  * Supports offline-first architecture with sync capabilities
+ * Updated to match VillagerProfile structure from HealthCardModels
  */
-@Entity(tableName = "villagers")
+@Entity(
+    tableName = "villagers",
+    indices = [
+        Index(value = ["phone_number"]),
+        Index(value = ["village"]),
+        Index(value = ["district"]),
+        Index(value = ["health_card_id"], unique = true),
+        Index(value = ["is_high_risk"]),
+        Index(value = ["created_by"])
+    ]
+)
 data class VillagerEntity(
     @PrimaryKey 
     val id: String,
     
+    // Personal Information
     @ColumnInfo(name = "name")
     val name: String,
     
@@ -20,7 +33,7 @@ data class VillagerEntity(
     val age: Int,
     
     @ColumnInfo(name = "gender")
-    val gender: String, // MALE, FEMALE, OTHER
+    val gender: String, // Gender enum as string: MALE, FEMALE, OTHER
     
     @ColumnInfo(name = "phone_number")
     val phoneNumber: String,
@@ -28,39 +41,42 @@ data class VillagerEntity(
     @ColumnInfo(name = "address")
     val address: String,
     
-    @ColumnInfo(name = "blood_group")
-    val bloodGroup: String, // A_POSITIVE, B_NEGATIVE, etc.
+    @ColumnInfo(name = "village")
+    val village: String,
     
-    @ColumnInfo(name = "allergies")
-    val allergies: String, // JSON string of allergies list
+    @ColumnInfo(name = "district")
+    val district: String,
     
-    @ColumnInfo(name = "chronic_conditions")
-    val chronicConditions: String, // JSON string of conditions list
+    @ColumnInfo(name = "state")
+    val state: String,
     
-    @ColumnInfo(name = "current_medications")
-    val currentMedications: String, // JSON string of medications list
+    @ColumnInfo(name = "pin_code")
+    val pinCode: String,
     
-    @ColumnInfo(name = "emergency_contacts")
-    val emergencyContacts: String, // JSON string of emergency contacts
-    
+    // Health Card Reference
     @ColumnInfo(name = "health_card_id")
     val healthCardId: String,
     
-    @ColumnInfo(name = "qr_code_data")
-    val qrCodeData: String,
+    // Emergency Contacts (JSON)
+    @ColumnInfo(name = "emergency_contacts")
+    val emergencyContacts: String, // JSON string of EmergencyContact list
     
+    // Risk Assessment
     @ColumnInfo(name = "is_high_risk")
     val isHighRisk: Boolean = false,
     
+    // Timestamps
     @ColumnInfo(name = "created_at")
     val createdAt: Long,
     
     @ColumnInfo(name = "updated_at")
     val updatedAt: Long,
     
+    // Metadata
     @ColumnInfo(name = "created_by")
     val createdBy: String, // Health worker ID who created this record
     
+    // Sync Information
     @ColumnInfo(name = "last_sync_timestamp")
     val lastSyncTimestamp: Long = 0,
     

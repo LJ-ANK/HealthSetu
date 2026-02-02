@@ -105,12 +105,12 @@ interface VillagerDao {
     suspend fun getVillagerCountByHealthWorker(healthWorkerId: String): Int
     
     @Query("""
-        SELECT blood_group, COUNT(*) as count 
-        FROM villagers 
-        WHERE is_deleted = 0 
-        GROUP BY blood_group
+        SELECT v.village, COUNT(*) as count 
+        FROM villagers v
+        WHERE v.is_deleted = 0 
+        GROUP BY v.village
     """)
-    suspend fun getBloodGroupDistribution(): List<BloodGroupCount>
+    suspend fun getVillageDistribution(): List<VillageCount>
     
     @Query("""
         SELECT gender, COUNT(*) as count 
@@ -138,16 +138,32 @@ interface VillagerDao {
     """)
     suspend fun getRecentlyAddedVillagers(sinceTimestamp: Long): List<VillagerEntity>
     
+    // Location-based queries
+    @Query("SELECT * FROM villagers WHERE village = :village AND is_deleted = 0 ORDER BY name ASC")
+    suspend fun getVillagersByVillage(village: String): List<VillagerEntity>
+    
+    @Query("SELECT * FROM villagers WHERE district = :district AND is_deleted = 0 ORDER BY village ASC, name ASC")
+    suspend fun getVillagersByDistrict(district: String): List<VillagerEntity>
+    
+    @Query("SELECT * FROM villagers WHERE state = :state AND is_deleted = 0 ORDER BY district ASC, village ASC, name ASC")
+    suspend fun getVillagersByState(state: String): List<VillagerEntity>
+    
+    @Query("SELECT DISTINCT village FROM villagers WHERE district = :district AND is_deleted = 0 ORDER BY village ASC")
+    suspend fun getVillagesInDistrict(district: String): List<String>
+    
+    @Query("SELECT DISTINCT district FROM villagers WHERE state = :state AND is_deleted = 0 ORDER BY district ASC")
+    suspend fun getDistrictsInState(state: String): List<String>
+    
     // Cleanup operations
     @Query("DELETE FROM villagers WHERE is_deleted = 1 AND updated_at < :cutoffTimestamp")
     suspend fun cleanupDeletedVillagers(cutoffTimestamp: Long): Int
 }
 
 /**
- * Data class for blood group distribution query results
+ * Data class for village distribution query results
  */
-data class BloodGroupCount(
-    val blood_group: String,
+data class VillageCount(
+    val village: String,
     val count: Int
 )
 

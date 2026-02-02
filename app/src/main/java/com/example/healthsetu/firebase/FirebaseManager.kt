@@ -41,8 +41,6 @@ class FirebaseManager private constructor() {
             // Enable offline persistence
             try {
                 val settings = FirebaseFirestoreSettings.Builder()
-                    .setPersistenceEnabled(true)
-                    .setCacheSizeBytes(FirebaseFirestoreSettings.CACHE_SIZE_UNLIMITED)
                     .build()
                 firestoreSettings = settings
             } catch (e: Exception) {
