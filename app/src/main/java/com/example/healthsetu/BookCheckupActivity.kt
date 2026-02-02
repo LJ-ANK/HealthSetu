@@ -16,7 +16,9 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.*
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class BookCheckupActivity : AppCompatActivity() {
 
     private lateinit var symptomChipGroup: ChipGroup
@@ -54,8 +56,8 @@ class BookCheckupActivity : AppCompatActivity() {
     }
 
     private fun loadUserData() {
-        val userId = FirebaseManager.getCurrentUserId() ?: return
-        FirebaseManager.getCollection(FirebaseManager.Collections.REGISTERED_USERS)
+        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
             .get()
             .addOnSuccessListener { document ->
@@ -164,7 +166,7 @@ class BookCheckupActivity : AppCompatActivity() {
         btnSubmitBooking.isEnabled = false
         btnSubmitBooking.text = "Booking..."
 
-        FirebaseManager.getCollection(FirebaseManager.Collections.VISITS)
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.VISITS)
             .add(visit)
             .addOnSuccessListener {
                 Toast.makeText(this, "Checkup booked successfully!", Toast.LENGTH_LONG).show()

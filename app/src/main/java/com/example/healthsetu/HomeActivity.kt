@@ -12,8 +12,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.User
+import com.google.firebase.Timestamp
 import java.util.Calendar
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class HomeActivity : AppCompatActivity() {
     
     private lateinit var profileImage: ImageView
@@ -34,7 +37,7 @@ class HomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_home)
         
         // Check if user is logged in
-        if (!FirebaseManager.isUserLoggedIn()) {
+        if (!FirebaseManager.getInstance().isUserLoggedIn()) {
             navigateToLogin()
             return
         }
@@ -59,9 +62,9 @@ class HomeActivity : AppCompatActivity() {
     }
     
     private fun loadUserData() {
-        val userId = FirebaseManager.getCurrentUserId() ?: return
+        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
         
-        FirebaseManager.getCollection(FirebaseManager.Collections.REGISTERED_USERS)
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
             .get()
             .addOnSuccessListener { document ->
@@ -112,7 +115,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupVillagerHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_villager, homeContentContainer, true)
-        
+
         val cardHealthCard = view.findViewById<CardView>(R.id.cardHealthCard)
         val cardBookCheckup = view.findViewById<CardView>(R.id.cardBookCheckup)
         val cardMedicalRecords = view.findViewById<CardView>(R.id.cardMedicalRecords)
@@ -138,7 +141,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupDoctorHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_doctor, homeContentContainer, true)
-        
+
         view.findViewById<CardView>(R.id.cardAppointments).setOnClickListener {
             Toast.makeText(this, "My Appointments", Toast.LENGTH_SHORT).show()
         }
@@ -155,7 +158,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupHealthWorkerHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
-        
+
         view.findViewById<CardView>(R.id.cardHouseholdVisits).setOnClickListener {
             Toast.makeText(this, "Household Visits", Toast.LENGTH_SHORT).show()
         }
@@ -169,7 +172,7 @@ class HomeActivity : AppCompatActivity() {
             Toast.makeText(this, "Vaccination Drive", Toast.LENGTH_SHORT).show()
         }
     }
-    
+
     private fun getGreeting(): String {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         return when (hour) {
@@ -188,36 +191,110 @@ class HomeActivity : AppCompatActivity() {
                     when (which) {
                         0 -> Toast.makeText(this, "Profile feature coming soon", Toast.LENGTH_SHORT).show()
                         1 -> {
-                            FirebaseManager.signOut()
+                            FirebaseManager.getInstance().signOut()
                             navigateToLogin()
                         }
                     }
                 }
                 .show()
+            // TODO: Navigate to profile
         }
-        
+
         notificationIcon.setOnClickListener {
             Toast.makeText(this, "Notifications", Toast.LENGTH_SHORT).show()
+            // TODO: Navigate to notifications
         }
     }
     
     private fun handleEmergencySOS() {
+        // Check permissions first
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            androidx.core.app.ActivityCompat.requestPermissions(
+                this,
+                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                1001
+            )
+            return
+        }
+
+        // Show confirmation dialog
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Emergency SOS")
-            .setMessage("This will alert nearby health workers and emergency contacts. Continue?")
+            .setTitle("SEND EMERGENCY SOS?")
+            .setMessage("This will alert nearby health workers and your emergency contacts with your current location.")
             .setPositiveButton("YES, SEND SOS") { _, _ ->
                 sendEmergencySOS()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
-    
+
     private fun sendEmergencySOS() {
         Toast.makeText(
             this,
             "🚨 Emergency SOS sent! Help is on the way.",
             Toast.LENGTH_LONG
         ).show()
+        Toast.makeText(this, "Getting location...", Toast.LENGTH_SHORT).show()
+
+        val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(this)
+
+        try {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                createEmergencyAlert(location)
+            }.addOnFailureListener {
+                // Failed to get location, send alert anyway with null location
+                createEmergencyAlert(null)
+            }
+        } catch (e: SecurityException) {
+            Toast.makeText(this, "Location permission required", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun createEmergencyAlert(location: android.location.Location?) {
+        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
+        val userName = currentUser?.name ?: "Unknown"
+        val userPhone = currentUser?.phone ?: ""
+
+        val geoLocation = if (location != null) {
+            com.example.healthsetu.models.GeoLocation(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                accuracy = location.accuracy
+            )
+        } else null
+
+        val emergency = com.example.healthsetu.models.Emergency(
+            userId = userId,
+            userName = userName,
+            userPhone = userPhone,
+            location = geoLocation,
+            timestamp = Timestamp.now(),
+            status = "active"
+        )
+
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.EMERGENCIES)
+            .add(emergency)
+            .addOnSuccessListener {
+                Toast.makeText(this, "🚨 SOS SENT SUCCESSFULLY! 🚨\nHelp is being notified.", Toast.LENGTH_LONG).show()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to send SOS: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001) {
+            if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                handleEmergencySOS()
+            } else {
+                Toast.makeText(this, "Location permission needed for SOS", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     
     private fun navigateToLogin() {

@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="end"
-            android:layout_marginBottom="32dp">
+            android:layout_marginBottom="48dp">
 
             <!-- Language Selector -->
             <LinearLayout
@@ -35,10 +35,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="EN"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:background="@drawable/bg_language_chip"
@@ -51,10 +51,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="हिं"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:layout_marginStart="4dp"
@@ -68,10 +68,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ગુ"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:layout_marginStart="4dp"
@@ -88,34 +88,34 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:layout_marginBottom="32dp">
+            android:layout_marginBottom="40dp">
 
             <ImageView
-                android:layout_width="72dp"
-                android:layout_height="72dp"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
                 android:src="@android:drawable/ic_menu_add"
                 app:tint="@color/health_green"
                 android:background="@drawable/bg_logo"
                 android:padding="16dp"
-                android:elevation="4dp"/>
+                android:elevation="0dp"/>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="20dp"
                 android:text="@string/app_name"
-                android:textSize="28sp"
+                android:textSize="32sp"
                 android:textStyle="bold"
                 android:textColor="@color/health_green"
-                android:letterSpacing="0.05"/>
+                android:letterSpacing="0.02"/>
                 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Your Health, Your Hands"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textColor="@color/text_secondary"
-                android:layout_marginTop="4dp"/>
+                android:layout_marginTop="6dp"/>
         </LinearLayout>
 
         <!-- Main Login Card -->
@@ -125,7 +125,7 @@
             app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/white"
-            app:strokeColor="@color/light_surface_variant"
+            app:strokeColor="@color/input_stroke"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -160,10 +160,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
                     android:text="@string/i_am_a"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary" 
-                    android:textAllCaps="true"/>
+                    android:textColor="@color/text_secondary" 
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.05"/>
 
                 <RadioGroup
                     android:id="@+id/roleGroup"
@@ -171,23 +172,24 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal"
-                    android:checkedButton="@id/roleVillager">
+                    android:checkedButton="@id/roleVillager"
+                    android:baselineAligned="false">
 
                     <RadioButton
                         android:id="@+id/roleVillager"
                         android:layout_width="0dp"
-                        android:layout_height="80dp"
+                        android:layout_height="90dp"
                         android:layout_weight="1"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="4dp"
                         android:button="@null"
                         android:background="@drawable/bg_role_chip"
                         android:text="@string/role_villager"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
+                        android:textColor="@color/selector_role_text"
                         android:drawableTop="@android:drawable/ic_menu_myplaces"
-                        android:drawableTint="@color/role_chip_text"
+                        android:drawableTint="@color/selector_role_text"
                         android:drawablePadding="6dp" 
                         android:elevation="2dp"
                         android:stateListAnimator="@null"/>
@@ -195,7 +197,7 @@
                     <RadioButton
                         android:id="@+id/roleHealthWorker"
                         android:layout_width="0dp"
-                        android:layout_height="80dp"
+                        android:layout_height="90dp"
                         android:layout_weight="1"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="4dp"
@@ -205,9 +207,9 @@
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
+                        android:textColor="@color/selector_role_text"
                         android:drawableTop="@android:drawable/ic_menu_compass"
-                        android:drawableTint="@color/role_chip_text"
+                        android:drawableTint="@color/selector_role_text"
                         android:drawablePadding="6dp"
                         android:elevation="2dp"
                         android:stateListAnimator="@null"/>
@@ -215,18 +217,18 @@
                     <RadioButton
                         android:id="@+id/roleDoctor"
                         android:layout_width="0dp"
-                        android:layout_height="80dp"
+                        android:layout_height="90dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="4dp"
                         android:button="@null"
                         android:background="@drawable/bg_role_chip"
                         android:text="@string/role_doctor"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
+                        android:textColor="@color/selector_role_text"
                         android:drawableTop="@android:drawable/ic_menu_agenda"
-                        android:drawableTint="@color/role_chip_text"
+                        android:drawableTint="@color/selector_role_text"
                         android:drawablePadding="6dp"
                         android:elevation="2dp"
                         android:stateListAnimator="@null"/>
@@ -249,7 +251,8 @@
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxStrokeWidth="1dp"
-                    app:boxStrokeWidthFocused="2dp">
+                    app:boxStrokeWidthFocused="2dp"
+                    app:boxBackgroundColor="@color/input_background">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/phoneInput"
@@ -269,7 +272,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:hint="@string/password"
+                    android:hint="Secure PIN"
                     app:startIconDrawable="@android:drawable/ic_lock_lock"
                     app:startIconTint="@color/health_green"
                     app:endIconMode="password_toggle"
@@ -281,13 +284,15 @@
                     app:boxCornerRadiusBottomStart="12dp"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxStrokeWidth="1dp"
-                    app:boxStrokeWidthFocused="2dp">
+                    app:boxStrokeWidthFocused="2dp"
+                    app:boxBackgroundColor="@color/input_background">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/passwordInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textPassword"
+                        android:inputType="numberPassword"
+                        android:maxLength="6"
                         android:maxLines="1"
                         android:textSize="16sp"
                         android:paddingTop="16dp"
@@ -300,7 +305,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="16dp"
                     android:text="@string/forgot_password"
                     android:textSize="14sp"
                     android:textStyle="bold"
@@ -364,22 +369,23 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:minHeight="32dp"/>
+            android:minHeight="48dp"/>
 
         <!-- Emergency Access Button -->
         <Button
             android:id="@+id/emergencyButton"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:background="@drawable/bg_button_emergency"
             android:text="@string/emergency_access"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold"
             android:textColor="@color/accent_red"
             android:drawableStart="@android:drawable/ic_dialog_alert"
             android:drawableTint="@color/accent_red"
-            android:drawablePadding="8dp"
+            android:drawablePadding="12dp"
             android:gravity="center"
-            android:elevation="0dp" />
+            android:elevation="0dp"
+            android:layout_marginBottom="24dp"/>
     </LinearLayout>
 </ScrollView>

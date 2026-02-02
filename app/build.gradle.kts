@@ -1,7 +1,11 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.kotlin.kapt)
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
+    id("com.google.firebase.firebase-perf")
 }
 
 android {
@@ -16,26 +20,82 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Enable vector drawable support for older API levels
+        vectorDrawables.useSupportLibrary = true
     }
 
     buildTypes {
-        release {
+        debug {
+            // Remove applicationIdSuffix for now to match Firebase config
+            // applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            isDebuggable = true
             isMinifyEnabled = false
+            
+            // Firebase configuration for debug
+            buildConfigField("String", "FIREBASE_PROJECT_ID", "\"healthsetu-debug\"")
+            buildConfigField("boolean", "ENABLE_LOGGING", "true")
+            
+            // Debug-specific ProGuard rules
+            proguardFiles(
+                getDefaultProguardFile("proguard-android.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            
+            // Firebase configuration for production
+            buildConfigField("String", "FIREBASE_PROJECT_ID", "\"healthsetu-prod\"")
+            buildConfigField("boolean", "ENABLE_LOGGING", "false")
+            
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            
+            // Signing configuration would go here in real project
+            // signingConfig = signingConfigs.getByName("release")
+        }
+        
+        create("staging") {
+            initWith(getByName("debug"))
+            // applicationIdSuffix = ".staging"
+            versionNameSuffix = "-staging"
+            
+            // Firebase configuration for staging
+            buildConfigField("String", "FIREBASE_PROJECT_ID", "\"healthsetu-staging\"")
+            buildConfigField("boolean", "ENABLE_LOGGING", "true")
         }
     }
+    
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    
     kotlinOptions {
         jvmTarget = "11"
+        freeCompilerArgs += listOf(
+            "-opt-in=kotlin.RequiresOptIn",
+            "-Xjvm-default=all"
+        )
     }
+    
     buildFeatures {
         viewBinding = true
+        buildConfig = true
+    }
+    
+    // Packaging options to avoid conflicts
+    packaging {
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
     }
 }
 
@@ -43,36 +103,65 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     
-    // AppCompat and Material Design
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
-    implementation("androidx.cardview:cardview:1.0.0")
+    // Material Design and UI Components
+    implementation(libs.material)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.cardview)
+    
+    // Hilt Dependency Injection
+    implementation(libs.hilt.android)
+    kapt(libs.hilt.compiler)
     
     // Firebase BoM (Bill of Materials) - manages versions
-    implementation(platform("com.google.firebase:firebase-bom:32.7.0"))
+    implementation(platform(libs.firebase.bom))
     
-    // Firebase Authentication
+    // Firebase Services
     implementation("com.google.firebase:firebase-auth-ktx")
-    
-    // Cloud Firestore
     implementation("com.google.firebase:firebase-firestore-ktx")
-    
-    // Firebase Storage
     implementation("com.google.firebase:firebase-storage-ktx")
-    
-    // Firebase Cloud Messaging
     implementation("com.google.firebase:firebase-messaging-ktx")
-    
-    // Firebase Analytics
     implementation("com.google.firebase:firebase-analytics-ktx")
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
+    implementation("com.google.firebase:firebase-perf-ktx")
+    implementation("com.google.firebase:firebase-functions-ktx")
     
     // Coroutines for async operations
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
     
-    // Testing
+    // JSON serialization
+    implementation("com.google.code.gson:gson:2.10.1")
+    
+    // Room Database
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    kapt(libs.androidx.room.compiler)
+    
+    // SQLCipher for database encryption
+    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
+    implementation("androidx.sqlite:sqlite:2.4.0")
+    
+    // Security Crypto for EncryptedSharedPreferences
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    
+    // Location Services
+    implementation(libs.play.services.location)
+
+    // QR Code Generation and Scanning
+    implementation("com.google.zxing:core:3.5.1")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    
+    // Testing Dependencies
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation("org.mockito:mockito-core:5.8.0")
+    testImplementation("org.mockito.kotlin:mockito-kotlin:5.2.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    
+    // Hilt Testing
+    androidTestImplementation("com.google.dagger:hilt-android-testing:2.52")
+    kaptAndroidTest("com.google.dagger:hilt-compiler:2.52")
 }

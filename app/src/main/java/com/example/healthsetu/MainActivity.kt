@@ -9,7 +9,9 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     
     private lateinit var langEnglish: TextView
@@ -34,7 +36,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         
         // Check if user is already logged in
-        if (com.example.healthsetu.firebase.FirebaseManager.isUserLoggedIn()) {
+        if (com.example.healthsetu.firebase.FirebaseManager.getInstance().isUserLoggedIn()) {
             val intent = Intent(this, HomeActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
@@ -180,9 +182,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         
-        // Validate password
+        // Validate PIN
         if (password.isEmpty()) {
-            passwordInput.error = getString(R.string.error_password_required)
+            passwordInput.error = "PIN is required"
             passwordInput.requestFocus()
             return
         }
@@ -194,11 +196,11 @@ class MainActivity : AppCompatActivity() {
         // Authenticate with Firebase
         val email = "$phone@healthsetu.app"
         
-        com.example.healthsetu.firebase.FirebaseManager.auth.signInWithEmailAndPassword(email, password)
+        com.example.healthsetu.firebase.FirebaseManager.getInstance().auth.signInWithEmailAndPassword(email, password)
             .addOnSuccessListener { authResult ->
                 val userId = authResult.user?.uid ?: return@addOnSuccessListener
                 
-                com.example.healthsetu.firebase.FirebaseManager.getCollection(
+                com.example.healthsetu.firebase.FirebaseManager.getInstance().getCollection(
                     com.example.healthsetu.firebase.FirebaseManager.Collections.REGISTERED_USERS
                 )
                     .document(userId)

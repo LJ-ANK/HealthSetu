@@ -1,0 +1,74 @@
+package com.example.healthsetu.di
+
+import android.content.Context
+import com.example.healthsetu.auth.*
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+/**
+ * Hilt module for application-level dependencies
+ * This module provides dependencies that have application-level scope
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+    
+    /**
+     * Provides application context
+     * This can be used by other dependencies that need context
+     */
+    @Provides
+    @Singleton
+    fun provideApplicationContext(@ApplicationContext context: Context): Context {
+        return context
+    }
+    
+    /**
+     * Provides authentication service implementation
+     */
+    @Provides
+    @Singleton
+    fun provideAuthenticationService(@ApplicationContext context: Context): AuthenticationService {
+        return FirebaseAuthenticationService(context)
+    }
+    
+    /**
+     * Provides secure storage service for credentials and tokens
+     */
+    @Provides
+    @Singleton
+    fun provideSecureStorageService(@ApplicationContext context: Context): SecureStorageService {
+        return SecureStorageService(context)
+    }
+    
+    /**
+     * Provides token refresh service for automatic token management
+     */
+    @Provides
+    @Singleton
+    fun provideTokenRefreshService(
+        @ApplicationContext context: Context,
+        secureStorageService: SecureStorageService
+    ): TokenRefreshService {
+        return TokenRefreshService(context, secureStorageService)
+    }
+    
+    /**
+     * Provides user profile service implementation
+     */
+    @Provides
+    @Singleton
+    fun provideUserProfileService(
+        @ApplicationContext context: Context,
+        secureStorageService: SecureStorageService
+    ): UserProfileService {
+        return FirebaseUserProfileService(context, secureStorageService)
+    }
+    
+    // Additional dependencies will be added here as we implement other tasks
+    // For example: Room database, repositories, etc.
+}

@@ -16,7 +16,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.User
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class RegisterActivity : AppCompatActivity() {
     
     private lateinit var backButton: ImageView
@@ -46,6 +48,10 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var organizationInputLayout: com.google.android.material.textfield.TextInputLayout
     private lateinit var designationInputLayout: com.google.android.material.textfield.TextInputLayout
     private lateinit var confirmPasswordInputLayout: com.google.android.material.textfield.TextInputLayout
+    
+    // New layouts
+    private lateinit var stateInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var districtInputLayout: com.google.android.material.textfield.TextInputLayout
 
     // Role-specific inputs
     private lateinit var hospitalInput: TextInputEditText
@@ -53,6 +59,10 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var licenseInput: TextInputEditText
     private lateinit var organizationInput: TextInputEditText
     private lateinit var designationInput: TextInputEditText
+    
+    // New inputs
+    private lateinit var stateInput: TextInputEditText
+    private lateinit var districtInput: TextInputEditText
 
     private var selectedLanguage = "en" // Default: English
 
@@ -62,6 +72,9 @@ class RegisterActivity : AppCompatActivity() {
 
         // Initialize views
         initializeViews()
+        
+        // Disable auto-fill for better control
+        disableAutofill()
 
         // Set up click listeners
         setupClickListeners()
@@ -78,6 +91,12 @@ class RegisterActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
+    }
+    
+    private fun disableAutofill() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            window.decorView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
     }
 
     private fun syncLanguageUI() {
@@ -159,6 +178,12 @@ class RegisterActivity : AppCompatActivity() {
         termsCheckbox = findViewById(R.id.termsCheckbox)
         registerButton = findViewById(R.id.registerButton)
         loginLink = findViewById(R.id.loginLink)
+        
+        // New inputs
+        stateInput = findViewById(R.id.stateInput)
+        districtInput = findViewById(R.id.districtInput)
+        stateInputLayout = findViewById(R.id.stateInputLayout)
+        districtInputLayout = findViewById(R.id.districtInputLayout)
 
         // Role specific layouts
         hospitalInputLayout = findViewById(R.id.hospitalInputLayout)
@@ -222,6 +247,8 @@ class RegisterActivity : AppCompatActivity() {
         val name = nameInput.text.toString().trim()
         val phone = phoneInput.text.toString().trim()
         val village = villageInput.text.toString().trim()
+        val state = stateInput.text.toString().trim()
+        val district = districtInput.text.toString().trim()
         val password = passwordInput.text.toString().trim()
         val confirmPassword = confirmPasswordInput.text.toString().trim()
         
@@ -241,19 +268,19 @@ class RegisterActivity : AppCompatActivity() {
         }
         
         // Validate inputs
-        if (!validateInputs(name, phone, village, password, confirmPassword, role)) {
+        if (!validateInputs(name, phone, village, state, district, password, confirmPassword, role)) {
             return
         }
         
         // Show loading state
         registerButton.isEnabled = false
-        registerButton.text = getString(R.string.welcome_back) // Just a placeholder, will use loading text
+        registerButton.text = getLoadingText()
         
         // Create user with Firebase Auth
         val fullPhone = "+91$phone"
         val email = "$phone@healthsetu.app"
         
-        FirebaseManager.auth.createUserWithEmailAndPassword(email, password)
+        FirebaseManager.getInstance().auth.createUserWithEmailAndPassword(email, password)
             .addOnSuccessListener { authResult ->
                 val userId = authResult.user?.uid ?: return@addOnSuccessListener
                 
@@ -266,35 +293,46 @@ class RegisterActivity : AppCompatActivity() {
                     email = email,
                     language = LocaleHelper.getLanguage(this),
                     village = village,
+                    district = district,
+                    state = state,
                     hospital = if (role == "doctor") hospital else null,
                     specialization = if (role == "doctor") specialization else null,
                     medicalLicense = if (role == "doctor") license else null,
                     organization = if (role == "health_worker") organization else null,
-                    designation = if (role == "health_worker") designation else null
+                    designation = if (role == "health_worker") designation else null,
+                    createdAt = com.google.firebase.Timestamp.now(),
+                    lastLogin = com.google.firebase.Timestamp.now(),
+                    isActive = true
                 )
                 
                 saveUserToFirestore(user)
             }
             .addOnFailureListener { exception ->
                 registerButton.isEnabled = true
-                registerButton.text = getString(R.string.create_account)
+                registerButton.text = getRegisterButtonText()
                 
-                Toast.makeText(
-                    this,
-                    getString(R.string.toast_registration_failed, exception.message),
-                    Toast.LENGTH_LONG
-                ).show()
+                if (exception is com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                    phoneInput.error = getString(R.string.error_phone_exists) // "This phone number is already registered"
+                    phoneInput.requestFocus()
+                    Toast.makeText(this, getErrorMessage("phone_exists"), Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.toast_registration_failed, exception.message),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
     }
     
     private fun saveUserToFirestore(user: User) {
-        FirebaseManager.getCollection(FirebaseManager.Collections.REGISTERED_USERS)
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(user.id)
             .set(user)
             .addOnSuccessListener {
                 Toast.makeText(
                     this,
-                    getString(R.string.toast_registration_success),
+                    getSuccessMessage(),
                     Toast.LENGTH_SHORT
                 ).show()
                 
@@ -306,7 +344,7 @@ class RegisterActivity : AppCompatActivity() {
             }
             .addOnFailureListener { exception ->
                 registerButton.isEnabled = true
-                registerButton.text = getString(R.string.create_account)
+                registerButton.text = getRegisterButtonText()
                 
                 Toast.makeText(
                     this,
@@ -320,6 +358,8 @@ class RegisterActivity : AppCompatActivity() {
         name: String,
         phone: String,
         village: String,
+        state: String,
+        district: String,
         password: String,
         confirmPassword: String,
         role: String
@@ -342,6 +382,18 @@ class RegisterActivity : AppCompatActivity() {
             return false
         }
         
+        if (state.isEmpty()) {
+            stateInput.error = "State is required"
+            stateInput.requestFocus()
+            return false
+        }
+
+        if (district.isEmpty()) {
+            districtInput.error = "District is required"
+            districtInput.requestFocus()
+            return false
+        }
+        
         if (village.isEmpty()) {
             villageInput.error = getString(R.string.error_village_required)
             villageInput.requestFocus()
@@ -358,27 +410,27 @@ class RegisterActivity : AppCompatActivity() {
         }
         
         if (password.isEmpty()) {
-            passwordInput.error = getString(R.string.error_password_required)
+            passwordInput.error = "PIN is required"
             passwordInput.requestFocus()
             return false
         }
         
-        if (password.length < 6) {
-            passwordInput.error = getString(R.string.error_invalid_password)
+        if (password.length != 6) {
+            passwordInput.error = "PIN must be 6 digits"
             passwordInput.requestFocus()
             return false
         }
         
-        // Confirm password is only required for non-villagers
+        // Confirm PIN is only required for non-villagers
         if (role != "villager") {
             if (confirmPassword.isEmpty()) {
-                confirmPasswordInput.error = getString(R.string.error_password_required)
+                confirmPasswordInput.error = "Confirm PIN is required"
                 confirmPasswordInput.requestFocus()
                 return false
             }
             
             if (password != confirmPassword) {
-                confirmPasswordInput.error = getString(R.string.error_password_mismatch)
+                confirmPasswordInput.error = "PINs do not match"
                 confirmPasswordInput.requestFocus()
                 return false
             }
