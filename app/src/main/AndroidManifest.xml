@@ -69,6 +69,15 @@
             android:theme="@style/Theme.HealthSetu"
             android:label="Book Checkup"
             android:parentActivityName=".HomeActivity" />
+            
+        <!-- QR Code Scanner Activity -->
+        <activity
+            android:name=".QRCodeScannerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Scan QR Code"
+            android:screenOrientation="portrait"
+            android:parentActivityName=".HomeActivity" />
     </application>
 
 </manifest>

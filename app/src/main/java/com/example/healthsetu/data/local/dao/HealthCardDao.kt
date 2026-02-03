@@ -38,7 +38,7 @@ interface HealthCardDao {
     /**
      * Get health card by card ID
      */
-    @Query("SELECT * FROM health_cards WHERE card_id = :cardId AND is_deleted = 0")
+    @Query("SELECT * FROM health_cards WHERE cardId = :cardId AND is_deleted = 0")
     suspend fun getHealthCardById(cardId: String): HealthCardEntity?
     
     /**
@@ -86,7 +86,7 @@ interface HealthCardDao {
     /**
      * Mark health card as needing sync
      */
-    @Query("UPDATE health_cards SET needs_sync = 1, updated_at = :timestamp WHERE card_id = :cardId")
+    @Query("UPDATE health_cards SET needs_sync = 1, updated_at = :timestamp WHERE cardId = :cardId")
     suspend fun markHealthCardForSync(cardId: String, timestamp: Long = System.currentTimeMillis())
     
     /**
@@ -97,7 +97,7 @@ interface HealthCardDao {
         SET needs_sync = 0, 
             last_sync_timestamp = :syncTimestamp,
             sync_version = :syncVersion
-        WHERE card_id = :cardId
+        WHERE cardId = :cardId
     """)
     suspend fun markHealthCardAsSynced(cardId: String, syncTimestamp: Long, syncVersion: Int)
     
@@ -109,7 +109,7 @@ interface HealthCardDao {
         SET is_deleted = 1, 
             needs_sync = 1, 
             updated_at = :timestamp 
-        WHERE card_id = :cardId
+        WHERE cardId = :cardId
     """)
     suspend fun softDeleteHealthCard(cardId: String, timestamp: Long = System.currentTimeMillis())
     
@@ -121,7 +121,7 @@ interface HealthCardDao {
         SET is_deleted = 0, 
             needs_sync = 1, 
             updated_at = :timestamp 
-        WHERE card_id = :cardId
+        WHERE cardId = :cardId
     """)
     suspend fun restoreHealthCard(cardId: String, timestamp: Long = System.currentTimeMillis())
     
@@ -151,7 +151,7 @@ interface HealthCardDao {
         SET qr_code_data = :qrCodeData, 
             needs_sync = 1, 
             updated_at = :timestamp 
-        WHERE card_id = :cardId
+        WHERE cardId = :cardId
     """)
     suspend fun updateQRCodeData(
         cardId: String, 
@@ -166,7 +166,7 @@ interface HealthCardDao {
         UPDATE health_cards 
         SET needs_sync = 0, 
             last_sync_timestamp = :syncTimestamp 
-        WHERE card_id IN (:cardIds)
+        WHERE cardId IN (:cardIds)
     """)
     suspend fun batchMarkAsSynced(cardIds: List<String>, syncTimestamp: Long)
     

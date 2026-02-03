@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
+import com.example.healthsetu.models.User
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -122,7 +123,12 @@ class MainActivity : AppCompatActivity() {
         if (LocaleHelper.getLanguage(this) == language) return
         
         LocaleHelper.setLocale(this, language)
-        recreate()
+        
+        // Safely restart activity instead of recreate()
+        val intent = intent
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        finish()
+        startActivity(intent)
     }
     
     private fun resetLanguageChip(chip: TextView) {
@@ -214,7 +220,7 @@ class MainActivity : AppCompatActivity() {
                     .get()
                     .addOnSuccessListener { document ->
                         if (document.exists()) {
-                            val user = document.toObject(com.example.healthsetu.models.User::class.java)
+                            val user = document.toObject(User::class.java)
                             
                             if (user?.role == selectedRole) {
                                 // Update last login timestamp
@@ -232,9 +238,42 @@ class MainActivity : AppCompatActivity() {
                                 Toast.makeText(this, "Wrong role selected. Please select: ${user?.role}", Toast.LENGTH_LONG).show()
                             }
                         } else {
-                            signInButton.isEnabled = true
-                            signInButton.text = getString(R.string.sign_in)
-                            Toast.makeText(this, "User data not found. Please register first.", Toast.LENGTH_SHORT).show()
+                            // Try alternative collection name for backward compatibility
+                            com.example.healthsetu.firebase.FirebaseManager.getInstance().getCollection(
+                                com.example.healthsetu.firebase.FirebaseManager.Collections.USERS
+                            )
+                                .document(userId)
+                                .get()
+                                .addOnSuccessListener { altDocument ->
+                                    if (altDocument.exists()) {
+                                        val user = altDocument.toObject(User::class.java)
+                                        
+                                        if (user?.role == selectedRole) {
+                                            // Update last login timestamp
+                                            altDocument.reference.update("lastLogin", com.google.firebase.Timestamp.now())
+                                            
+                                            Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
+                                            
+                                            val intent = Intent(this, HomeActivity::class.java)
+                                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                            startActivity(intent)
+                                            finish()
+                                        } else {
+                                            signInButton.isEnabled = true
+                                            signInButton.text = getString(R.string.sign_in)
+                                            Toast.makeText(this, "Wrong role selected. Please select: ${user?.role}", Toast.LENGTH_LONG).show()
+                                        }
+                                    } else {
+                                        signInButton.isEnabled = true
+                                        signInButton.text = getString(R.string.sign_in)
+                                        Toast.makeText(this, "User data not found. Please register first.", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                .addOnFailureListener { exception ->
+                                    signInButton.isEnabled = true
+                                    signInButton.text = getString(R.string.sign_in)
+                                    Toast.makeText(this, "Error: ${exception.message}", Toast.LENGTH_SHORT).show()
+                                }
                         }
                     }
                     .addOnFailureListener { exception ->

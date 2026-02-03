@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary Colors (Premium Medical Theme) -->
+    <color name="primary_color">#00C853</color> <!-- Primary brand color -->
     <color name="health_green">#00C853</color> <!-- Brighter Medical Green -->
     <color name="health_green_dark">#00A047</color>
     <color name="health_green_light">#E8F5E8</color>
@@ -14,6 +15,14 @@
     <color name="accent_red">#F44336</color>
     <color name="accent_yellow">#FFC107</color>
     <color name="success_green">#4CAF50</color>
+    
+    <!-- Additional UI Colors -->
+    <color name="accent_purple">#9C27B0</color>
+    <color name="accent_teal">#009688</color>
+    <color name="accent_indigo">#3F51B5</color>
+    <color name="soft_blue">#E8F4FD</color>
+    <color name="soft_orange">#FFF3E0</color>
+    <color name="soft_purple">#F3E5F5</color>
     
     <!-- Background Components -->
     <color name="light_background">#F8FFFE</color>

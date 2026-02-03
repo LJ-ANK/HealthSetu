@@ -66,7 +66,7 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - Create Room entities for offline storage
     - _Requirements: 1.1, 1.3_
  
-  - [ ] 3.2 Implement QR code generation and scanning
+  - [x] 3.2 Implement QR code generation and scanning
     - Integrate ML Kit Barcode Scanning API
     - Create QR code generation using health card ID
     - Implement QR code scanning with camera integration

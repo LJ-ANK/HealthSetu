@@ -20,6 +20,7 @@ import com.example.healthsetu.data.local.converters.DatabaseConverters
 @Database(
     entities = [
         VillagerEntity::class,
+        HealthCardEntity::class,
         HealthRecordEntity::class,
         SyncQueueEntity::class,
         EmergencyAlertEntity::class,
@@ -33,6 +34,7 @@ abstract class HealthSetuDatabase : RoomDatabase() {
     
     // DAOs
     abstract fun villagerDao(): VillagerDao
+    abstract fun healthCardDao(): HealthCardDao
     abstract fun healthRecordDao(): HealthRecordDao
     abstract fun syncQueueDao(): SyncQueueDao
     abstract fun emergencyAlertDao(): EmergencyAlertDao

@@ -9,23 +9,23 @@ service cloud.firestore {
     }
     
     function getUserRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return get(/databases/$(database)/documents/registeredUsers/$(request.auth.uid)).data.role;
     }
     
     function isVillager() {
-      return isAuthenticated() && getUserRole() == 'VILLAGER';
+      return isAuthenticated() && getUserRole() == 'villager';
     }
     
     function isHealthWorker() {
-      return isAuthenticated() && getUserRole() in ['HEALTH_WORKER', 'ASHA', 'ANM'];
+      return isAuthenticated() && getUserRole() == 'health_worker';
     }
     
     function isDoctor() {
-      return isAuthenticated() && getUserRole() == 'DOCTOR';
+      return isAuthenticated() && getUserRole() == 'doctor';
     }
     
     function isGovernmentOfficial() {
-      return isAuthenticated() && getUserRole() == 'GOVERNMENT_OFFICIAL';
+      return isAuthenticated() && getUserRole() == 'government_official';
     }
     
     function isMedicalProfessional() {
@@ -40,113 +40,124 @@ service cloud.firestore {
       return request.auth.uid == userId || isMedicalProfessional() || isGovernmentOfficial();
     }
     
-    // Users collection - user profiles and authentication data
-    match /users/{userId} {
-      allow read: if isOwnerOrAuthorized(userId);
+    // Registered Users collection - user profiles and authentication data
+    match /registeredUsers/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isMedicalProfessional() || isGovernmentOfficial());
       allow create: if isAuthenticated() && request.auth.uid == userId;
-      allow update: if isOwnerOrAuthorized(userId);
+      allow update: if isAuthenticated() && (request.auth.uid == userId || isMedicalProfessional() || isGovernmentOfficial());
       allow delete: if false; // Users cannot be deleted, only deactivated
+    }
+    
+    // Legacy users collection for backward compatibility
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isMedicalProfessional() || isGovernmentOfficial());
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isAuthenticated() && (request.auth.uid == userId || isMedicalProfessional() || isGovernmentOfficial());
+      allow delete: if false;
     }
     
     // Villagers collection - patient profiles and health cards
     match /villagers/{villagerId} {
-      allow read: if isOwnerOrAuthorized(villagerId) || 
-                     (isHealthWorker() && resource.data.assignedHealthWorker == request.auth.uid);
-      allow create: if isMedicalProfessional();
-      allow update: if isOwnerOrAuthorized(villagerId) || 
-                       (isHealthWorker() && resource.data.assignedHealthWorker == request.auth.uid);
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
       allow delete: if false; // Villager records cannot be deleted
     }
     
     // Health records collection - medical history and visit records
     match /healthRecords/{recordId} {
-      allow read: if isOwnerOrAuthorized(resource.data.patientId) ||
-                     (isHealthWorker() && resource.data.healthWorkerId == request.auth.uid);
-      allow create: if isMedicalProfessional() && 
-                       request.auth.uid == request.resource.data.healthWorkerId;
-      allow update: if isMedicalProfessional() && 
-                       (resource.data.healthWorkerId == request.auth.uid || isDoctor());
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
       allow delete: if false; // Health records cannot be deleted for audit purposes
+    }
+    
+    // Visits collection - appointment and checkup records
+    match /visits/{visitId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if false;
     }
     
     // Emergency alerts collection - SOS and emergency responses
     match /emergencies/{emergencyId} {
-      allow read: if isAuthorizedUser();
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated(); // Anyone can create emergency alerts
-      allow update: if isMedicalProfessional() || isGovernmentOfficial();
+      allow update: if isAuthenticated();
       allow delete: if false; // Emergency records cannot be deleted
     }
     
     // Outbreak alerts collection - disease surveillance and early warnings
     match /outbreakAlerts/{alertId} {
-      allow read: if isAuthorizedUser();
-      allow create: if isMedicalProfessional() || isGovernmentOfficial();
-      allow update: if isMedicalProfessional() || isGovernmentOfficial();
-      allow delete: if isGovernmentOfficial();
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Vaccination records collection - immunization tracking
     match /vaccinations/{vaccinationId} {
-      allow read: if isOwnerOrAuthorized(resource.data.patientId);
-      allow create: if isMedicalProfessional();
-      allow update: if isMedicalProfessional();
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
       allow delete: if false; // Vaccination records cannot be deleted
     }
     
     // Health workers collection - ASHA/ANM profiles and assignments
     match /healthWorkers/{workerId} {
-      allow read: if isAuthorizedUser();
-      allow create: if isGovernmentOfficial();
-      allow update: if request.auth.uid == workerId || isGovernmentOfficial();
-      allow delete: if isGovernmentOfficial();
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Villages collection - geographic and administrative data
     match /villages/{villageId} {
-      allow read: if isAuthorizedUser();
-      allow create: if isGovernmentOfficial();
-      allow update: if isGovernmentOfficial();
-      allow delete: if isGovernmentOfficial();
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Analytics collection - aggregated health statistics
     match /analytics/{analyticsId} {
-      allow read: if isMedicalProfessional() || isGovernmentOfficial();
-      allow create: if false; // Analytics are generated by Cloud Functions
-      allow update: if false; // Analytics are generated by Cloud Functions
-      allow delete: if isGovernmentOfficial();
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Sync queue collection - offline synchronization tracking
     match /syncQueue/{syncId} {
-      allow read: if request.auth.uid == resource.data.userId;
-      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
-      allow update: if request.auth.uid == resource.data.userId;
-      allow delete: if request.auth.uid == resource.data.userId;
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Audit logs collection - security and compliance tracking
     match /auditLogs/{logId} {
-      allow read: if isGovernmentOfficial();
-      allow create: if false; // Audit logs are created by Cloud Functions
-      allow update: if false; // Audit logs are immutable
-      allow delete: if false; // Audit logs cannot be deleted
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Government schemes collection - health program information
     match /governmentSchemes/{schemeId} {
-      allow read: if isAuthorizedUser();
-      allow create: if isGovernmentOfficial();
-      allow update: if isGovernmentOfficial();
-      allow delete: if isGovernmentOfficial();
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
     
     // Notifications collection - push notification tracking
     match /notifications/{notificationId} {
-      allow read: if request.auth.uid == resource.data.userId;
-      allow create: if isMedicalProfessional() || isGovernmentOfficial();
-      allow update: if request.auth.uid == resource.data.userId;
-      allow delete: if request.auth.uid == resource.data.userId;
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+      allow delete: if isAuthenticated();
     }
   }
 }

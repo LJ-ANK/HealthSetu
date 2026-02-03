@@ -2,6 +2,7 @@ package com.example.healthsetu.di
 
 import android.content.Context
 import com.example.healthsetu.auth.*
+import com.example.healthsetu.services.*
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -67,6 +68,28 @@ object AppModule {
         secureStorageService: SecureStorageService
     ): UserProfileService {
         return FirebaseUserProfileService(context, secureStorageService)
+    }
+    
+    /**
+     * Provides health card service implementation
+     */
+    @Provides
+    @Singleton
+    fun provideHealthCardService(
+        villagerDao: com.example.healthsetu.data.local.dao.VillagerDao,
+        healthCardDao: com.example.healthsetu.data.local.dao.HealthCardDao,
+        qrCodeScannerService: QRCodeScannerService
+    ): HealthCardService {
+        return HealthCardServiceImpl(villagerDao, healthCardDao, qrCodeScannerService)
+    }
+    
+    /**
+     * Provides QR code scanner service
+     */
+    @Provides
+    @Singleton
+    fun provideQRCodeScannerService(): QRCodeScannerService {
+        return QRCodeScannerService()
     }
     
     // Additional dependencies will be added here as we implement other tasks

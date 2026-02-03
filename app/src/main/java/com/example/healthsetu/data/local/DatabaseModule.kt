@@ -35,6 +35,14 @@ object DatabaseModule {
     }
     
     /**
+     * Provides HealthCardDao
+     */
+    @Provides
+    fun provideHealthCardDao(database: HealthSetuDatabase): HealthCardDao {
+        return database.healthCardDao()
+    }
+    
+    /**
      * Provides HealthRecordDao
      */
     @Provides

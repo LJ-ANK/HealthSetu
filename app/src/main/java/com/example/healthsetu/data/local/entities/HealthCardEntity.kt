@@ -22,7 +22,7 @@ import androidx.room.Index
     ],
     indices = [
         Index(value = ["villager_id"], unique = true),
-        Index(value = ["card_id"], unique = true),
+        Index(value = ["cardId"], unique = true),
         Index(value = ["blood_group"]),
         Index(value = ["last_updated"])
     ]

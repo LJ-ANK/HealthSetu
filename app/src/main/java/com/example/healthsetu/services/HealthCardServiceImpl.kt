@@ -4,8 +4,10 @@ import com.example.healthsetu.data.local.dao.HealthCardDao
 import com.example.healthsetu.data.local.dao.VillagerDao
 import com.example.healthsetu.data.local.converters.HealthCardConverters
 import com.example.healthsetu.models.*
+import com.example.healthsetu.utils.QRCodeUtils
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
@@ -18,7 +20,8 @@ import javax.inject.Singleton
 @Singleton
 class HealthCardServiceImpl @Inject constructor(
     private val villagerDao: VillagerDao,
-    private val healthCardDao: HealthCardDao
+    private val healthCardDao: HealthCardDao,
+    private val qrCodeScannerService: QRCodeScannerService
 ) : HealthCardService {
     
     override suspend fun createVillagerProfile(
@@ -61,7 +64,11 @@ class HealthCardServiceImpl @Inject constructor(
     override suspend fun getVillagerProfile(villagerId: String): Result<VillagerProfile?> {
         return try {
             val entity = villagerDao.getVillagerById(villagerId)
-            val profile = entity?.let { HealthCardConverters.entityToVillagerProfile(it) }
+            val profile = entity?.let { villagerEntity ->
+                val healthCardEntity = healthCardDao.getHealthCardByVillagerId(villagerEntity.id)
+                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                HealthCardConverters.entityToVillagerProfile(villagerEntity, healthCard)
+            }
             Result.Success(profile)
         } catch (e: Exception) {
             Result.Error(e, "Failed to get villager profile")
@@ -69,15 +76,24 @@ class HealthCardServiceImpl @Inject constructor(
     }
     
     override fun observeVillagerProfile(villagerId: String): Flow<VillagerProfile?> {
-        return villagerDao.observeVillager(villagerId).map { entity ->
-            entity?.let { HealthCardConverters.entityToVillagerProfile(it) }
+        return villagerDao.getVillagerByIdFlow(villagerId).combine(
+            healthCardDao.observeHealthCardByVillagerId(villagerId)
+        ) { villagerEntity, healthCardEntity ->
+            villagerEntity?.let {
+                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                HealthCardConverters.entityToVillagerProfile(it, healthCard)
+            }
         }
     }
     
     override suspend fun getAllVillagerProfiles(): Result<List<VillagerProfile>> {
         return try {
-            val entities = villagerDao.getAllVillagersSync()
-            val profiles = entities.map { HealthCardConverters.entityToVillagerProfile(it) }
+            val entities = villagerDao.getAllVillagers()
+            val profiles = entities.map { villagerEntity ->
+                val healthCardEntity = healthCardDao.getHealthCardByVillagerId(villagerEntity.id)
+                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                HealthCardConverters.entityToVillagerProfile(villagerEntity, healthCard)
+            }
             Result.Success(profiles)
         } catch (e: Exception) {
             Result.Error(e, "Failed to get all villager profiles")
@@ -86,8 +102,12 @@ class HealthCardServiceImpl @Inject constructor(
     
     override suspend fun searchVillagerProfiles(query: String): Result<List<VillagerProfile>> {
         return try {
-            val entities = villagerDao.searchVillagersSync(query)
-            val profiles = entities.map { HealthCardConverters.entityToVillagerProfile(it) }
+            val entities = villagerDao.searchVillagers(query)
+            val profiles = entities.map { villagerEntity ->
+                val healthCardEntity = healthCardDao.getHealthCardByVillagerId(villagerEntity.id)
+                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                HealthCardConverters.entityToVillagerProfile(villagerEntity, healthCard)
+            }
             Result.Success(profiles)
         } catch (e: Exception) {
             Result.Error(e, "Failed to search villager profiles")
@@ -102,10 +122,21 @@ class HealthCardServiceImpl @Inject constructor(
         currentMedications: List<Medication>
     ): Result<HealthCard> {
         return try {
+            val cardId = UUID.randomUUID().toString()
+            
+            // Generate QR code data with essential health information
+            val qrCodeData = QRCodeUtils.generateHealthCardQRData(
+                cardId = cardId,
+                bloodGroup = bloodGroup.name,
+                allergies = allergies.map { it.name },
+                chronicConditions = chronicConditions.map { it.name },
+                emergencyMedications = currentMedications.filter { it.isEmergencyMedication }.map { it.name }
+            )
+            
             // Create health card
             val healthCard = HealthCard(
-                cardId = UUID.randomUUID().toString(),
-                qrCodeData = generateQRCodeData(villagerId),
+                cardId = cardId,
+                qrCodeData = qrCodeData,
                 bloodGroup = bloodGroup,
                 allergies = allergies,
                 chronicConditions = chronicConditions,
@@ -115,7 +146,7 @@ class HealthCardServiceImpl @Inject constructor(
             )
             
             // Convert to entity and save
-            val entity = HealthCardConverters.healthCardToEntity(healthCard)
+            val entity = HealthCardConverters.healthCardToEntity(healthCard, villagerId)
             healthCardDao.insertHealthCard(entity)
             
             Result.Success(healthCard)
@@ -126,8 +157,25 @@ class HealthCardServiceImpl @Inject constructor(
     
     override suspend fun updateHealthCard(healthCard: HealthCard): Result<HealthCard> {
         return try {
-            val updatedCard = healthCard.copy(lastUpdated = Timestamp.now())
-            val entity = HealthCardConverters.healthCardToEntity(updatedCard)
+            // Regenerate QR code data with updated information
+            val updatedQRData = QRCodeUtils.generateHealthCardQRData(
+                cardId = healthCard.cardId,
+                bloodGroup = healthCard.bloodGroup.name,
+                allergies = healthCard.allergies.map { it.name },
+                chronicConditions = healthCard.chronicConditions.map { it.name },
+                emergencyMedications = healthCard.currentMedications.filter { it.isEmergencyMedication }.map { it.name }
+            )
+            
+            val updatedCard = healthCard.copy(
+                qrCodeData = updatedQRData,
+                lastUpdated = Timestamp.now()
+            )
+            
+            // Need villagerId for the entity conversion
+            val existingEntity = healthCardDao.getHealthCardById(healthCard.cardId)
+            val villagerId = existingEntity?.villagerId ?: ""
+            
+            val entity = HealthCardConverters.healthCardToEntity(updatedCard, villagerId)
             healthCardDao.updateHealthCard(entity)
             Result.Success(updatedCard)
         } catch (e: Exception) {
@@ -157,8 +205,28 @@ class HealthCardServiceImpl @Inject constructor(
     
     override suspend fun generateQRCode(cardId: String): Result<String> {
         return try {
-            val qrData = generateQRCodeData(cardId)
-            Result.Success(qrData)
+            // Get the health card from database
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard != null) {
+                        // Generate fresh QR code data
+                        val qrCodeData = QRCodeUtils.generateHealthCardQRData(
+                            cardId = healthCard.cardId,
+                            bloodGroup = healthCard.bloodGroup.name,
+                            allergies = healthCard.allergies.map { it.name },
+                            chronicConditions = healthCard.chronicConditions.map { it.name },
+                            emergencyMedications = healthCard.currentMedications.filter { it.isEmergencyMedication }.map { it.name }
+                        )
+                        Result.Success(qrCodeData)
+                    } else {
+                        Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                }
+                is Result.Error -> healthCardResult
+            }
         } catch (e: Exception) {
             Result.Error(e, "Failed to generate QR code")
         }
@@ -166,8 +234,31 @@ class HealthCardServiceImpl @Inject constructor(
     
     override suspend fun scanQRCode(qrData: String): Result<HealthCard?> {
         return try {
+            // Validate QR code format
+            if (!QRCodeUtils.isValidHealthCardQR(qrData)) {
+                return Result.Error(IllegalArgumentException("Invalid QR code format"), "QR code is not a valid HealthSetu health card")
+            }
+            
             // Extract card ID from QR data
-            val cardId = qrData.removePrefix("HEALTHSETU_")
+            val cardId = QRCodeUtils.extractCardIdFromQR(qrData)
+            if (cardId == null) {
+                return Result.Error(IllegalArgumentException("Invalid QR code"), "Could not extract card ID from QR code")
+            }
+            
+            // Try to get health card from local database first (offline support)
+            val localResult = getOfflineHealthCard(cardId)
+            when (localResult) {
+                is Result.Success -> {
+                    if (localResult.data != null) {
+                        return localResult
+                    }
+                }
+                is Result.Error -> {
+                    // Continue to try other methods if local lookup fails
+                }
+            }
+            
+            // If not found locally, try to get from main database
             getHealthCard(cardId)
         } catch (e: Exception) {
             Result.Error(e, "Failed to scan QR code")
@@ -240,7 +331,14 @@ class HealthCardServiceImpl @Inject constructor(
     }
     
     override suspend fun getOfflineHealthCard(cardId: String): Result<HealthCard?> {
-        return getHealthCard(cardId)
+        return try {
+            // Get health card from local database for offline access
+            val entity = healthCardDao.getHealthCardById(cardId)
+            val healthCard = entity?.let { HealthCardConverters.entityToHealthCard(it) }
+            Result.Success(healthCard)
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to get offline health card")
+        }
     }
     
     override suspend fun exportHealthCardData(cardId: String, format: ExportFormat): Result<String> {
@@ -249,9 +347,5 @@ class HealthCardServiceImpl @Inject constructor(
     
     override suspend fun importHealthCardData(data: String, format: ExportFormat): Result<HealthCard> {
         return Result.Error(NotImplementedError(), "Method not implemented yet")
-    }
-    
-    private fun generateQRCodeData(villagerId: String): String {
-        return "HEALTHSETU_$villagerId"
     }
 }

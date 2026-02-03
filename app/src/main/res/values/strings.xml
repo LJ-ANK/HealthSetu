@@ -89,4 +89,15 @@
     <string name="stat_patients_today">Patients Today</string>
     <string name="stat_pending_visits">Pending Visits</string>
     <string name="stat_completed_tasks">Completed</string>
+    
+    <!-- QR Code Scanner -->
+    <string name="scan_qr_code_title">Scan Health Card</string>
+    <string name="scan_qr_code_instruction">Position the QR code within the frame to scan</string>
+    <string name="toggle_flashlight">Toggle Flashlight</string>
+    <string name="qr_scan_success">Health card scanned successfully</string>
+    <string name="qr_scan_error">Error scanning QR code</string>
+    <string name="invalid_qr_code">Invalid QR code format</string>
+    <string name="health_card_not_found">Health card not found</string>
+    <string name="camera_permission_required">Camera permission is required to scan QR codes</string>
+    <string name="qr_code_description">QR Code for Health Card</string>
 </resources>

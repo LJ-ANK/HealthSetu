@@ -143,6 +143,7 @@ class FirebaseManager private constructor() {
         const val USERS = "users"
         const val VILLAGERS = "villagers"
         const val HEALTH_RECORDS = "healthRecords"
+        const val VISITS = "visits"
         const val HEALTH_WORKERS = "healthWorkers"
         const val EMERGENCIES = "emergencies"
         const val OUTBREAK_ALERTS = "outbreakAlerts"
@@ -158,8 +159,7 @@ class FirebaseManager private constructor() {
         const val APPOINTMENTS = "appointments"
         
         // Legacy support
-        const val REGISTERED_USERS = "users" // Alias for backward compatibility
-        const val VISITS = "healthRecords" // Alias for backward compatibility
+        const val REGISTERED_USERS = "registeredUsers" // Main collection for user profiles
         const val ALERTS = "outbreakAlerts" // Alias for backward compatibility
     }
     

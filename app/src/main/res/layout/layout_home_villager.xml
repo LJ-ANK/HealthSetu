@@ -149,8 +149,8 @@
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardElevation="4dp"
+            app:cardBackgroundColor="@color/soft_blue"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -165,14 +165,13 @@
                 <FrameLayout
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/bg_role_chip">
-                    <!-- TODO: Create a circle background drawable or reuse role chip for now -->
+                    android:background="@drawable/bg_circle_placeholder">
                      <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_menu_today"
                         android:padding="14dp"
-                        android:tint="@color/health_lime"/>
+                        android:tint="@color/health_blue"/>
                 </FrameLayout>
                 
                 <TextView
@@ -181,7 +180,7 @@
                     android:text="Book Checkup"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/health_blue"
                     android:layout_marginTop="12dp"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -194,8 +193,8 @@
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardElevation="4dp"
+            app:cardBackgroundColor="@color/soft_purple"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -210,13 +209,13 @@
                 <FrameLayout
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/bg_role_chip">
+                    android:background="@drawable/bg_circle_placeholder">
                      <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_menu_agenda"
                         android:padding="14dp"
-                        android:tint="@color/health_blue"/>
+                        android:tint="@color/accent_purple"/>
                 </FrameLayout>
                 
                 <TextView
@@ -225,7 +224,7 @@
                     android:text="Medical Records"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/accent_purple"
                     android:layout_marginTop="12dp"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -238,8 +237,8 @@
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardElevation="4dp"
+            app:cardBackgroundColor="@color/soft_orange"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -254,7 +253,7 @@
                 <FrameLayout
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/bg_role_chip">
+                    android:background="@drawable/bg_circle_placeholder">
                      <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
@@ -269,7 +268,7 @@
                     android:text="Health Alerts"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/accent_orange"
                     android:layout_marginTop="12dp"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -282,8 +281,10 @@
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
             app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
+            app:cardElevation="4dp"
             app:cardBackgroundColor="@color/white"
+            app:strokeColor="@color/accent_red"
+            app:strokeWidth="2dp"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -298,7 +299,7 @@
                 <FrameLayout
                     android:layout_width="56dp"
                     android:layout_height="56dp"
-                    android:background="@drawable/bg_role_chip">
+                    android:background="@drawable/bg_circle_placeholder">
                      <ImageView
                         android:id="@+id/emergencySOS"
                         android:layout_width="match_parent"

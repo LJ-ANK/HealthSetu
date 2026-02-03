@@ -218,7 +218,12 @@ class RegisterActivity : AppCompatActivity() {
         if (LocaleHelper.getLanguage(this) == language) return
 
         LocaleHelper.setLocale(this, language)
-        recreate()
+        
+        // Safely restart activity instead of recreate()
+        val intent = intent
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        finish()
+        startActivity(intent)
     }
     
     private fun resetLanguageChip(chip: TextView) {

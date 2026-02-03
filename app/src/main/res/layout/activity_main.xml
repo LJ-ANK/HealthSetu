@@ -180,7 +180,7 @@
                     <RadioButton
                         android:id="@+id/roleVillager"
                         android:layout_width="0dp"
-                        android:layout_height="100dp"
+                        android:layout_height="80dp"
                         android:layout_weight="1"
                         android:layout_marginEnd="6dp"
                         android:button="@null"
@@ -190,16 +190,13 @@
                         android:textStyle="bold"
                         android:gravity="center"
                         android:textColor="@color/selector_role_text"
-                        android:drawableTop="@android:drawable/ic_menu_myplaces"
-                        android:drawableTint="@color/selector_role_text"
-                        android:drawablePadding="8dp" 
                         android:elevation="4dp"
                         android:stateListAnimator="@null"/>
 
                     <RadioButton
                         android:id="@+id/roleHealthWorker"
                         android:layout_width="0dp"
-                        android:layout_height="100dp"
+                        android:layout_height="80dp"
                         android:layout_weight="1"
                         android:layout_marginStart="3dp"
                         android:layout_marginEnd="3dp"
@@ -210,16 +207,13 @@
                         android:textStyle="bold"
                         android:gravity="center"
                         android:textColor="@color/selector_role_text"
-                        android:drawableTop="@android:drawable/ic_menu_compass"
-                        android:drawableTint="@color/selector_role_text"
-                        android:drawablePadding="8dp"
                         android:elevation="4dp"
                         android:stateListAnimator="@null"/>
 
                     <RadioButton
                         android:id="@+id/roleDoctor"
                         android:layout_width="0dp"
-                        android:layout_height="100dp"
+                        android:layout_height="80dp"
                         android:layout_weight="1"
                         android:layout_marginStart="6dp"
                         android:button="@null"
@@ -229,9 +223,6 @@
                         android:textStyle="bold"
                         android:gravity="center"
                         android:textColor="@color/selector_role_text"
-                        android:drawableTop="@android:drawable/ic_menu_agenda"
-                        android:drawableTint="@color/selector_role_text"
-                        android:drawablePadding="8dp"
                         android:elevation="4dp"
                         android:stateListAnimator="@null"/>
                 </RadioGroup>
@@ -254,7 +245,7 @@
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxStrokeWidth="2dp"
                     app:boxStrokeWidthFocused="3dp"
-                    app:boxBackgroundColor="@color/input_background">
+                    app:boxBackgroundColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/phoneInput"
@@ -287,7 +278,7 @@
                     app:boxCornerRadiusBottomEnd="16dp"
                     app:boxStrokeWidth="2dp"
                     app:boxStrokeWidthFocused="3dp"
-                    app:boxBackgroundColor="@color/input_background">
+                    app:boxBackgroundColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/passwordInput"

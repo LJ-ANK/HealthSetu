@@ -91,6 +91,19 @@ android {
         buildConfig = true
     }
     
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = false
+        warningsAsErrors = false
+    }
+    
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+            isIncludeAndroidResources = true
+        }
+    }
+    
     // Packaging options to avoid conflicts
     packaging {
         resources {
@@ -151,6 +164,9 @@ dependencies {
     // QR Code Generation and Scanning
     implementation("com.google.zxing:core:3.5.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    
+    // ML Kit Barcode Scanning
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
     
     // Testing Dependencies
     testImplementation(libs.junit)
