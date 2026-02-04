@@ -361,48 +361,6 @@ data class VaccinationRecord(
     }
 }
 
-/**
- * Medical history entry
- */
-data class MedicalHistoryEntry(
-    val date: Timestamp? = null,
-    val condition: String = "",
-    val treatment: String = "",
-    val doctor: String = "",
-    val hospital: String = "",
-    val outcome: TreatmentOutcome = TreatmentOutcome.ONGOING,
-    val notes: String = ""
-) {
-    /**
-     * Validates medical history entry data
-     */
-    fun validate(): ValidationResult {
-        val errors = mutableListOf<String>()
-        
-        if (date == null) {
-            errors.add("Date is required")
-        }
-        
-        if (condition.isBlank()) {
-            errors.add("Condition is required")
-        }
-        
-        if (treatment.isBlank()) {
-            errors.add("Treatment is required")
-        }
-        
-        return ValidationResult(errors.isEmpty(), errors)
-    }
-}
-
-/**
- * Validation result data class
- */
-data class ValidationResult(
-    val isValid: Boolean,
-    val errors: List<String> = emptyList()
-)
-
 // Enums for various health card fields
 
 enum class Gender {

@@ -287,7 +287,8 @@ class HomeActivity : AppCompatActivity() {
             val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
 
             view.findViewById<CardView>(R.id.cardHouseholdVisits)?.setOnClickListener {
-                Toast.makeText(this, "Household Visits", Toast.LENGTH_SHORT).show()
+                // Open Health Worker Dashboard
+                startActivity(Intent(this, HealthWorkerDashboardActivity::class.java))
             }
             view.findViewById<CardView>(R.id.cardScreening)?.setOnClickListener {
                 Toast.makeText(this, "Community Screening", Toast.LENGTH_SHORT).show()

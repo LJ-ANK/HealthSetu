@@ -95,28 +95,28 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - _Requirements: 1.1, 1.2, 1.5_
 
 - [ ] 4. Health Records Management
-  - [ ] 4.1 Implement health records data models
+  - [x] 4.1 Implement health records data models
     - Create HealthRecord, VitalSigns, and medical history data classes
     - Add validation for vital signs ranges and medical data
     - Implement Room entities for offline health records storage
     - Create Firestore document structure for cloud sync
     - _Requirements: 2.2, 2.4_
 
-  - [ ] 4.2 Create health records service
+  - [x] 4.2 Create health records service
     - Implement HealthRecordsService interface
     - Add CRUD operations for health records
     - Implement vital signs validation and abnormal value flagging
     - Create medical history tracking functionality
     - _Requirements: 2.2, 2.4, 2.5_
 
-  - [ ] 4.3 Build health worker dashboard UI
+  - [x] 4.3 Build health worker dashboard UI
     - Create patient list activity with RecyclerView and search functionality
     - Implement patient registration forms using Material Design input components
     - Design vital signs input forms with real-time validation
     - Add visit scheduling with calendar integration
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 4.4 Write property tests for health records
+  - [x] 4.4 Write property tests for health records
     - **Property 3: Vital signs validation**
     - **Validates: Requirements 2.4**
     - Test that all vital signs are validated against medical ranges

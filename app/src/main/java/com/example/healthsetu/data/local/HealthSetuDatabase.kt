@@ -12,30 +12,34 @@ import net.sqlcipher.database.SupportFactory
 import com.example.healthsetu.data.local.entities.*
 import com.example.healthsetu.data.local.dao.*
 import com.example.healthsetu.data.local.converters.DatabaseConverters
+import com.example.healthsetu.data.local.converters.HealthRecordConverters
 
 /**
  * Room database for HealthSetu application
  * Implements offline-first architecture with encryption for sensitive health data
+ * Updated to include comprehensive health record models
  */
 @Database(
     entities = [
         VillagerEntity::class,
         HealthCardEntity::class,
         HealthRecordEntity::class,
+        MedicalHistoryEntity::class,
         SyncQueueEntity::class,
         EmergencyAlertEntity::class,
         VaccinationRecordEntity::class
     ],
-    version = 1,
+    version = 2, // Incremented version for new entities
     exportSchema = false
 )
-@TypeConverters(DatabaseConverters::class)
+@TypeConverters(DatabaseConverters::class, HealthRecordConverters::class)
 abstract class HealthSetuDatabase : RoomDatabase() {
     
     // DAOs
     abstract fun villagerDao(): VillagerDao
     abstract fun healthCardDao(): HealthCardDao
     abstract fun healthRecordDao(): HealthRecordDao
+    abstract fun medicalHistoryDao(): MedicalHistoryDao
     abstract fun syncQueueDao(): SyncQueueDao
     abstract fun emergencyAlertDao(): EmergencyAlertDao
     abstract fun vaccinationRecordDao(): VaccinationRecordDao
@@ -83,10 +87,7 @@ abstract class HealthSetuDatabase : RoomDatabase() {
          */
         private fun getAllMigrations(): Array<Migration> {
             return arrayOf(
-                // Future migrations will be added here
-                // MIGRATION_1_2,
-                // MIGRATION_2_3,
-                // etc.
+                MIGRATION_1_2
             )
         }
         
@@ -143,6 +144,24 @@ abstract class HealthSetuDatabase : RoomDatabase() {
                 ON health_records(patient_id, visit_date, is_deleted)
             """)
             
+            // Health records by risk level and follow-up
+            db.execSQL("""
+                CREATE INDEX IF NOT EXISTS idx_health_records_risk_followup 
+                ON health_records(risk_level, follow_up_required, follow_up_date, is_deleted)
+            """)
+            
+            // Medical history by patient and condition
+            db.execSQL("""
+                CREATE INDEX IF NOT EXISTS idx_medical_history_patient_condition 
+                ON medical_history(patient_id, condition, entry_date, is_deleted)
+            """)
+            
+            // Medical history chronic conditions
+            db.execSQL("""
+                CREATE INDEX IF NOT EXISTS idx_medical_history_chronic 
+                ON medical_history(is_chronic_condition, outcome, entry_date, is_deleted)
+            """)
+            
             // Emergency alerts by status and time
             db.execSQL("""
                 CREATE INDEX IF NOT EXISTS idx_emergency_alerts_status_time 
@@ -166,13 +185,116 @@ abstract class HealthSetuDatabase : RoomDatabase() {
                 CREATE INDEX IF NOT EXISTS idx_villagers_high_risk 
                 ON villagers(is_high_risk, updated_at, is_deleted)
             """)
-            
-            // Health records risk level index
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_health_records_risk 
-                ON health_records(risk_level, visit_date, is_deleted)
-            """)
         }
+    }
+}
+
+/**
+ * Database migrations
+ */
+
+// Migration from version 1 to 2 - Add comprehensive health record models
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        // Update health_records table with new fields
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN health_worker_name TEXT NOT NULL DEFAULT ''
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN height REAL
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN respiratory_rate INTEGER
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN bp_measurement_method TEXT
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN vital_signs_notes TEXT
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN vital_signs_recorded_at INTEGER
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN prescriptions TEXT NOT NULL DEFAULT '[]'
+        """)
+        
+        database.execSQL("""
+            ALTER TABLE health_records ADD COLUMN lab_results TEXT NOT NULL DEFAULT '[]'
+        """)
+        
+        // Make diagnosis and treatment non-nullable with default values
+        database.execSQL("""
+            UPDATE health_records SET diagnosis = '' WHERE diagnosis IS NULL
+        """)
+        
+        database.execSQL("""
+            UPDATE health_records SET treatment = '' WHERE treatment IS NULL
+        """)
+        
+        database.execSQL("""
+            UPDATE health_records SET visit_notes = '' WHERE visit_notes IS NULL
+        """)
+        
+        // Create medical_history table
+        database.execSQL("""
+            CREATE TABLE IF NOT EXISTS medical_history (
+                entryId TEXT PRIMARY KEY NOT NULL,
+                patient_id TEXT NOT NULL,
+                entry_date INTEGER NOT NULL,
+                condition TEXT NOT NULL,
+                treatment TEXT NOT NULL,
+                doctor TEXT NOT NULL,
+                hospital TEXT NOT NULL,
+                outcome TEXT NOT NULL,
+                notes TEXT NOT NULL,
+                documents TEXT NOT NULL,
+                is_chronic_condition INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                needs_sync INTEGER NOT NULL DEFAULT 0,
+                last_modified INTEGER NOT NULL,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                sync_version INTEGER NOT NULL DEFAULT 1,
+                FOREIGN KEY(patient_id) REFERENCES villagers(id) ON DELETE CASCADE
+            )
+        """)
+        
+        // Create indexes for medical_history
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_medical_history_patient_id ON medical_history(patient_id)
+        """)
+        
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_medical_history_entry_date ON medical_history(entry_date)
+        """)
+        
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_medical_history_condition ON medical_history(condition)
+        """)
+        
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_medical_history_is_chronic_condition ON medical_history(is_chronic_condition)
+        """)
+        
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_medical_history_outcome ON medical_history(outcome)
+        """)
+        
+        // Add new indexes for health_records
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_health_records_follow_up_required ON health_records(follow_up_required)
+        """)
+        
+        database.execSQL("""
+            CREATE INDEX IF NOT EXISTS index_health_records_follow_up_date ON health_records(follow_up_date)
+        """)
     }
 }
 

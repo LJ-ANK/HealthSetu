@@ -92,6 +92,18 @@ object AppModule {
         return QRCodeScannerService()
     }
     
+    /**
+     * Provides health records service implementation
+     */
+    @Provides
+    @Singleton
+    fun provideHealthRecordsService(
+        healthRecordDao: com.example.healthsetu.data.local.dao.HealthRecordDao,
+        villagerDao: com.example.healthsetu.data.local.dao.VillagerDao
+    ): HealthRecordsService {
+        return HealthRecordsServiceImpl(healthRecordDao, villagerDao)
+    }
+    
     // Additional dependencies will be added here as we implement other tasks
     // For example: Room database, repositories, etc.
 }

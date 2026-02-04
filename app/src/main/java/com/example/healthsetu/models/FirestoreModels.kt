@@ -32,24 +32,143 @@ data class User(
 )
 
 /**
- * Health Record model
+ * Health Record model for Firestore - Updated comprehensive version
  */
-data class HealthRecord(
+data class FirestoreHealthRecord(
     @DocumentId
     val id: String = "",
-    val userId: String = "",
-    val qrCode: String = "",
-    val bloodGroup: String? = null,
-    val allergies: List<String> = emptyList(),
-    val chronicConditions: List<String> = emptyList(),
-    val currentMedications: List<String> = emptyList(),
-    val vaccinations: List<Vaccination> = emptyList(),
-    val emergencyContact: EmergencyContact? = null,
-    val medicalHistory: List<MedicalHistoryEntry> = emptyList(),
+    val recordId: String = "",
+    val patientId: String = "",
+    val healthWorkerId: String = "",
+    val healthWorkerName: String = "",
+    @ServerTimestamp
+    val visitDate: Timestamp? = null,
+    
+    // Vital Signs
+    val vitalSigns: FirestoreVitalSigns? = null,
+    
+    // Clinical Data
+    val symptoms: List<FirestoreSymptom> = emptyList(),
+    val diagnosis: String = "",
+    val treatment: String = "",
+    val visitNotes: String = "",
+    val riskLevel: String = "LOW", // RiskLevel enum as string
+    val followUpRequired: Boolean = false,
+    @ServerTimestamp
+    val followUpDate: Timestamp? = null,
+    
+    // Related Medical Data
+    val prescriptions: List<FirestorePrescription> = emptyList(),
+    val labResults: List<FirestoreLabResult> = emptyList(),
+    
+    // Metadata
     @ServerTimestamp
     val createdAt: Timestamp? = null,
     @ServerTimestamp
-    val updatedAt: Timestamp? = null
+    val updatedAt: Timestamp? = null,
+    val syncVersion: Int = 1,
+    val isDeleted: Boolean = false
+)
+
+/**
+ * Comprehensive vital signs model for Firestore
+ */
+data class FirestoreVitalSigns(
+    val bloodPressure: FirestoreBloodPressure? = null,
+    val heartRate: Int? = null,
+    val temperature: Double? = null,
+    val weight: Double? = null,
+    val height: Double? = null,
+    val bloodSugar: Double? = null,
+    val oxygenSaturation: Int? = null,
+    val respiratoryRate: Int? = null,
+    @ServerTimestamp
+    val recordedAt: Timestamp? = null,
+    val notes: String = ""
+)
+
+/**
+ * Blood pressure measurement for Firestore
+ */
+data class FirestoreBloodPressure(
+    val systolic: Int = 0,
+    val diastolic: Int = 0,
+    val measurementMethod: String = "MANUAL" // BPMeasurementMethod enum as string
+)
+
+/**
+ * Symptom information for Firestore
+ */
+data class FirestoreSymptom(
+    val name: String = "",
+    val severity: String = "MILD", // SymptomSeverity enum as string
+    val duration: String = "",
+    val description: String = "",
+    val bodyPart: String = "",
+    @ServerTimestamp
+    val onsetDate: Timestamp? = null,
+    val triggers: List<String> = emptyList(),
+    val relievingFactors: List<String> = emptyList()
+)
+
+/**
+ * Prescription information for Firestore
+ */
+data class FirestorePrescription(
+    val prescriptionId: String = "",
+    val medicationName: String = "",
+    val dosage: String = "",
+    val frequency: String = "AS_NEEDED", // MedicationFrequency enum as string
+    val duration: String = "",
+    val instructions: String = "",
+    val prescribedBy: String = "",
+    @ServerTimestamp
+    val prescribedDate: Timestamp? = null,
+    val isActive: Boolean = true,
+    val sideEffects: List<String> = emptyList(),
+    val contraindications: List<String> = emptyList()
+)
+
+/**
+ * Laboratory test result for Firestore
+ */
+data class FirestoreLabResult(
+    val testId: String = "",
+    val testName: String = "",
+    val testType: String = "BLOOD_TEST", // LabTestType enum as string
+    val result: String = "",
+    val normalRange: String = "",
+    val unit: String = "",
+    val isAbnormal: Boolean = false,
+    @ServerTimestamp
+    val testDate: Timestamp? = null,
+    val laboratoryName: String = "",
+    val technicianName: String = "",
+    val notes: String = ""
+)
+
+/**
+ * Medical history entry for Firestore
+ */
+data class FirestoreMedicalHistoryEntry(
+    val entryId: String = "",
+    val patientId: String = "",
+    @ServerTimestamp
+    val date: Timestamp? = null,
+    val condition: String = "",
+    val treatment: String = "",
+    val doctor: String = "",
+    val hospital: String = "",
+    val outcome: String = "ONGOING", // TreatmentOutcome enum as string
+    val notes: String = "",
+    val documents: List<String> = emptyList(),
+    val isChronicCondition: Boolean = false,
+    @ServerTimestamp
+    val createdAt: Timestamp? = null,
+    @ServerTimestamp
+    val updatedAt: Timestamp? = null,
+    val syncVersion: Int = 1,
+    val isDeleted: Boolean = false
 )
 
 /**
@@ -115,7 +234,8 @@ data class Visit(
 )
 
 /**
- * Vital signs
+ * Legacy vital signs model - kept for backward compatibility
+ * Use VitalSigns from health records for new implementations
  */
 data class Vitals(
     val bloodPressureSystolic: Int? = null,
