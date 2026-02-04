@@ -46,10 +46,6 @@
             android:parentActivityName=".MainActivity" />
         
         <!-- Home Activity -->
-
-
-
-
         <activity
             android:name=".HomeActivity"
             android:exported="false"

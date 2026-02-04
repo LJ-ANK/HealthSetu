@@ -73,14 +73,14 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - Add offline QR code validation using local data
     - _Requirements: 1.1, 1.2, 1.5_
 
-  - [ ] 3.3 Create health card UI components
+  - [x] 3.3 Create health card UI components
     - Design health card display using XML layouts and Material Design
     - Create QR code scanner activity with camera preview
     - Implement health profile display with critical information highlighting
     - Add accessibility features for low-literacy users
     - _Requirements: 1.2, 1.4, 6.3, 6.4_
 
-  - [ ] 3.4 Write property tests for health card system
+  - [x] 3.4 Write property tests for health card system
     - **Property 1: QR code generation consistency**
     - **Validates: Requirements 1.1**
     - Test that generated QR codes always contain valid health card data
@@ -88,7 +88,7 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - **Validates: Requirements 1.3**
     - Test that health cards contain all required medical information fields
 
-  - [ ] 3.5 Write unit tests for QR code functionality
+  - [x] 3.5 Write unit tests for QR code functionality
     - Test QR code generation with various health card data
     - Test QR code scanning accuracy and error handling
     - Test offline QR code validation

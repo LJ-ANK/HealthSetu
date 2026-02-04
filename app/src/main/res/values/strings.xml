@@ -100,4 +100,75 @@
     <string name="health_card_not_found">Health card not found</string>
     <string name="camera_permission_required">Camera permission is required to scan QR codes</string>
     <string name="qr_code_description">QR Code for Health Card</string>
+    <string name="hear_instructions">🔊 Hear Instructions</string>
+    <string name="play_scanning_instructions">Play scanning instructions</string>
+    <string name="scanner_corner">Scanner corner indicator</string>
+    <string name="scanning_status_ready">Ready to scan</string>
+    <string name="go_back">Go back</string>
+    <string name="manual_entry">Manual Entry</string>
+    <string name="enter_health_card_id_manually">Enter health card ID manually</string>
+    
+    <!-- Health Card Display -->
+    <string name="digital_health_card">Digital Health Card</string>
+    <string name="back_to_previous_screen">Back to previous screen</string>
+    <string name="emergency_alert_title">⚠ MEDICAL ALERT</string>
+    <string name="emergency_alert_description">This patient has critical medical conditions</string>
+    <string name="emergency_alert_icon">Emergency alert icon</string>
+    <string name="play_emergency_alert_audio">Play emergency alert audio</string>
+    <string name="healthsetu_logo">HealthSetu logo</string>
+    <string name="healthsetu_digital_id">HealthSetu Digital ID</string>
+    <string name="play_health_card_audio">Play health card information</string>
+    <string name="profile_picture">Profile picture</string>
+    <string name="critical_information">🚨 Critical Information</string>
+    <string name="blood_group_icon">Blood group icon</string>
+    <string name="blood_group_label">Blood Group</string>
+    <string name="allergies_icon">Allergies icon</string>
+    <string name="allergies_label">⚠ Allergies</string>
+    <string name="conditions_icon">Conditions icon</string>
+    <string name="chronic_conditions_label">📋 Chronic Conditions</string>
+    <string name="medications_icon">Medications icon</string>
+    <string name="emergency_medications_label">💊 Emergency Medications</string>
+    <string name="contact_information">📞 Contact Information</string>
+    <string name="address_label">Address</string>
+    <string name="share_card">Share Card</string>
+    <string name="download_pdf">Download PDF</string>
+    <string name="share_health_card">Share health card</string>
+    <string name="download_health_card_pdf">Download health card PDF</string>
+    <string name="read_aloud">🔊 Read Aloud</string>
+    <string name="large_text">🔍 Large Text</string>
+    <string name="read_health_card_aloud">Read health card information aloud</string>
+    <string name="toggle_large_text">Toggle large text mode</string>
+    
+    <!-- Health Profile -->
+    <string name="health_profile">Health Profile</string>
+    <string name="health_status_good">✅ Good Health</string>
+    <string name="read_profile_aloud">Read profile aloud</string>
+    <string name="quick_actions">Quick Actions</string>
+    <string name="emergency_call">Emergency Call</string>
+    <string name="view_qr_code">View QR Code</string>
+    <string name="call_emergency_contact">Call emergency contact</string>
+    <string name="show_qr_code">Show QR code</string>
+    <string name="critical_medical_information">🚨 Critical Medical Information</string>
+    <string name="critical_info_icon">Critical information icon</string>
+    <string name="play_critical_info_audio">Play critical information audio</string>
+    <string name="personal_information">Personal Information</string>
+    <string name="age_label">Age</string>
+    <string name="gender_label">Gender</string>
+    <string name="emergency_contacts">Emergency Contacts</string>
+    <string name="recent_medical_history">Recent Medical History</string>
+    <string name="view_all">View All</string>
+    <string name="view_complete_medical_history">View complete medical history</string>
+    <string name="emergency_sos">🚨 EMERGENCY SOS</string>
+    <string name="trigger_emergency_alert">Trigger emergency alert</string>
+    
+    <!-- Item Labels -->
+    <string name="allergy_icon">Allergy icon</string>
+    <string name="play_allergy_info">Play allergy information</string>
+    <string name="condition_icon">Condition icon</string>
+    <string name="play_condition_info">Play condition information</string>
+    <string name="medication_icon">Medication icon</string>
+    <string name="play_medication_info">Play medication information</string>
+    <string name="emergency">EMERGENCY</string>
+    <string name="contact_icon">Contact icon</string>
+    <string name="current_medications_label">💊 Current Medications</string>
 </resources>

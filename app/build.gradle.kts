@@ -104,6 +104,11 @@ android {
         }
     }
     
+    // Configure JUnit Platform for Kotest
+    tasks.withType<Test> {
+        useJUnitPlatform()
+    }
+    
     // Packaging options to avoid conflicts
     packaging {
         resources {
@@ -174,6 +179,12 @@ dependencies {
     testImplementation("org.mockito:mockito-core:5.8.0")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.2.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    
+    // Kotest for property-based testing
+    testImplementation("io.kotest:kotest-runner-junit5:5.8.0")
+    testImplementation("io.kotest:kotest-assertions-core:5.8.0")
+    testImplementation("io.kotest:kotest-property:5.8.0")
+    
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     

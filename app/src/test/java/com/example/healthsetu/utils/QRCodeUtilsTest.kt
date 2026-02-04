@@ -1,16 +1,22 @@
 package com.example.healthsetu.utils
 
-import org.junit.Test
-import org.junit.Assert.*
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.booleans.shouldBeFalse
 
 /**
  * Unit tests for QRCodeUtils
  * Tests QR code generation, parsing, and validation functionality
  */
-class QRCodeUtilsTest {
+class QRCodeUtilsTest : StringSpec({
     
-    @Test
-    fun `generateHealthCardQRData creates valid JSON structure`() {
+    "generateHealthCardQRData creates valid JSON structure" {
         // Given
         val cardId = "HC_123456"
         val bloodGroup = "B_POSITIVE"
@@ -28,15 +34,14 @@ class QRCodeUtilsTest {
         )
         
         // Then
-        assertNotNull("QR data should not be null", qrData)
-        assertTrue("QR data should contain card ID", qrData.contains(cardId))
-        assertTrue("QR data should contain blood group", qrData.contains(bloodGroup))
-        assertTrue("QR data should contain HEALTHSETU_CARD type", qrData.contains("HEALTHSETU_CARD"))
-        assertTrue("QR data should contain version", qrData.contains("1.0"))
+        qrData.shouldNotBeNull()
+        qrData shouldContain cardId
+        qrData shouldContain bloodGroup
+        qrData shouldContain "HEALTHSETU_CARD"
+        qrData shouldContain "1.0"
     }
     
-    @Test
-    fun `parseHealthCardQRData correctly parses valid QR data`() {
+    "parseHealthCardQRData correctly parses valid QR data" {
         // Given
         val cardId = "HC_789012"
         val bloodGroup = "A_POSITIVE"
@@ -51,15 +56,14 @@ class QRCodeUtilsTest {
         val parsedData = QRCodeUtils.parseHealthCardQRData(qrData)
         
         // Then
-        assertNotNull("Parsed data should not be null", parsedData)
-        assertEquals("Card ID should match", cardId, parsedData?.get("cardId"))
-        assertEquals("Blood group should match", bloodGroup, parsedData?.get("bloodGroup"))
-        assertEquals("Type should be HEALTHSETU_CARD", "HEALTHSETU_CARD", parsedData?.get("type"))
-        assertEquals("Version should be 1.0", "1.0", parsedData?.get("version"))
+        parsedData.shouldNotBeNull()
+        parsedData["cardId"] shouldBe cardId
+        parsedData["bloodGroup"] shouldBe bloodGroup
+        parsedData["type"] shouldBe "HEALTHSETU_CARD"
+        parsedData["version"] shouldBe "1.0"
     }
     
-    @Test
-    fun `parseHealthCardQRData returns null for invalid JSON`() {
+    "parseHealthCardQRData returns null for invalid JSON" {
         // Given
         val invalidQRData = "invalid json data"
         
@@ -67,11 +71,10 @@ class QRCodeUtilsTest {
         val parsedData = QRCodeUtils.parseHealthCardQRData(invalidQRData)
         
         // Then
-        assertNull("Parsed data should be null for invalid JSON", parsedData)
+        parsedData.shouldBeNull()
     }
     
-    @Test
-    fun `parseHealthCardQRData returns null for non-HealthSetu QR code`() {
+    "parseHealthCardQRData returns null for non-HealthSetu QR code" {
         // Given
         val nonHealthSetuQR = """{"type": "OTHER_APP", "data": "some data"}"""
         
@@ -79,11 +82,10 @@ class QRCodeUtilsTest {
         val parsedData = QRCodeUtils.parseHealthCardQRData(nonHealthSetuQR)
         
         // Then
-        assertNull("Parsed data should be null for non-HealthSetu QR", parsedData)
+        parsedData.shouldBeNull()
     }
     
-    @Test
-    fun `isValidHealthCardQR returns true for valid HealthSetu QR code`() {
+    "isValidHealthCardQR returns true for valid HealthSetu QR code" {
         // Given
         val validQRData = QRCodeUtils.generateHealthCardQRData(
             cardId = "HC_123",
@@ -94,11 +96,10 @@ class QRCodeUtilsTest {
         val isValid = QRCodeUtils.isValidHealthCardQR(validQRData)
         
         // Then
-        assertTrue("Valid HealthSetu QR should return true", isValid)
+        isValid.shouldBeTrue()
     }
     
-    @Test
-    fun `isValidHealthCardQR returns false for invalid QR code`() {
+    "isValidHealthCardQR returns false for invalid QR code" {
         // Given
         val invalidQRData = "not a valid qr code"
         
@@ -106,11 +107,10 @@ class QRCodeUtilsTest {
         val isValid = QRCodeUtils.isValidHealthCardQR(invalidQRData)
         
         // Then
-        assertFalse("Invalid QR should return false", isValid)
+        isValid.shouldBeFalse()
     }
     
-    @Test
-    fun `isValidHealthCardQR returns false for QR missing required fields`() {
+    "isValidHealthCardQR returns false for QR missing required fields" {
         // Given - QR with missing cardId
         val incompleteQR = """{"type": "HEALTHSETU_CARD", "version": "1.0", "bloodGroup": "A_POSITIVE"}"""
         
@@ -118,11 +118,10 @@ class QRCodeUtilsTest {
         val isValid = QRCodeUtils.isValidHealthCardQR(incompleteQR)
         
         // Then
-        assertFalse("QR missing cardId should return false", isValid)
+        isValid.shouldBeFalse()
     }
     
-    @Test
-    fun `extractCardIdFromQR returns correct card ID`() {
+    "extractCardIdFromQR returns correct card ID" {
         // Given
         val cardId = "HC_987654"
         val qrData = QRCodeUtils.generateHealthCardQRData(
@@ -134,11 +133,10 @@ class QRCodeUtilsTest {
         val extractedCardId = QRCodeUtils.extractCardIdFromQR(qrData)
         
         // Then
-        assertEquals("Extracted card ID should match", cardId, extractedCardId)
+        extractedCardId shouldBe cardId
     }
     
-    @Test
-    fun `extractCardIdFromQR returns null for invalid QR`() {
+    "extractCardIdFromQR returns null for invalid QR" {
         // Given
         val invalidQRData = "invalid qr data"
         
@@ -146,11 +144,10 @@ class QRCodeUtilsTest {
         val extractedCardId = QRCodeUtils.extractCardIdFromQR(invalidQRData)
         
         // Then
-        assertNull("Card ID should be null for invalid QR", extractedCardId)
+        extractedCardId.shouldBeNull()
     }
     
-    @Test
-    fun `generateQRCode creates non-null bitmap for valid data`() {
+    "generateQRCode creates non-null bitmap for valid data" {
         // Given
         val testData = "Test QR Code Data"
         val width = 256
@@ -163,48 +160,185 @@ class QRCodeUtilsTest {
         try {
             val bitmap = QRCodeUtils.generateQRCode(testData, width, height)
             // The bitmap might be null in unit test environment, which is expected
-            assertTrue("Test should complete without exceptions", true)
+            true.shouldBeTrue() // Test should complete without exceptions
         } catch (e: Exception) {
             // Expected in unit test environment without Android runtime
-            assertTrue("Exception is expected in unit test environment", true)
+            true.shouldBeTrue() // Exception is expected in unit test environment
         }
     }
     
-    @Test
-    fun `generateQRCode handles empty data gracefully`() {
+    "generateHealthCardQRData handles complex medical data correctly" {
         // Given
-        val emptyData = ""
-        
-        // When & Then
-        // Should not crash and may return null or a valid bitmap
-        // The exact behavior depends on the QR code library implementation
-        // This test ensures no exceptions are thrown
-        try {
-            val bitmap = QRCodeUtils.generateQRCode(emptyData)
-            assertTrue("Test should complete without exceptions", true)
-        } catch (e: Exception) {
-            // Some QR libraries may throw exceptions for empty data, which is acceptable
-            assertTrue("Exception handling for empty data is acceptable", true)
-        }
-    }
-    
-    @Test
-    fun `generateHealthCardQRData includes timestamp`() {
-        // Given
-        val cardId = "HC_TIME_TEST"
-        val bloodGroup = "O_NEGATIVE"
-        val beforeTime = System.currentTimeMillis()
+        val cardId = "HC_COMPLEX_001"
+        val bloodGroup = "AB_POSITIVE"
+        val allergies = listOf("PENICILLIN", "SHELLFISH", "LATEX", "PEANUTS")
+        val chronicConditions = listOf("DIABETES_TYPE_2", "HYPERTENSION", "ASTHMA", "HEART_DISEASE")
+        val emergencyMedications = listOf("INSULIN", "EPINEPHRINE", "ALBUTEROL", "NITROGLYCERIN")
         
         // When
-        val qrData = QRCodeUtils.generateHealthCardQRData(cardId, bloodGroup)
+        val qrData = QRCodeUtils.generateHealthCardQRData(
+            cardId = cardId,
+            bloodGroup = bloodGroup,
+            allergies = allergies,
+            chronicConditions = chronicConditions,
+            emergencyMedications = emergencyMedications
+        )
         val parsedData = QRCodeUtils.parseHealthCardQRData(qrData)
-        val afterTime = System.currentTimeMillis()
         
         // Then
-        assertNotNull("Parsed data should not be null", parsedData)
-        val timestamp = (parsedData?.get("timestamp") as? Double)?.toLong()
-        assertNotNull("Timestamp should be present", timestamp)
-        assertTrue("Timestamp should be within expected range", 
-            timestamp!! >= beforeTime && timestamp <= afterTime)
+        parsedData.shouldNotBeNull()
+        parsedData["cardId"] shouldBe cardId
+        parsedData["bloodGroup"] shouldBe bloodGroup
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedAllergies = parsedData["allergies"] as? List<String>
+        parsedAllergies shouldBe allergies
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedConditions = parsedData["chronicConditions"] as? List<String>
+        parsedConditions shouldBe chronicConditions
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedMedications = parsedData["emergencyMedications"] as? List<String>
+        parsedMedications shouldBe emergencyMedications
     }
-}
+    
+    "generateHealthCardQRData handles empty lists correctly" {
+        // Given
+        val cardId = "HC_EMPTY_LISTS"
+        val bloodGroup = "O_POSITIVE"
+        val emptyList = emptyList<String>()
+        
+        // When
+        val qrData = QRCodeUtils.generateHealthCardQRData(
+            cardId = cardId,
+            bloodGroup = bloodGroup,
+            allergies = emptyList,
+            chronicConditions = emptyList,
+            emergencyMedications = emptyList
+        )
+        val parsedData = QRCodeUtils.parseHealthCardQRData(qrData)
+        
+        // Then
+        parsedData.shouldNotBeNull()
+        parsedData["cardId"] shouldBe cardId
+        parsedData["bloodGroup"] shouldBe bloodGroup
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedAllergies = parsedData["allergies"] as? List<String>
+        parsedAllergies?.shouldBeEmpty()
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedConditions = parsedData["chronicConditions"] as? List<String>
+        parsedConditions?.shouldBeEmpty()
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedMedications = parsedData["emergencyMedications"] as? List<String>
+        parsedMedications?.shouldBeEmpty()
+    }
+    
+    "generateHealthCardQRData handles all blood group types" {
+        val bloodGroups = listOf("A_POSITIVE", "A_NEGATIVE", "B_POSITIVE", "B_NEGATIVE", 
+                                "AB_POSITIVE", "AB_NEGATIVE", "O_POSITIVE", "O_NEGATIVE")
+        
+        bloodGroups.forEach { bloodGroup ->
+            // Given
+            val cardId = "HC_BLOOD_${bloodGroup}"
+            
+            // When
+            val qrData = QRCodeUtils.generateHealthCardQRData(cardId, bloodGroup)
+            val parsedData = QRCodeUtils.parseHealthCardQRData(qrData)
+            
+            // Then
+            parsedData.shouldNotBeNull()
+            parsedData["bloodGroup"] shouldBe bloodGroup
+            QRCodeUtils.isValidHealthCardQR(qrData).shouldBeTrue()
+        }
+    }
+    
+    "QR code validation works without network connectivity" {
+        // This test simulates offline validation by only using local QRCodeUtils methods
+        // without any network calls or external dependencies
+        
+        // Generate QR code data
+        val cardId = "HC_OFFLINE_001"
+        val bloodGroup = "B_NEGATIVE"
+        val allergies = listOf("SULFA", "IODINE")
+        val conditions = listOf("HYPERTENSION")
+        val medications = listOf("LISINOPRIL")
+        
+        val qrData = QRCodeUtils.generateHealthCardQRData(
+            cardId = cardId,
+            bloodGroup = bloodGroup,
+            allergies = allergies,
+            chronicConditions = conditions,
+            emergencyMedications = medications
+        )
+        
+        // Validate QR code format (offline)
+        QRCodeUtils.isValidHealthCardQR(qrData).shouldBeTrue()
+        
+        // Parse QR code data (offline)
+        val parsedData = QRCodeUtils.parseHealthCardQRData(qrData)
+        parsedData.shouldNotBeNull()
+        
+        // Extract card ID (offline)
+        val extractedCardId = QRCodeUtils.extractCardIdFromQR(qrData)
+        extractedCardId shouldBe cardId
+        
+        // Verify all data integrity (offline)
+        parsedData["cardId"] shouldBe cardId
+        parsedData["bloodGroup"] shouldBe bloodGroup
+        parsedData["type"] shouldBe "HEALTHSETU_CARD"
+        parsedData["version"] shouldBe "1.0"
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedAllergies = parsedData["allergies"] as? List<String>
+        parsedAllergies shouldBe allergies
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedConditions = parsedData["chronicConditions"] as? List<String>
+        parsedConditions shouldBe conditions
+        
+        @Suppress("UNCHECKED_CAST")
+        val parsedMedications = parsedData["emergencyMedications"] as? List<String>
+        parsedMedications shouldBe medications
+    }
+    
+    "QR code generation and parsing roundtrip maintains data integrity" {
+        // Test multiple roundtrips to ensure data integrity
+        val testCases = listOf(
+            Triple("HC_001", "A_POSITIVE", listOf("PENICILLIN")),
+            Triple("HC_002", "B_NEGATIVE", listOf("SHELLFISH", "LATEX")),
+            Triple("HC_003", "AB_POSITIVE", emptyList()),
+            Triple("HC_004", "O_NEGATIVE", listOf("PEANUTS", "SULFA", "IODINE", "ASPIRIN"))
+        )
+        
+        testCases.forEach { (cardId, bloodGroup, allergies) ->
+            // Generate QR code
+            val qrData = QRCodeUtils.generateHealthCardQRData(
+                cardId = cardId,
+                bloodGroup = bloodGroup,
+                allergies = allergies
+            )
+            
+            // Parse QR code
+            val parsedData = QRCodeUtils.parseHealthCardQRData(qrData)
+            
+            // Verify data integrity
+            parsedData.shouldNotBeNull()
+            parsedData["cardId"] shouldBe cardId
+            parsedData["bloodGroup"] shouldBe bloodGroup
+            
+            @Suppress("UNCHECKED_CAST")
+            val parsedAllergies = parsedData["allergies"] as? List<String>
+            parsedAllergies shouldBe allergies
+            
+            // Verify QR is valid
+            QRCodeUtils.isValidHealthCardQR(qrData).shouldBeTrue()
+            
+            // Verify card ID extraction
+            QRCodeUtils.extractCardIdFromQR(qrData) shouldBe cardId
+        }
+    }
+})

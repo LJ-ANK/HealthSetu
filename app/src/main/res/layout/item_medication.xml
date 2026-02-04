@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="2dp"
+    app:cardBackgroundColor="@color/health_green_light"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/success_green">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:gravity="center_vertical">
+
+        <!-- Emergency Indicator -->
+        <View
+            android:id="@+id/emergency_indicator"
+            android:layout_width="4dp"
+            android:layout_height="match_parent"
+            android:background="@color/success_green"
+            android:layout_marginEnd="12dp"/>
+
+        <!-- Medication Icon -->
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:src="@android:drawable/ic_menu_add"
+            app:tint="@color/success_green"
+            android:contentDescription="@string/medication_icon"/>
+
+        <!-- Medication Information -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/medication_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Metformin"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary"/>
+
+                <TextView
+                    android:id="@+id/emergency_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/emergency"
+                    android:textSize="10sp"
+                    android:textColor="@color/white"
+                    android:background="@color/accent_red"
+                    android:padding="4dp"
+                    android:textStyle="bold"
+                    android:visibility="gone"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/medication_dosage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="500mg, Twice daily"
+                android:textSize="14sp"
+                android:textColor="@color/text_secondary"
+                android:layout_marginTop="2dp"/>
+
+            <TextView
+                android:id="@+id/medication_prescribed_by"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Prescribed by: Dr. Smith"
+                android:textSize="12sp"
+                android:textColor="@color/text_secondary"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
+
+        <!-- Voice playback button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_play_medication"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            app:icon="@android:drawable/ic_media_play"
+            app:iconTint="@color/success_green"
+            app:iconPadding="0dp"
+            app:iconGravity="textStart"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:contentDescription="@string/play_medication_info"/>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

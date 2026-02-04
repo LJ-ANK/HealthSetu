@@ -36,28 +36,49 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Check if user is already logged in
-        if (com.example.healthsetu.firebase.FirebaseManager.getInstance().isUserLoggedIn()) {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
-            return
-        }
-        
-        setContentView(R.layout.activity_main)
-        
-        // Initialize views
-        initializeViews()
-        
-        // Set up click listeners
-        setupClickListeners()
-        
-        // Set up language selection
-        setupLanguageSelection()
+        try {
+            // Check if user is already logged in
+            if (com.example.healthsetu.firebase.FirebaseManager.getInstance().isUserLoggedIn()) {
+                // Add a small delay to prevent infinite loops
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    if (!isFinishing && !isDestroyed) {
+                        val intent = Intent(this, HomeActivity::class.java)
+                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        startActivity(intent)
+                        finish()
+                    }
+                }, 100)
+                return
+            }
+            
+            setContentView(R.layout.activity_main)
+            
+            // Initialize views
+            initializeViews()
+            
+            // Set up click listeners
+            setupClickListeners()
+            
+            // Set up language selection
+            setupLanguageSelection()
 
-        // Sync language selection UI with current locale
-        syncLanguageUI()
+            // Sync language selection UI with current locale
+            syncLanguageUI()
+            
+        } catch (e: Exception) {
+            android.util.Log.e("MainActivity", "Error in onCreate", e)
+            // Try to set content view anyway
+            try {
+                setContentView(R.layout.activity_main)
+                initializeViews()
+                setupClickListeners()
+                setupLanguageSelection()
+                syncLanguageUI()
+            } catch (fallbackError: Exception) {
+                android.util.Log.e("MainActivity", "Fallback initialization failed", fallbackError)
+                Toast.makeText(this, "Error starting app", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {

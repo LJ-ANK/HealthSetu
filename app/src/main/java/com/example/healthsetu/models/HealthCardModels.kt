@@ -192,11 +192,14 @@ data class HealthCard(
      */
     fun generateQRCodeData(): String {
         val essentialData = mapOf(
+            "type" to "HEALTHSETU_CARD",
+            "version" to "1.0",
             "cardId" to cardId,
             "bloodGroup" to bloodGroup.name,
             "allergies" to allergies.map { it.name },
             "chronicConditions" to chronicConditions.map { it.name },
-            "emergencyMedications" to currentMedications.filter { it.isEmergencyMedication }.map { it.name }
+            "emergencyMedications" to currentMedications.filter { it.isEmergencyMedication }.map { it.name },
+            "timestamp" to System.currentTimeMillis()
         )
         return com.google.gson.Gson().toJson(essentialData)
     }

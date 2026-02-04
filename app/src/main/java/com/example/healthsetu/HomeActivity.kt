@@ -37,22 +37,38 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_home)
         
-        // Check if user is logged in
-        if (!FirebaseManager.getInstance().isUserLoggedIn()) {
-            navigateToLogin()
-            return
+        try {
+            setContentView(R.layout.activity_home)
+            
+            // Check if user is logged in
+            if (!FirebaseManager.getInstance().isUserLoggedIn()) {
+                android.util.Log.w("HomeActivity", "User not logged in, redirecting to login")
+                navigateToLogin()
+                return
+            }
+            
+            // Initialize common views
+            initializeCommonViews()
+            
+            // Load user data
+            loadUserData()
+            
+            // Setup back press handling
+            setupBackPressHandling()
+            
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error in onCreate", e)
+            Toast.makeText(this, "Error loading home screen", Toast.LENGTH_SHORT).show()
+            
+            // Try to recover by navigating to login
+            try {
+                navigateToLogin()
+            } catch (navError: Exception) {
+                android.util.Log.e("HomeActivity", "Failed to navigate to login", navError)
+                finish()
+            }
         }
-        
-        // Initialize common views
-        initializeCommonViews()
-        
-        // Load user data
-        loadUserData()
-        
-        // Setup back press handling
-        setupBackPressHandling()
     }
     
     private fun setupBackPressHandling() {
@@ -84,118 +100,207 @@ class HomeActivity : AppCompatActivity() {
     }
     
     private fun loadUserData() {
-        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
+        val userId = FirebaseManager.getInstance().getCurrentUserId()
+        if (userId == null) {
+            android.util.Log.w("HomeActivity", "No user ID found")
+            Toast.makeText(this, "User session expired", Toast.LENGTH_SHORT).show()
+            navigateToLogin()
+            return
+        }
         
         FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
             .get()
             .addOnSuccessListener { document ->
-                if (document.exists()) {
-                    currentUser = document.toObject(User::class.java)
-                    updateUI()
-                } else {
-                    Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
+                try {
+                    if (document.exists()) {
+                        currentUser = document.toObject(User::class.java)
+                        if (currentUser != null) {
+                            updateUI()
+                        } else {
+                            android.util.Log.e("HomeActivity", "Failed to parse user data")
+                            Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
+                            navigateToLogin()
+                        }
+                    } else {
+                        // Try fallback collection
+                        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.USERS)
+                            .document(userId)
+                            .get()
+                            .addOnSuccessListener { altDocument ->
+                                try {
+                                    if (altDocument.exists()) {
+                                        currentUser = altDocument.toObject(User::class.java)
+                                        if (currentUser != null) {
+                                            updateUI()
+                                        } else {
+                                            Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
+                                            navigateToLogin()
+                                        }
+                                    } else {
+                                        Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
+                                        navigateToLogin()
+                                    }
+                                } catch (e: Exception) {
+                                    android.util.Log.e("HomeActivity", "Error processing fallback user data", e)
+                                    Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
+                                    navigateToLogin()
+                                }
+                            }
+                            .addOnFailureListener { exception ->
+                                android.util.Log.e("HomeActivity", "Fallback user data fetch failed", exception)
+                                Toast.makeText(this, "Error loading data: ${exception.message}", Toast.LENGTH_SHORT).show()
+                                navigateToLogin()
+                            }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("HomeActivity", "Error processing user data", e)
+                    Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
                     navigateToLogin()
                 }
             }
             .addOnFailureListener { exception ->
+                android.util.Log.e("HomeActivity", "User data fetch failed", exception)
                 Toast.makeText(
                     this,
                     "Error loading data: ${exception.message}",
                     Toast.LENGTH_SHORT
                 ).show()
+                navigateToLogin()
             }
     }
     
     private fun updateUI() {
-        currentUser?.let { user ->
-            // Set greeting based on time
-            greetingText.text = getGreeting()
-            
-            // Set user name
-            userName.text = user.name
-            
-            // Set role with proper formatting
-            userRole.text = when (user.role) {
-                "villager" -> getString(R.string.role_villager)
-                "health_worker" -> getString(R.string.role_health_worker).replace("\n", " ")
-                "doctor" -> getString(R.string.role_doctor)
-                else -> user.role.replaceFirstChar { it.uppercase() }
+        try {
+            currentUser?.let { user ->
+                // Set greeting based on time
+                greetingText.text = getGreeting()
+                
+                // Set user name
+                userName.text = user.name
+                
+                // Set role with proper formatting
+                userRole.text = when (user.role) {
+                    "villager" -> getString(R.string.role_villager)
+                    "health_worker" -> getString(R.string.role_health_worker).replace("\n", " ")
+                    "doctor" -> getString(R.string.role_doctor)
+                    else -> user.role.replaceFirstChar { it.uppercase() }
+                }
+
+                // Clear previous content if any
+                homeContentContainer.removeAllViews()
+
+                // Inflate role-specific layout
+                when (user.role) {
+                    "doctor" -> setupDoctorHome()
+                    "health_worker" -> setupHealthWorkerHome()
+                    else -> setupVillagerHome()
+                }
+            } ?: run {
+                android.util.Log.e("HomeActivity", "Current user is null in updateUI")
+                Toast.makeText(this, "User data is missing", Toast.LENGTH_SHORT).show()
+                navigateToLogin()
             }
-
-            // Clear previous content if any
-            homeContentContainer.removeAllViews()
-
-            // Inflate role-specific layout
-            when (user.role) {
-                "doctor" -> setupDoctorHome()
-                "health_worker" -> setupHealthWorkerHome()
-                else -> setupVillagerHome()
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error updating UI", e)
+            Toast.makeText(this, "Error updating interface", Toast.LENGTH_SHORT).show()
+            // Try to show a basic interface
+            try {
+                greetingText.text = "Welcome!"
+                userName.text = "User"
+                userRole.text = "Villager"
+                setupVillagerHome()
+            } catch (fallbackError: Exception) {
+                android.util.Log.e("HomeActivity", "Fallback UI setup failed", fallbackError)
+                navigateToLogin()
             }
         }
     }
 
     private fun setupVillagerHome() {
-        val view = LayoutInflater.from(this).inflate(R.layout.layout_home_villager, homeContentContainer, true)
+        try {
+            val view = LayoutInflater.from(this).inflate(R.layout.layout_home_villager, homeContentContainer, true)
 
-        val cardHealthCard = view.findViewById<CardView>(R.id.cardHealthCard)
-        val cardBookCheckup = view.findViewById<CardView>(R.id.cardBookCheckup)
-        val cardMedicalRecords = view.findViewById<CardView>(R.id.cardMedicalRecords)
-        val cardAlerts = view.findViewById<CardView>(R.id.cardAlerts)
-        val cardEmergency = view.findViewById<CardView>(R.id.cardEmergency)
-        val emergencySOS = view.findViewById<ImageView>(R.id.emergencySOS)
+            val cardHealthCard = view.findViewById<CardView>(R.id.cardHealthCard)
+            val cardBookCheckup = view.findViewById<CardView>(R.id.cardBookCheckup)
+            val cardMedicalRecords = view.findViewById<CardView>(R.id.cardMedicalRecords)
+            val cardAlerts = view.findViewById<CardView>(R.id.cardAlerts)
+            val cardEmergency = view.findViewById<CardView>(R.id.cardEmergency)
+            val emergencySOS = view.findViewById<ImageView>(R.id.emergencySOS)
 
-        cardHealthCard.setOnClickListener {
-            startActivity(Intent(this, HealthCardActivity::class.java))
-        }
-        cardBookCheckup.setOnClickListener {
-            startActivity(Intent(this, BookCheckupActivity::class.java))
-        }
-        cardMedicalRecords.setOnClickListener {
-            Toast.makeText(this, "Medical Records", Toast.LENGTH_SHORT).show()
-        }
-        cardAlerts.setOnClickListener {
-            Toast.makeText(this, "Health Alerts", Toast.LENGTH_SHORT).show()
-        }
-        cardEmergency.setOnClickListener {
-            handleEmergencySOS()
-        }
-        emergencySOS.setOnClickListener {
-            handleEmergencySOS()
+            cardHealthCard?.setOnClickListener {
+                try {
+                    startActivity(Intent(this, HealthCardActivity::class.java))
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Error opening Health Card", Toast.LENGTH_SHORT).show()
+                }
+            }
+            cardBookCheckup?.setOnClickListener {
+                try {
+                    startActivity(Intent(this, BookCheckupActivity::class.java))
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Error opening Book Checkup", Toast.LENGTH_SHORT).show()
+                }
+            }
+            cardMedicalRecords?.setOnClickListener {
+                Toast.makeText(this, "Medical Records", Toast.LENGTH_SHORT).show()
+            }
+            cardAlerts?.setOnClickListener {
+                Toast.makeText(this, "Health Alerts", Toast.LENGTH_SHORT).show()
+            }
+            cardEmergency?.setOnClickListener {
+                handleEmergencySOS()
+            }
+            emergencySOS?.setOnClickListener {
+                handleEmergencySOS()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error setting up villager home", e)
+            Toast.makeText(this, "Error loading villager interface", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun setupDoctorHome() {
-        val view = LayoutInflater.from(this).inflate(R.layout.layout_home_doctor, homeContentContainer, true)
+        try {
+            val view = LayoutInflater.from(this).inflate(R.layout.layout_home_doctor, homeContentContainer, true)
 
-        view.findViewById<CardView>(R.id.cardAppointments).setOnClickListener {
-            Toast.makeText(this, "My Appointments", Toast.LENGTH_SHORT).show()
-        }
-        view.findViewById<CardView>(R.id.cardConsultations).setOnClickListener {
-            Toast.makeText(this, "Video Consultations", Toast.LENGTH_SHORT).show()
-        }
-        view.findViewById<CardView>(R.id.cardPatientRecords).setOnClickListener {
-            Toast.makeText(this, "Accessing Patient Records", Toast.LENGTH_SHORT).show()
-        }
-        view.findViewById<CardView>(R.id.cardSchedule).setOnClickListener {
-            Toast.makeText(this, "My Schedule", Toast.LENGTH_SHORT).show()
+            view.findViewById<CardView>(R.id.cardAppointments)?.setOnClickListener {
+                Toast.makeText(this, "My Appointments", Toast.LENGTH_SHORT).show()
+            }
+            view.findViewById<CardView>(R.id.cardConsultations)?.setOnClickListener {
+                Toast.makeText(this, "Video Consultations", Toast.LENGTH_SHORT).show()
+            }
+            view.findViewById<CardView>(R.id.cardPatientRecords)?.setOnClickListener {
+                Toast.makeText(this, "Accessing Patient Records", Toast.LENGTH_SHORT).show()
+            }
+            view.findViewById<CardView>(R.id.cardSchedule)?.setOnClickListener {
+                Toast.makeText(this, "My Schedule", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error setting up doctor home", e)
+            Toast.makeText(this, "Error loading doctor interface", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun setupHealthWorkerHome() {
-        val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
+        try {
+            val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
 
-        view.findViewById<CardView>(R.id.cardHouseholdVisits).setOnClickListener {
-            Toast.makeText(this, "Household Visits", Toast.LENGTH_SHORT).show()
-        }
-        view.findViewById<CardView>(R.id.cardScreening).setOnClickListener {
-            Toast.makeText(this, "Community Screening", Toast.LENGTH_SHORT).show()
-        }
-        view.findViewById<CardView>(R.id.cardMedicineDelivery).setOnClickListener {
-            Toast.makeText(this, "Medicine Delivery", Toast.LENGTH_SHORT).show()
-        }
-        view.findViewById<CardView>(R.id.cardVaccination).setOnClickListener {
-            Toast.makeText(this, "Vaccination Drive", Toast.LENGTH_SHORT).show()
+            view.findViewById<CardView>(R.id.cardHouseholdVisits)?.setOnClickListener {
+                Toast.makeText(this, "Household Visits", Toast.LENGTH_SHORT).show()
+            }
+            view.findViewById<CardView>(R.id.cardScreening)?.setOnClickListener {
+                Toast.makeText(this, "Community Screening", Toast.LENGTH_SHORT).show()
+            }
+            view.findViewById<CardView>(R.id.cardMedicineDelivery)?.setOnClickListener {
+                Toast.makeText(this, "Medicine Delivery", Toast.LENGTH_SHORT).show()
+            }
+            view.findViewById<CardView>(R.id.cardVaccination)?.setOnClickListener {
+                Toast.makeText(this, "Vaccination Drive", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error setting up health worker home", e)
+            Toast.makeText(this, "Error loading health worker interface", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -323,10 +428,24 @@ class HomeActivity : AppCompatActivity() {
         }
     }
     
+    private var isNavigating = false
+    
     private fun navigateToLogin() {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        startActivity(intent)
-        finish()
+        if (isNavigating) {
+            android.util.Log.w("HomeActivity", "Already navigating, skipping duplicate navigation")
+            return
+        }
+        
+        isNavigating = true
+        try {
+            val intent = Intent(this, MainActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error navigating to login", e)
+            isNavigating = false
+            finish()
+        }
     }
 }
