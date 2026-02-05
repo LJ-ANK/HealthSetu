@@ -58,13 +58,32 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_health_worker_dashboard)
+        android.util.Log.d("HealthWorkerDashboard", "onCreate started")
+        
+        try {
+            setContentView(R.layout.activity_health_worker_dashboard)
+            android.util.Log.d("HealthWorkerDashboard", "Layout set successfully")
 
-        initializeViews()
-        setupRecyclerView()
-        setupSearchFunctionality()
-        setupClickListeners()
-        loadDashboardData()
+            initializeViews()
+            android.util.Log.d("HealthWorkerDashboard", "Views initialized")
+            
+            setupRecyclerView()
+            android.util.Log.d("HealthWorkerDashboard", "RecyclerView setup complete")
+            
+            setupSearchFunctionality()
+            android.util.Log.d("HealthWorkerDashboard", "Search functionality setup complete")
+            
+            setupClickListeners()
+            android.util.Log.d("HealthWorkerDashboard", "Click listeners setup complete")
+            
+            loadDashboardData()
+            android.util.Log.d("HealthWorkerDashboard", "Loading dashboard data")
+            
+        } catch (e: Exception) {
+            android.util.Log.e("HealthWorkerDashboard", "Error in onCreate", e)
+            Toast.makeText(this, "Error initializing dashboard: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
     private fun initializeViews() {
@@ -276,28 +295,48 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     }
 
     private fun openPatientDetails(patient: VillagerProfile) {
-        val intent = Intent(this, PatientDetailsActivity::class.java)
-        intent.putExtra("patient_id", patient.id)
-        startActivity(intent)
+        try {
+            val intent = Intent(this, PatientDetailsActivity::class.java)
+            intent.putExtra("patient_id", patient.id)
+            startActivity(intent)
+        } catch (e: Exception) {
+            android.util.Log.e("HealthWorkerDashboard", "Error opening patient details", e)
+            Toast.makeText(this, "Error opening patient details: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openVitalSignsForm(patient: VillagerProfile) {
-        val intent = Intent(this, VitalSignsFormActivity::class.java)
-        intent.putExtra("patient_id", patient.id)
-        intent.putExtra("patient_name", patient.personalInfo.name)
-        startActivity(intent)
+        try {
+            val intent = Intent(this, VitalSignsFormActivity::class.java)
+            intent.putExtra("patient_id", patient.id)
+            intent.putExtra("patient_name", patient.personalInfo.name)
+            startActivity(intent)
+        } catch (e: Exception) {
+            android.util.Log.e("HealthWorkerDashboard", "Error opening vital signs form", e)
+            Toast.makeText(this, "Error opening vital signs form: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openVisitScheduler(patient: VillagerProfile) {
-        val intent = Intent(this, VisitSchedulerActivity::class.java)
-        intent.putExtra("patient_id", patient.id)
-        intent.putExtra("patient_name", patient.personalInfo.name)
-        startActivity(intent)
+        try {
+            val intent = Intent(this, VisitSchedulerActivity::class.java)
+            intent.putExtra("patient_id", patient.id)
+            intent.putExtra("patient_name", patient.personalInfo.name)
+            startActivity(intent)
+        } catch (e: Exception) {
+            android.util.Log.e("HealthWorkerDashboard", "Error opening visit scheduler", e)
+            Toast.makeText(this, "Error opening visit scheduler: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openPatientRegistrationForm() {
-        val intent = Intent(this, PatientRegistrationActivity::class.java)
-        startActivityForResult(intent, REQUEST_CODE_REGISTER_PATIENT)
+        try {
+            val intent = Intent(this, PatientRegistrationActivity::class.java)
+            startActivityForResult(intent, REQUEST_CODE_REGISTER_PATIENT)
+        } catch (e: Exception) {
+            android.util.Log.e("HealthWorkerDashboard", "Error opening patient registration", e)
+            Toast.makeText(this, "Error opening patient registration: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

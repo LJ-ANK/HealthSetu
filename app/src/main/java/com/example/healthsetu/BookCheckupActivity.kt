@@ -40,11 +40,26 @@ class BookCheckupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_book_checkup)
+        android.util.Log.d("BookCheckupActivity", "onCreate started")
+        
+        try {
+            setContentView(R.layout.activity_book_checkup)
+            android.util.Log.d("BookCheckupActivity", "Layout set successfully")
 
-        initializeViews()
-        loadUserData()
-        setupClickListeners()
+            initializeViews()
+            android.util.Log.d("BookCheckupActivity", "Views initialized")
+            
+            loadUserData()
+            android.util.Log.d("BookCheckupActivity", "Loading user data")
+            
+            setupClickListeners()
+            android.util.Log.d("BookCheckupActivity", "Click listeners setup complete")
+            
+        } catch (e: Exception) {
+            android.util.Log.e("BookCheckupActivity", "Error in onCreate", e)
+            Toast.makeText(this, "Error initializing book checkup: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
     private fun initializeViews() {

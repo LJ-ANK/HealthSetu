@@ -219,7 +219,9 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupVillagerHome() {
         try {
+            android.util.Log.d("HomeActivity", "Setting up villager home")
             val view = LayoutInflater.from(this).inflate(R.layout.layout_home_villager, homeContentContainer, true)
+            android.util.Log.d("HomeActivity", "Villager layout inflated successfully")
 
             val cardHealthCard = view.findViewById<CardView>(R.id.cardHealthCard)
             val cardBookCheckup = view.findViewById<CardView>(R.id.cardBookCheckup)
@@ -228,35 +230,51 @@ class HomeActivity : AppCompatActivity() {
             val cardEmergency = view.findViewById<CardView>(R.id.cardEmergency)
             val emergencySOS = view.findViewById<ImageView>(R.id.emergencySOS)
 
+            android.util.Log.d("HomeActivity", "Found views: cardHealthCard=${cardHealthCard != null}, cardBookCheckup=${cardBookCheckup != null}")
+
             cardHealthCard?.setOnClickListener {
                 try {
-                    startActivity(Intent(this, HealthCardActivity::class.java))
+                    android.util.Log.d("HomeActivity", "Health Card clicked, starting HealthCardActivity")
+                    val intent = Intent(this, HealthCardActivity::class.java)
+                    startActivity(intent)
+                    android.util.Log.d("HomeActivity", "HealthCardActivity started successfully")
                 } catch (e: Exception) {
-                    Toast.makeText(this, "Error opening Health Card", Toast.LENGTH_SHORT).show()
+                    android.util.Log.e("HomeActivity", "Error opening Health Card", e)
+                    Toast.makeText(this, "Error opening Health Card: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
             cardBookCheckup?.setOnClickListener {
                 try {
-                    startActivity(Intent(this, BookCheckupActivity::class.java))
+                    android.util.Log.d("HomeActivity", "Book Checkup clicked, starting BookCheckupActivity")
+                    val intent = Intent(this, BookCheckupActivity::class.java)
+                    startActivity(intent)
+                    android.util.Log.d("HomeActivity", "BookCheckupActivity started successfully")
                 } catch (e: Exception) {
-                    Toast.makeText(this, "Error opening Book Checkup", Toast.LENGTH_SHORT).show()
+                    android.util.Log.e("HomeActivity", "Error opening Book Checkup", e)
+                    Toast.makeText(this, "Error opening Book Checkup: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
             cardMedicalRecords?.setOnClickListener {
-                Toast.makeText(this, "Medical Records", Toast.LENGTH_SHORT).show()
+                android.util.Log.d("HomeActivity", "Medical Records clicked")
+                Toast.makeText(this, "Medical Records feature coming soon", Toast.LENGTH_SHORT).show()
             }
             cardAlerts?.setOnClickListener {
-                Toast.makeText(this, "Health Alerts", Toast.LENGTH_SHORT).show()
+                android.util.Log.d("HomeActivity", "Health Alerts clicked")
+                Toast.makeText(this, "Health Alerts feature coming soon", Toast.LENGTH_SHORT).show()
             }
             cardEmergency?.setOnClickListener {
+                android.util.Log.d("HomeActivity", "Emergency SOS clicked")
                 handleEmergencySOS()
             }
             emergencySOS?.setOnClickListener {
+                android.util.Log.d("HomeActivity", "Emergency SOS image clicked")
                 handleEmergencySOS()
             }
+            
+            android.util.Log.d("HomeActivity", "Villager home setup completed successfully")
         } catch (e: Exception) {
             android.util.Log.e("HomeActivity", "Error setting up villager home", e)
-            Toast.makeText(this, "Error loading villager interface", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Error loading villager interface: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -284,24 +302,42 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupHealthWorkerHome() {
         try {
+            android.util.Log.d("HomeActivity", "Setting up health worker home")
             val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
+            android.util.Log.d("HomeActivity", "Health worker layout inflated successfully")
 
-            view.findViewById<CardView>(R.id.cardHouseholdVisits)?.setOnClickListener {
-                // Open Health Worker Dashboard
-                startActivity(Intent(this, HealthWorkerDashboardActivity::class.java))
+            val cardHouseholdVisits = view.findViewById<CardView>(R.id.cardHouseholdVisits)
+            android.util.Log.d("HomeActivity", "Found cardHouseholdVisits: ${cardHouseholdVisits != null}")
+
+            cardHouseholdVisits?.setOnClickListener {
+                try {
+                    android.util.Log.d("HomeActivity", "Household Visits clicked, starting HealthWorkerDashboardActivity")
+                    // Open Health Worker Dashboard
+                    val intent = Intent(this, HealthWorkerDashboardActivity::class.java)
+                    startActivity(intent)
+                    android.util.Log.d("HomeActivity", "HealthWorkerDashboardActivity started successfully")
+                } catch (e: Exception) {
+                    android.util.Log.e("HomeActivity", "Error opening Health Worker Dashboard", e)
+                    Toast.makeText(this, "Error opening Dashboard: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
             view.findViewById<CardView>(R.id.cardScreening)?.setOnClickListener {
-                Toast.makeText(this, "Community Screening", Toast.LENGTH_SHORT).show()
+                android.util.Log.d("HomeActivity", "Community Screening clicked")
+                Toast.makeText(this, "Community Screening feature coming soon", Toast.LENGTH_SHORT).show()
             }
             view.findViewById<CardView>(R.id.cardMedicineDelivery)?.setOnClickListener {
-                Toast.makeText(this, "Medicine Delivery", Toast.LENGTH_SHORT).show()
+                android.util.Log.d("HomeActivity", "Medicine Delivery clicked")
+                Toast.makeText(this, "Medicine Delivery feature coming soon", Toast.LENGTH_SHORT).show()
             }
             view.findViewById<CardView>(R.id.cardVaccination)?.setOnClickListener {
-                Toast.makeText(this, "Vaccination Drive", Toast.LENGTH_SHORT).show()
+                android.util.Log.d("HomeActivity", "Vaccination Drive clicked")
+                Toast.makeText(this, "Vaccination Drive feature coming soon", Toast.LENGTH_SHORT).show()
             }
+            
+            android.util.Log.d("HomeActivity", "Health worker home setup completed successfully")
         } catch (e: Exception) {
             android.util.Log.e("HomeActivity", "Error setting up health worker home", e)
-            Toast.makeText(this, "Error loading health worker interface", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Error loading health worker interface: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 

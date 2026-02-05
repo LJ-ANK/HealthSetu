@@ -74,6 +74,62 @@
             android:label="Scan QR Code"
             android:screenOrientation="portrait"
             android:parentActivityName=".HomeActivity" />
+
+        <!-- Health Worker Dashboard Activity -->
+        <activity
+            android:name=".HealthWorkerDashboardActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Patient Dashboard"
+            android:parentActivityName=".HomeActivity" />
+
+        <!-- Patient Registration Activity -->
+        <activity
+            android:name=".PatientRegistrationActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Register Patient"
+            android:parentActivityName=".HealthWorkerDashboardActivity" />
+
+        <!-- Patient Details Activity -->
+        <activity
+            android:name=".PatientDetailsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Patient Details"
+            android:parentActivityName=".HealthWorkerDashboardActivity" />
+
+        <!-- Vital Signs Form Activity -->
+        <activity
+            android:name=".VitalSignsFormActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Record Vital Signs"
+            android:parentActivityName=".HealthWorkerDashboardActivity" />
+
+        <!-- Visit Scheduler Activity -->
+        <activity
+            android:name=".VisitSchedulerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Schedule Visit"
+            android:parentActivityName=".HealthWorkerDashboardActivity" />
+
+        <!-- Health Profile Activity -->
+        <activity
+            android:name=".HealthProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Health Profile"
+            android:parentActivityName=".HomeActivity" />
+
+        <!-- Detailed Health Card Activity -->
+        <activity
+            android:name=".DetailedHealthCardActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Health Card Details"
+            android:parentActivityName=".HealthCardActivity" />
     </application>
 
 </manifest>
