@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
 import com.example.healthsetu.models.User
+import com.example.healthsetu.firebase.FirebaseManager
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -36,51 +37,37 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        try {
-            // Check if user is already logged in
-            if (com.example.healthsetu.firebase.FirebaseManager.getInstance().isUserLoggedIn()) {
-                // Add a small delay to prevent infinite loops
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                    if (!isFinishing && !isDestroyed) {
-                        val intent = Intent(this, HomeActivity::class.java)
-                        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        startActivity(intent)
-                        finish()
-                    }
-                }, 100)
-                return
-            }
-            
-            setContentView(R.layout.activity_main)
-            
-            // Initialize views
-            initializeViews()
-            
-            // Set up click listeners
-            setupClickListeners()
-            
-            // Set up language selection
-            setupLanguageSelection()
-
-            // Sync language selection UI with current locale
-            syncLanguageUI()
-            
-        } catch (e: Exception) {
-            android.util.Log.e("MainActivity", "Error in onCreate", e)
-            // Try to set content view anyway
-            try {
-                setContentView(R.layout.activity_main)
-                initializeViews()
-                setupClickListeners()
-                setupLanguageSelection()
-                syncLanguageUI()
-            } catch (fallbackError: Exception) {
-                android.util.Log.e("MainActivity", "Fallback initialization failed", fallbackError)
-                Toast.makeText(this, "Error starting app", Toast.LENGTH_SHORT).show()
-            }
+        // Check if user is already logged in
+        if (FirebaseManager.getInstance().isUserLoggedIn()) {
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+            return
         }
+        
+        setContentView(R.layout.activity_main)
+        
+        // Initialize views
+        initializeViews()
+        
+        // Set up click listeners
+        setupClickListeners()
+        
+        // Set up language selection
+        setupLanguageSelection()
+
+        // Sync language selection UI with current locale
+        syncLanguageUI()
     }
 
+    private fun navigateToHome() {
+        val intent = Intent(this, HomeActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
+    }
+    
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
     }
@@ -230,13 +217,12 @@ class MainActivity : AppCompatActivity() {
         // Authenticate with Firebase
         val email = "$phone@healthsetu.app"
         
-        com.example.healthsetu.firebase.FirebaseManager.getInstance().auth.signInWithEmailAndPassword(email, password)
+        FirebaseManager.getInstance().auth.signInWithEmailAndPassword(email, password)
             .addOnSuccessListener { authResult ->
                 val userId = authResult.user?.uid ?: return@addOnSuccessListener
                 
-                com.example.healthsetu.firebase.FirebaseManager.getInstance().getCollection(
-                    com.example.healthsetu.firebase.FirebaseManager.Collections.REGISTERED_USERS
-                )
+                // Fetch user data
+                FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
                     .document(userId)
                     .get()
                     .addOnSuccessListener { document ->
@@ -259,42 +245,9 @@ class MainActivity : AppCompatActivity() {
                                 Toast.makeText(this, "Wrong role selected. Please select: ${user?.role}", Toast.LENGTH_LONG).show()
                             }
                         } else {
-                            // Try alternative collection name for backward compatibility
-                            com.example.healthsetu.firebase.FirebaseManager.getInstance().getCollection(
-                                com.example.healthsetu.firebase.FirebaseManager.Collections.USERS
-                            )
-                                .document(userId)
-                                .get()
-                                .addOnSuccessListener { altDocument ->
-                                    if (altDocument.exists()) {
-                                        val user = altDocument.toObject(User::class.java)
-                                        
-                                        if (user?.role == selectedRole) {
-                                            // Update last login timestamp
-                                            altDocument.reference.update("lastLogin", com.google.firebase.Timestamp.now())
-                                            
-                                            Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
-                                            
-                                            val intent = Intent(this, HomeActivity::class.java)
-                                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                            startActivity(intent)
-                                            finish()
-                                        } else {
-                                            signInButton.isEnabled = true
-                                            signInButton.text = getString(R.string.sign_in)
-                                            Toast.makeText(this, "Wrong role selected. Please select: ${user?.role}", Toast.LENGTH_LONG).show()
-                                        }
-                                    } else {
-                                        signInButton.isEnabled = true
-                                        signInButton.text = getString(R.string.sign_in)
-                                        Toast.makeText(this, "User data not found. Please register first.", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                                .addOnFailureListener { exception ->
-                                    signInButton.isEnabled = true
-                                    signInButton.text = getString(R.string.sign_in)
-                                    Toast.makeText(this, "Error: ${exception.message}", Toast.LENGTH_SHORT).show()
-                                }
+                            signInButton.isEnabled = true
+                            signInButton.text = getString(R.string.sign_in)
+                            Toast.makeText(this, "User data not found. Please register first.", Toast.LENGTH_SHORT).show()
                         }
                     }
                     .addOnFailureListener { exception ->

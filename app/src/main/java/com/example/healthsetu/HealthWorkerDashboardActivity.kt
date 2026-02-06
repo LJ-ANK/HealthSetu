@@ -8,6 +8,7 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -47,6 +48,16 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     private lateinit var pendingVisitsText: TextView
     private lateinit var highRiskPatientsText: TextView
     private lateinit var progressBar: ProgressBar
+
+    // Activity Result Launcher
+    private val patientRegistrationLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            // Patient was registered successfully, refresh the list
+            loadDashboardData()
+        }
+    }
     private lateinit var emptyStateLayout: LinearLayout
 
     // Adapters
@@ -332,7 +343,7 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     private fun openPatientRegistrationForm() {
         try {
             val intent = Intent(this, PatientRegistrationActivity::class.java)
-            startActivityForResult(intent, REQUEST_CODE_REGISTER_PATIENT)
+            patientRegistrationLauncher.launch(intent)
         } catch (e: Exception) {
             android.util.Log.e("HealthWorkerDashboard", "Error opening patient registration", e)
             Toast.makeText(this, "Error opening patient registration: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -349,7 +360,7 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        onBackPressed()
+        onBackPressedDispatcher.onBackPressed()
         return true
     }
 

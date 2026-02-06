@@ -2,6 +2,7 @@ package com.example.healthsetu.di
 
 import android.content.Context
 import com.example.healthsetu.auth.*
+import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.services.*
 import dagger.Module
 import dagger.Provides
@@ -102,6 +103,15 @@ object AppModule {
         villagerDao: com.example.healthsetu.data.local.dao.VillagerDao
     ): HealthRecordsService {
         return HealthRecordsServiceImpl(healthRecordDao, villagerDao)
+    }
+    
+    /**
+     * Provides Firebase Manager singleton instance
+     */
+    @Provides
+    @Singleton
+    fun provideFirebaseManager(): FirebaseManager {
+        return FirebaseManager.getInstance()
     }
     
     // Additional dependencies will be added here as we implement other tasks

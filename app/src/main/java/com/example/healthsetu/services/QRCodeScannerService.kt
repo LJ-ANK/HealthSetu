@@ -102,7 +102,7 @@ class QRCodeScannerService @Inject constructor() {
      */
     fun close() {
         try {
-            scanner.close()
+            scanner?.close()
         } catch (e: Exception) {
             e.printStackTrace()
         }

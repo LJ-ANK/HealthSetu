@@ -146,7 +146,7 @@ private fun vitalSignsArb(): Arb<VitalSigns> = arbitrary { rs ->
         oxygenSaturation = Arb.int(60..105).orNull().bind(), // Include some invalid ranges
         respiratoryRate = Arb.int(3..70).orNull().bind(),
         recordedAt = Arb.constant(Timestamp.now()).orNull().bind(),
-        notes = Arb.string(0..200, Arb.alphanumeric()).bind()
+        notes = Arb.string(0..200, Codepoint.alphanumeric()).bind()
     )
 }
 
@@ -180,8 +180,8 @@ private fun completeHealthRecordArb(): Arb<HealthRecord> = arbitrary { rs ->
     
     HealthRecord(
         recordId = UUID.randomUUID().toString(),
-        patientId = "patient-${Arb.string(6, Arb.alphanumeric()).bind()}",
-        healthWorkerId = "worker-${Arb.string(6, Arb.alphanumeric()).bind()}",
+        patientId = "patient-${Arb.string(6, Codepoint.alphanumeric()).bind()}",
+        healthWorkerId = "worker-${Arb.string(6, Codepoint.alphanumeric()).bind()}",
         healthWorkerName = Arb.choice(
             Arb.constant("Dr. Sharma"),
             Arb.constant("Nurse Patel"),
@@ -195,15 +195,15 @@ private fun completeHealthRecordArb(): Arb<HealthRecord> = arbitrary { rs ->
             Arb.constant("Hypertension"),
             Arb.constant("Diabetes"),
             Arb.constant("Upper respiratory infection"),
-            Arb.string(5..50, Arb.alphanumeric())
+            Arb.string(5..50, Codepoint.alphanumeric())
         ).bind(),
         treatment = Arb.choice(
             Arb.constant("Lifestyle modifications"),
             Arb.constant("Medication prescribed"),
             Arb.constant("Rest and fluids"),
-            Arb.string(5..100, Arb.alphanumeric())
+            Arb.string(5..100, Codepoint.alphanumeric())
         ).bind(),
-        visitNotes = Arb.string(10..200, Arb.alphanumeric()).bind(),
+        visitNotes = Arb.string(10..200, Codepoint.alphanumeric()).bind(),
         riskLevel = Arb.enum<RiskLevel>().bind(),
         followUpRequired = followUpRequired,
         followUpDate = followUpDate,
@@ -230,7 +230,7 @@ private fun validVitalSignsArb(): Arb<VitalSigns> = arbitrary { rs ->
         oxygenSaturation = Arb.int(85..100).orNull().bind(), // Valid range
         respiratoryRate = Arb.int(8..40).orNull().bind(),
         recordedAt = Arb.constant(Timestamp.now()).bind(),
-        notes = Arb.string(0..100, Arb.alphanumeric()).bind()
+        notes = Arb.string(0..100, Codepoint.alphanumeric()).bind()
     )
 }
 
@@ -267,7 +267,7 @@ private fun validSymptomArb(): Arb<Symptom> = arbitrary { rs ->
             Arb.constant("1 week"),
             Arb.constant("2 weeks")
         ).bind(),
-        description = Arb.string(5..100, Arb.alphanumeric()).bind(),
+        description = Arb.string(5..100, Codepoint.alphanumeric()).bind(),
         bodyPart = Arb.choice(
             Arb.constant("Head"),
             Arb.constant("Chest"),
@@ -275,8 +275,8 @@ private fun validSymptomArb(): Arb<Symptom> = arbitrary { rs ->
             Arb.constant("Back")
         ).bind(),
         onsetDate = Arb.constant(Timestamp.now()).orNull().bind(),
-        triggers = Arb.list(Arb.string(3..20, Arb.alphanumeric()), 0..3).bind(),
-        relievingFactors = Arb.list(Arb.string(3..20, Arb.alphanumeric()), 0..3).bind()
+        triggers = Arb.list(Arb.string(3..20, Codepoint.alphanumeric()), 0..3).bind(),
+        relievingFactors = Arb.list(Arb.string(3..20, Codepoint.alphanumeric()), 0..3).bind()
     )
 }
 
@@ -305,7 +305,7 @@ private fun validPrescriptionArb(): Arb<Prescription> = arbitrary { rs ->
             Arb.constant("30 days"),
             Arb.constant("3 months")
         ).bind(),
-        instructions = Arb.string(10..100, Arb.alphanumeric()).bind(),
+        instructions = Arb.string(10..100, Codepoint.alphanumeric()).bind(),
         prescribedBy = Arb.choice(
             Arb.constant("Dr. Sharma"),
             Arb.constant("Dr. Patel"),
@@ -313,8 +313,8 @@ private fun validPrescriptionArb(): Arb<Prescription> = arbitrary { rs ->
         ).bind(),
         prescribedDate = Arb.constant(Timestamp.now()).bind(),
         isActive = Arb.boolean().bind(),
-        sideEffects = Arb.list(Arb.string(5..30, Arb.alphanumeric()), 0..3).bind(),
-        contraindications = Arb.list(Arb.string(5..30, Arb.alphanumeric()), 0..2).bind()
+        sideEffects = Arb.list(Arb.string(5..30, Codepoint.alphanumeric()), 0..3).bind(),
+        contraindications = Arb.list(Arb.string(5..30, Codepoint.alphanumeric()), 0..2).bind()
     )
 }
 
@@ -357,6 +357,6 @@ private fun validLabResultArb(): Arb<LabResult> = arbitrary { rs ->
             Arb.constant("Lab Tech Kumar"),
             Arb.constant("Lab Tech Patel")
         ).bind(),
-        notes = Arb.string(0..100, Arb.alphanumeric()).bind()
+        notes = Arb.string(0..100, Codepoint.alphanumeric()).bind()
     )
 }

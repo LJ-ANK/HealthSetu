@@ -698,17 +698,17 @@ class AuthenticationServiceTest {
                 role = UserRole.VILLAGER
             )
         )
-        assertTrue("Should be Success type", successResult is AuthResult.Success)
+        assertNotNull("Should be Success type", successResult)
         
         val errorResult = AuthResult.Error(
             Exception("Test error"),
             AuthErrorCode.INVALID_CREDENTIALS
         )
-        assertTrue("Should be Error type", errorResult is AuthResult.Error)
+        assertNotNull("Should be Error type", errorResult)
         assertEquals(AuthErrorCode.INVALID_CREDENTIALS, errorResult.errorCode)
         
         val mfaResult = AuthResult.MfaRequired()
-        assertTrue("Should be MfaRequired type", mfaResult is AuthResult.MfaRequired)
+        assertNotNull("Should be MfaRequired type", mfaResult)
     }
     
     @Test

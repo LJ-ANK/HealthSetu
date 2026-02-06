@@ -431,9 +431,11 @@ class VisitSchedulerActivity : AppCompatActivity() {
 
     private fun editScheduledVisit(visit: ScheduledVisit) {
         // Populate form with visit data
-        val visitTypes = (visitTypeSpinner.adapter as ArrayAdapter<String>)
-        val typePosition = (0 until visitTypes.count).find { 
-            visitTypes.getItem(it) == visit.visitType 
+        val visitTypes = visitTypeSpinner.adapter as? ArrayAdapter<String>
+        val typePosition = visitTypes?.let { adapter ->
+            (0 until adapter.count).find { 
+                adapter.getItem(it) == visit.visitType 
+            } ?: 0
         } ?: 0
         visitTypeSpinner.setSelection(typePosition)
         
@@ -553,7 +555,7 @@ class VisitSchedulerActivity : AppCompatActivity() {
     }
 
     override fun onSupportNavigateUp(): Boolean {
-        onBackPressed()
+        onBackPressedDispatcher.onBackPressed()
         return true
     }
 }

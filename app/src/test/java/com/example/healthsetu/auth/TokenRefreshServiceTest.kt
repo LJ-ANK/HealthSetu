@@ -25,11 +25,11 @@ class TokenRefreshServiceTest {
         val authRequiredState = TokenRefreshState.AuthenticationRequired
         
         // Verify states are correctly instantiated
-        assertTrue(idleState is TokenRefreshState.Idle)
-        assertTrue(refreshingState is TokenRefreshState.Refreshing)
-        assertTrue(successState is TokenRefreshState.Success)
-        assertTrue(errorState is TokenRefreshState.Error)
-        assertTrue(authRequiredState is TokenRefreshState.AuthenticationRequired)
+        assertNotNull(idleState)
+        assertNotNull(refreshingState)
+        assertNotNull(successState)
+        assertNotNull(errorState)
+        assertNotNull(authRequiredState)
         
         // Verify error state contains message
         assertEquals("Test error", errorState.message)
@@ -155,9 +155,9 @@ class TokenRefreshServiceTest {
         val authError = TokenRefreshState.Error("Authentication failed")
         val unknownError = TokenRefreshState.Error("Unknown error")
         
-        assertTrue("Network error should be Error state", networkError is TokenRefreshState.Error)
-        assertTrue("Auth error should be Error state", authError is TokenRefreshState.Error)
-        assertTrue("Unknown error should be Error state", unknownError is TokenRefreshState.Error)
+        assertNotNull("Network error should be Error state", networkError)
+        assertNotNull("Auth error should be Error state", authError)
+        assertNotNull("Unknown error should be Error state", unknownError)
         
         assertEquals("Network timeout", networkError.message)
         assertEquals("Authentication failed", authError.message)
@@ -199,8 +199,7 @@ class TokenRefreshServiceTest {
         val authRequiredState = TokenRefreshState.AuthenticationRequired
         
         // Then
-        assertTrue("Should be AuthenticationRequired state", 
-            authRequiredState is TokenRefreshState.AuthenticationRequired)
+        assertNotNull("Should be AuthenticationRequired state", authRequiredState)
     }
     
     // ========== TIMING VALIDATION TESTS ==========

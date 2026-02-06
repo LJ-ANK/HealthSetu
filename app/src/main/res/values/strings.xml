@@ -304,4 +304,44 @@
     <string name="edit_visit">Edit %1$s visit</string>
     <string name="delete_visit_action">Delete %1$s visit</string>
     <string name="complete_visit_action">Complete %1$s visit</string>
+    
+    <!-- Sync Status -->
+    <string name="sync_status_icon">Sync status icon</string>
+    <string name="sync_status_synced">Synced</string>
+    <string name="sync_status_syncing">Syncing...</string>
+    <string name="sync_status_pending">Pending sync</string>
+    <string name="sync_status_error">Sync error</string>
+    <string name="sync_status_offline">Offline</string>
+    <string name="sync_now">Sync Now</string>
+    <string name="force_sync">Force Sync</string>
+    <string name="retry">Retry</string>
+    
+    <!-- Offline Mode -->
+    <string name="offline_mode_icon">Offline mode icon</string>
+    <string name="offline_mode_message">Working offline - Changes will sync when connected</string>
+    <string name="offline_mode_title">Offline Mode</string>
+    <string name="offline_data_saved">Data saved locally - will sync when online</string>
+    <string name="connection_restored">Connection restored - syncing data</string>
+    <string name="sync_failed">Sync failed - will retry automatically</string>
+    
+    <!-- Data Conflict Resolution -->
+    <string name="data_conflict_title">Data Conflict Detected</string>
+    <string name="data_conflict_description">This record was modified both locally and remotely. Please choose which version to keep:</string>
+    <string name="local_version">Local Version (Your Device)</string>
+    <string name="remote_version">Remote Version (Cloud)</string>
+    <string name="use_local">Use Local</string>
+    <string name="use_remote">Use Remote</string>
+    <string name="merge_data">Merge Data</string>
+    <string name="conflict_resolved">Conflict resolved successfully</string>
+    <string name="conflict_resolution_failed">Failed to resolve conflict</string>
+    
+    <!-- Sync Statistics -->
+    <string name="sync_statistics">Sync Statistics</string>
+    <string name="pending_operations">Pending: %1$d</string>
+    <string name="failed_operations">Failed: %1$d</string>
+    <string name="last_sync">Last sync: %1$s</string>
+    <string name="never_synced">Never synced</string>
+    <string name="sync_in_progress">Sync in progress...</string>
+    <string name="sync_completed">Sync completed successfully</string>
+    <string name="sync_completed_with_errors">Sync completed with %1$d errors</string>
 </resources>

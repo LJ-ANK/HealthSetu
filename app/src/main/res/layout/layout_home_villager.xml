@@ -14,8 +14,8 @@
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
         android:layout_marginTop="-24dp"
-        app:cardCornerRadius="20dp"
-        app:cardElevation="8dp"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation"
         app:cardBackgroundColor="@color/white"
         android:clickable="true"
         android:focusable="true"
@@ -25,7 +25,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/card_padding">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -37,7 +37,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:src="@android:drawable/ic_menu_myplaces"
-                    android:tint="@color/health_green"/>
+                    android:tint="@color/primary"/>
                     
                 <TextView
                     android:layout_width="wrap_content"
@@ -45,7 +45,7 @@
                     android:text="My Health Card"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    android:textColor="@color/health_green"
+                    android:textColor="@color/primary"
                     android:layout_marginStart="8dp"/>
                     
                 <View
@@ -114,7 +114,7 @@
                         android:text="Today, 2 PM"
                         android:textSize="16sp"
                         android:textStyle="bold"
-                        android:textColor="@color/accent_orange"
+                        android:textColor="@color/accent"
                         android:layout_marginTop="2dp"/>
                 </LinearLayout>
             </LinearLayout>
@@ -148,9 +148,9 @@
             android:layout_height="wrap_content"
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/soft_blue"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/elevation_sm"
+            app:cardBackgroundColor="@color/secondary_surface"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -171,7 +171,7 @@
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_menu_today"
                         android:padding="14dp"
-                        android:tint="@color/health_blue"/>
+                        android:tint="@color/secondary"/>
                 </FrameLayout>
                 
                 <TextView
@@ -180,7 +180,7 @@
                     android:text="Book Checkup"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/health_blue"
+                    android:textColor="@color/secondary"
                     android:layout_marginTop="12dp"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -192,9 +192,9 @@
             android:layout_height="wrap_content"
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/soft_purple"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/elevation_sm"
+            app:cardBackgroundColor="@color/primary_surface"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -215,7 +215,7 @@
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_menu_agenda"
                         android:padding="14dp"
-                        android:tint="@color/accent_purple"/>
+                        android:tint="@color/primary"/>
                 </FrameLayout>
                 
                 <TextView
@@ -224,7 +224,7 @@
                     android:text="Medical Records"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/accent_purple"
+                    android:textColor="@color/primary"
                     android:layout_marginTop="12dp"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -236,9 +236,9 @@
             android:layout_height="wrap_content"
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/soft_orange"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/elevation_sm"
+            app:cardBackgroundColor="@color/success_surface"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground">
@@ -259,7 +259,7 @@
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_dialog_alert"
                         android:padding="14dp"
-                        android:tint="@color/accent_orange"/>
+                        android:tint="@color/success"/>
                 </FrameLayout>
                 
                 <TextView
@@ -280,10 +280,10 @@
             android:layout_height="wrap_content"
             android:layout_columnWeight="1"
             android:layout_margin="8dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/elevation_sm"
             app:cardBackgroundColor="@color/white"
-            app:strokeColor="@color/accent_red"
+            app:strokeColor="@color/accent"
             app:strokeWidth="2dp"
             android:clickable="true"
             android:focusable="true"
@@ -306,7 +306,7 @@
                         android:layout_height="match_parent"
                         android:src="@android:drawable/ic_lock_power_off"
                         android:padding="14dp"
-                        android:tint="@color/accent_red"/>
+                        android:tint="@color/accent"/>
                 </FrameLayout>
                 
                 <TextView
@@ -315,7 +315,7 @@
                     android:text="Emergency SOS"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/accent_red"
+                    android:textColor="@color/accent"
                     android:layout_marginTop="12dp"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>

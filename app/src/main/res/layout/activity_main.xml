@@ -4,14 +4,14 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/light_background"
+    android:background="@color/background_secondary"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/screen_padding">
 
         <!-- Top Bar with Language Selection -->
         <LinearLayout
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="end"
-            android:layout_marginBottom="48dp">
+            android:layout_marginBottom="@dimen/spacing_xxl">
 
             <!-- Language Selector -->
             <LinearLayout
@@ -88,13 +88,13 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:layout_marginBottom="32dp">
+            android:layout_marginBottom="@dimen/spacing_xl">
 
             <ImageView
                 android:layout_width="96dp"
                 android:layout_height="96dp"
                 android:src="@android:drawable/ic_menu_add"
-                app:tint="@color/health_green"
+                app:tint="@color/primary"
                 android:background="@drawable/bg_logo_white_circle"
                 android:padding="20dp"
                 android:elevation="8dp"/>
@@ -106,7 +106,7 @@
                 android:text="@string/app_name"
                 android:textSize="36sp"
                 android:textStyle="bold"
-                android:textColor="@color/health_green"
+                android:textColor="@color/primary"
                 android:letterSpacing="0.02"/>
                 
             <TextView
@@ -123,18 +123,18 @@
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="8dp"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/card_elevation"
             app:cardBackgroundColor="@color/card_background"
-            app:strokeColor="@color/card_stroke"
-            app:strokeWidth="1dp"
+            app:strokeColor="@color/border"
+            app:strokeWidth="0dp"
             android:layout_marginBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="28dp">
+                android:padding="@dimen/card_padding">
 
                 <TextView
                     android:id="@+id/welcomeText"
@@ -236,15 +236,15 @@
                     android:layout_marginTop="32dp"
                     android:hint="@string/phone_number"
                     app:startIconDrawable="@android:drawable/ic_menu_call"
-                    app:startIconTint="@color/health_green"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxStrokeWidth="2dp"
-                    app:boxStrokeWidthFocused="3dp"
+                    app:startIconTint="@color/primary"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="2dp"
                     app:boxBackgroundColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -267,17 +267,17 @@
                     android:layout_marginTop="20dp"
                     android:hint="Secure PIN"
                     app:startIconDrawable="@android:drawable/ic_lock_lock"
-                    app:startIconTint="@color/health_green"
+                    app:startIconTint="@color/primary"
                     app:endIconMode="password_toggle"
                     app:endIconTint="@color/text_secondary"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusBottomEnd="16dp"
-                    app:boxStrokeWidth="2dp"
-                    app:boxStrokeWidthFocused="3dp"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="2dp"
                     app:boxBackgroundColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -302,7 +302,7 @@
                     android:text="@string/forgot_password"
                     android:textSize="15sp"
                     android:textStyle="bold"
-                    android:textColor="@color/health_blue"
+                    android:textColor="@color/secondary"
                     android:clickable="true"
                     android:focusable="true"
                     android:padding="8dp" />
@@ -311,14 +311,14 @@
                 <Button
                     android:id="@+id/signInButton"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:layout_marginTop="32dp"
+                    android:layout_height="@dimen/button_height_large"
+                    android:layout_marginTop="@dimen/spacing_xl"
                     android:background="@drawable/bg_button_primary"
                     android:text="@string/sign_in"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@android:color/white"
-                    android:elevation="6dp"
+                    android:elevation="@dimen/elevation_md"
                     android:stateListAnimator="@null"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -339,18 +339,18 @@
                 android:textSize="15sp"
                 android:textColor="@color/text_secondary" />
 
-            <TextView
-                android:id="@+id/registerLink"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/register"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="@color/health_green"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="8dp" />
+                <TextView
+                    android:id="@+id/registerLink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/register"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="8dp" />
         </LinearLayout>
 
 

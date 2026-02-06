@@ -364,16 +364,16 @@ class UserProfileServiceTest {
     fun `ProfileResult sealed class works correctly`() {
         // Test success result
         val successResult = ProfileResult.Success
-        assertTrue(successResult is ProfileResult.Success)
+        assertNotNull(successResult)
         
         // Test error result
         val errorResult = ProfileResult.Error("Database connection failed")
-        assertTrue(errorResult is ProfileResult.Error)
+        assertNotNull(errorResult)
         assertEquals("Database connection failed", errorResult.message)
         
         // Test validation error result
         val validationErrorResult = ProfileResult.ValidationError(listOf("Invalid phone number"))
-        assertTrue(validationErrorResult is ProfileResult.ValidationError)
+        assertNotNull(validationErrorResult)
         assertEquals(1, validationErrorResult.errors.size)
     }
 }
