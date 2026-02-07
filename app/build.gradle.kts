@@ -23,6 +23,12 @@ android {
         
         // Enable vector drawable support for older API levels
         vectorDrawables.useSupportLibrary = true
+        
+        // Support for 16 KB page sizes (required for Android 15+ devices)
+        ndk {
+            //noinspection ChromeOsAbiSupport
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
     }
 
     buildTypes {
@@ -113,6 +119,22 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        jniLibs {
+            // Ensure 16 KB page alignment for native libraries
+            useLegacyPackaging = false
+            // Keep debugSymbols for better crash reporting
+            keepDebugSymbols += listOf("**/*.so")
+        }
+    }
+    
+    // Configure splits for 16KB page size compatibility
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
         }
     }
 }

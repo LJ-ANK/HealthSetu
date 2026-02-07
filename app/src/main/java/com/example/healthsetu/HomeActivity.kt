@@ -162,10 +162,10 @@ class HomeActivity : AppCompatActivity() {
             Toast.makeText(this, "Health Alerts feature coming soon", Toast.LENGTH_SHORT).show()
         }
         view.findViewById<CardView>(R.id.cardEmergency)?.setOnClickListener {
-            handleEmergencySOS()
+            startActivity(Intent(this, EmergencyResponseActivity::class.java))
         }
         view.findViewById<ImageView>(R.id.emergencySOS)?.setOnClickListener {
-            handleEmergencySOS()
+            startActivity(Intent(this, EmergencyResponseActivity::class.java))
         }
     }
 

@@ -114,6 +114,63 @@ object AppModule {
         return FirebaseManager.getInstance()
     }
     
+    /**
+     * Provides SMS service for emergency alerts
+     * Note: SMSServiceImpl has @Inject constructor, so Hilt can create it
+     */
+    @Provides
+    @Singleton
+    fun provideSMSService(
+        @ApplicationContext context: Context
+    ): SMSService {
+        return SMSServiceImpl(context)
+    }
+    
+    /**
+     * Provides Gson instance for JSON serialization
+     */
+    @Provides
+    @Singleton
+    fun provideGson(): com.google.gson.Gson {
+        return com.google.gson.Gson()
+    }
+    
+    /**
+     * Provides Firestore instance
+     */
+    @Provides
+    @Singleton
+    fun provideFirestore(): com.google.firebase.firestore.FirebaseFirestore {
+        return com.google.firebase.firestore.FirebaseFirestore.getInstance()
+    }
+    
+    /**
+     * Provides emergency service implementation
+     */
+    @Provides
+    @Singleton
+    fun provideEmergencyService(
+        @ApplicationContext context: Context,
+        firestore: com.google.firebase.firestore.FirebaseFirestore,
+        emergencyAlertDao: com.example.healthsetu.data.local.dao.EmergencyAlertDao,
+        healthCardDao: com.example.healthsetu.data.local.dao.HealthCardDao,
+        healthRecordDao: com.example.healthsetu.data.local.dao.HealthRecordDao,
+        healthCardService: HealthCardService,
+        smsService: SMSService,
+        gson: com.google.gson.Gson
+    ): EmergencyService {
+        return EmergencyServiceImpl(
+            context,
+            firestore,
+            emergencyAlertDao,
+            healthCardDao,
+            healthRecordDao,
+            healthCardService,
+            smsService,
+            gson
+        )
+    }
+    
     // Additional dependencies will be added here as we implement other tasks
     // For example: Room database, repositories, etc.
 }

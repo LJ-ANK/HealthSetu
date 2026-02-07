@@ -311,4 +311,600 @@ class HealthCardServiceImplTest {
         
         verify(healthCardDao).getHealthCardById(cardId)
     }
+    
+    @Test
+    fun `addAllergy adds new allergy to health card`() = runTest {
+        // Given
+        val cardId = "HC_ALLERGY_TEST"
+        val existingAllergy = Allergy(name = "PENICILLIN", severity = AllergySeverity.SEVERE, reaction = "Rash")
+        val newAllergy = Allergy(name = "PEANUTS", severity = AllergySeverity.LIFE_THREATENING, reaction = "Anaphylaxis")
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = """[{"name":"PENICILLIN","severity":"SEVERE","reaction":"Rash"}]""",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addAllergy(cardId, newAllergy)
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val updatedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Should have 2 allergies", 2, updatedHealthCard.allergies.size)
+        assertTrue("Should contain new allergy", updatedHealthCard.allergies.any { it.name == "PEANUTS" })
+        assertTrue("Should contain existing allergy", updatedHealthCard.allergies.any { it.name == "PENICILLIN" })
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addAllergy returns error for duplicate allergy`() = runTest {
+        // Given
+        val cardId = "HC_DUPLICATE_ALLERGY"
+        val existingAllergy = Allergy(name = "PENICILLIN", severity = AllergySeverity.SEVERE, reaction = "Rash")
+        val duplicateAllergy = Allergy(name = "penicillin", severity = AllergySeverity.MODERATE, reaction = "Different reaction")
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = """[{"name":"PENICILLIN","severity":"SEVERE","reaction":"Rash"}]""",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addAllergy(cardId, duplicateAllergy)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention duplicate", error.message.contains("already exists"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addAllergy returns error for non-existent health card`() = runTest {
+        // Given
+        val cardId = "NON_EXISTENT"
+        val allergy = Allergy(name = "LATEX", reaction = "Rash")
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(null)
+        
+        // When
+        val result = healthCardService.addAllergy(cardId, allergy)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention card not found", error.message.contains("not found"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `removeAllergy removes allergy from health card`() = runTest {
+        // Given
+        val cardId = "HC_REMOVE_ALLERGY"
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = """[{"name":"PENICILLIN","severity":"SEVERE","reaction":"Rash"},{"name":"PEANUTS","severity":"LIFE_THREATENING","reaction":"Anaphylaxis"}]""",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.removeAllergy(cardId, "PENICILLIN")
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val updatedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Should have 1 allergy", 1, updatedHealthCard.allergies.size)
+        assertFalse("Should not contain removed allergy", updatedHealthCard.allergies.any { it.name == "PENICILLIN" })
+        assertTrue("Should contain remaining allergy", updatedHealthCard.allergies.any { it.name == "PEANUTS" })
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `removeAllergy returns error for non-existent allergy`() = runTest {
+        // Given
+        val cardId = "HC_NO_ALLERGY"
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = """[{"name":"PENICILLIN","severity":"SEVERE","reaction":"Rash"}]""",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.removeAllergy(cardId, "SHELLFISH")
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention allergy not found", error.message.contains("not found"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addMedication adds new medication to health card`() = runTest {
+        // Given
+        val cardId = "HC_MEDICATION_TEST"
+        val newMedication = Medication(
+            name = "METFORMIN",
+            dosage = "500mg",
+            frequency = MedicationFrequency.TWICE_DAILY,
+            prescribedBy = "Dr. Sharma",
+            isEmergencyMedication = false
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = """[{"name":"INSULIN","dosage":"10 units","frequency":"TWICE_DAILY","prescribedBy":"Dr. Kumar","isEmergencyMedication":true}]""",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addMedication(cardId, newMedication)
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val updatedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Should have 2 medications", 2, updatedHealthCard.currentMedications.size)
+        assertTrue("Should contain new medication", updatedHealthCard.currentMedications.any { it.name == "METFORMIN" })
+        assertTrue("Should contain existing medication", updatedHealthCard.currentMedications.any { it.name == "INSULIN" })
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addMedication returns error for duplicate medication`() = runTest {
+        // Given
+        val cardId = "HC_DUPLICATE_MED"
+        val duplicateMedication = Medication(
+            name = "insulin",
+            dosage = "15 units",
+            frequency = MedicationFrequency.ONCE_DAILY,
+            prescribedBy = "Dr. Patel"
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = """[{"name":"INSULIN","dosage":"10 units","frequency":"TWICE_DAILY","prescribedBy":"Dr. Kumar","isEmergencyMedication":true}]""",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addMedication(cardId, duplicateMedication)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention duplicate", error.message.contains("already exists"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `removeMedication removes medication from health card`() = runTest {
+        // Given
+        val cardId = "HC_REMOVE_MED"
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = """[{"name":"INSULIN","dosage":"10 units","frequency":"TWICE_DAILY","prescribedBy":"Dr. Kumar"},{"name":"METFORMIN","dosage":"500mg","frequency":"TWICE_DAILY","prescribedBy":"Dr. Sharma"}]""",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.removeMedication(cardId, "INSULIN")
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val updatedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Should have 1 medication", 1, updatedHealthCard.currentMedications.size)
+        assertFalse("Should not contain removed medication", updatedHealthCard.currentMedications.any { it.name == "INSULIN" })
+        assertTrue("Should contain remaining medication", updatedHealthCard.currentMedications.any { it.name == "METFORMIN" })
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `removeMedication returns error for non-existent medication`() = runTest {
+        // Given
+        val cardId = "HC_NO_MED"
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = """[{"name":"INSULIN","dosage":"10 units","frequency":"TWICE_DAILY","prescribedBy":"Dr. Kumar"}]""",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.removeMedication(cardId, "ASPIRIN")
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention medication not found", error.message.contains("not found"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+
+    @Test
+    fun `addVaccinationRecord adds new vaccination to health card`() = runTest {
+        // Given
+        val cardId = "HC_VACCINATION_TEST"
+        val newVaccination = VaccinationRecord(
+            vaccineName = "COVID-19",
+            vaccineType = VaccineType.ROUTINE_IMMUNIZATION,
+            administeredDate = com.google.firebase.Timestamp.now(),
+            batchNumber = "BATCH123",
+            administeredBy = "Dr. Sharma",
+            administrationSite = "Left arm"
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = """[{"vaccineName":"BCG","vaccineType":"ROUTINE_IMMUNIZATION","administeredDate":{"seconds":1640000000,"nanoseconds":0},"administeredBy":"Dr. Kumar"}]""",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addVaccinationRecord(cardId, newVaccination)
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val updatedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Should have 2 vaccination records", 2, updatedHealthCard.vaccinationRecords.size)
+        assertTrue("Should contain new vaccination", updatedHealthCard.vaccinationRecords.any { it.vaccineName == "COVID-19" })
+        assertTrue("Should contain existing vaccination", updatedHealthCard.vaccinationRecords.any { it.vaccineName == "BCG" })
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addVaccinationRecord returns error for duplicate vaccination`() = runTest {
+        // Given
+        val cardId = "HC_DUPLICATE_VACCINATION"
+        val administeredDate = com.google.firebase.Timestamp.now()
+        val duplicateVaccination = VaccinationRecord(
+            vaccineName = "BCG",
+            vaccineType = VaccineType.ROUTINE_IMMUNIZATION,
+            administeredDate = administeredDate,
+            administeredBy = "Dr. Patel"
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = """[{"vaccineName":"BCG","vaccineType":"ROUTINE_IMMUNIZATION","administeredDate":{"seconds":${administeredDate.seconds},"nanoseconds":${administeredDate.nanoseconds}},"administeredBy":"Dr. Kumar"}]""",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addVaccinationRecord(cardId, duplicateVaccination)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention duplicate", error.message.contains("already exists"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addVaccinationRecord returns error for invalid vaccination record`() = runTest {
+        // Given
+        val cardId = "HC_INVALID_VACCINATION"
+        val invalidVaccination = VaccinationRecord(
+            vaccineName = "", // Invalid: empty name
+            vaccineType = VaccineType.ROUTINE_IMMUNIZATION,
+            administeredDate = null, // Invalid: null date
+            administeredBy = "" // Invalid: empty administrator
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addVaccinationRecord(cardId, invalidVaccination)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention validation failure", error.message.contains("validation failed"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addVaccinationRecord returns error for non-existent health card`() = runTest {
+        // Given
+        val cardId = "NON_EXISTENT"
+        val vaccination = VaccinationRecord(
+            vaccineName = "COVID-19",
+            vaccineType = VaccineType.ROUTINE_IMMUNIZATION,
+            administeredDate = com.google.firebase.Timestamp.now(),
+            administeredBy = "Dr. Sharma"
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(null)
+        
+        // When
+        val result = healthCardService.addVaccinationRecord(cardId, vaccination)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention card not found", error.message.contains("not found"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addMedicalHistoryEntry adds new entry to health card`() = runTest {
+        // Given
+        val cardId = "HC_MEDICAL_HISTORY_TEST"
+        val newEntry = MedicalHistoryEntry(
+            date = com.google.firebase.Timestamp.now(),
+            condition = "Pneumonia",
+            treatment = "Antibiotics and rest",
+            doctor = "Dr. Sharma",
+            hospital = "District Hospital",
+            outcome = TreatmentOutcome.CURED,
+            notes = "Recovered fully after 2 weeks"
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = """[{"date":{"seconds":1640000000,"nanoseconds":0},"condition":"Malaria","treatment":"Antimalarial drugs","doctor":"Dr. Kumar","outcome":"CURED"}]""",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addMedicalHistoryEntry(cardId, newEntry)
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val updatedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Should have 2 medical history entries", 2, updatedHealthCard.medicalHistory.size)
+        assertTrue("Should contain new entry", updatedHealthCard.medicalHistory.any { it.condition == "Pneumonia" })
+        assertTrue("Should contain existing entry", updatedHealthCard.medicalHistory.any { it.condition == "Malaria" })
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addMedicalHistoryEntry returns error for invalid entry`() = runTest {
+        // Given
+        val cardId = "HC_INVALID_HISTORY"
+        val invalidEntry = MedicalHistoryEntry(
+            date = null, // Invalid: null date
+            condition = "", // Invalid: empty condition
+            treatment = "", // Invalid: empty treatment
+            doctor = "Dr. Sharma"
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.addMedicalHistoryEntry(cardId, invalidEntry)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention validation failure", error.message.contains("validation failed"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `addMedicalHistoryEntry returns error for non-existent health card`() = runTest {
+        // Given
+        val cardId = "NON_EXISTENT"
+        val entry = MedicalHistoryEntry(
+            date = com.google.firebase.Timestamp.now(),
+            condition = "Pneumonia",
+            treatment = "Antibiotics",
+            doctor = "Dr. Sharma"
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(null)
+        
+        // When
+        val result = healthCardService.addMedicalHistoryEntry(cardId, entry)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention card not found", error.message.contains("not found"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
 }

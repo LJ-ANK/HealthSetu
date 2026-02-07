@@ -41,6 +41,9 @@ interface HealthRecordDao {
     @Query("SELECT * FROM health_records WHERE patient_id = :patientId AND is_deleted = 0 ORDER BY visit_date DESC")
     suspend fun getHealthRecordsByPatientId(patientId: String): List<HealthRecordEntity>
     
+    @Query("SELECT * FROM health_records WHERE patient_id = :patientId AND is_deleted = 0 ORDER BY visit_date DESC LIMIT 1")
+    suspend fun getLatestRecordForPatient(patientId: String): HealthRecordEntity?
+    
     @Query("SELECT * FROM health_records WHERE patient_id = :patientId AND is_deleted = 0 ORDER BY visit_date DESC")
     fun getHealthRecordsByPatientIdFlow(patientId: String): Flow<List<HealthRecordEntity>>
     

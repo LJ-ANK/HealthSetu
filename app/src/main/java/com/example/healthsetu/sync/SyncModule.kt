@@ -40,10 +40,4 @@ object SyncModule {
     ): SyncManager {
         return syncManagerImpl
     }
-    
-    @Provides
-    @Singleton
-    fun provideGson(): Gson {
-        return Gson()
-    }
 }

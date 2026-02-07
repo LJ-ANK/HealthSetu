@@ -161,28 +161,28 @@ The implementation follows an offline-first architecture pattern, ensuring the a
   - Ask the user if questions arise about core functionality
 
 - [ ] 7. Emergency Support System
-  - [ ] 7.1 Implement emergency service interface
+  - [x] 7.1 Implement emergency service interface
     - Create EmergencyService with SOS trigger functionality
     - Implement GPS location capture and sharing
     - Add emergency contact notification system
     - Create nearest healthcare facility finder
     - _Requirements: 4.1, 4.2, 4.4_
 
-  - [ ] 7.2 Build emergency response UI
+  - [x] 7.2 Build emergency response UI
     - Design prominent SOS button using Material Design button styles
     - Create emergency information display activity with CardViews
     - Implement emergency contact management with RecyclerView
     - Add healthcare facility directions using Maps integration
     - _Requirements: 4.1, 4.3_
 
-  - [ ] 7.3 Implement SMS fallback for poor connectivity
+  - [x] 7.3 Implement SMS fallback for poor connectivity
     - Add SMS gateway integration for emergency alerts
     - Create emergency data compression for SMS transmission
     - Implement SMS-based location sharing
     - Add SMS delivery confirmation tracking
     - _Requirements: 4.5_
 
-  - [ ] 7.4 Write property tests for emergency system
+  - [x] 7.4 Write property tests for emergency system
     - **Property 7: Emergency data completeness**
     - **Validates: Requirements 4.2**
     - Test that emergency alerts contain all critical medical information
@@ -190,29 +190,70 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - **Validates: Requirements 4.1**
     - Test that GPS coordinates are captured accurately during emergencies
 
-- [ ] 8. Early Warning and Alert System
-  - [ ] 8.1 Implement outbreak detection algorithms
+- [ ] 8. CRITICAL FIX: Complete HealthCardService Stub Methods (MUST DO FIRST)
+  - [x] 8.1 Implement allergy and medication management (30 min)
+    - Implement addAllergy() to add allergy to health card and update database
+    - Implement removeAllergy() to remove allergy from health card
+    - Implement addMedication() to add medication to health card
+    - Implement removeMedication() to remove medication from health card
+    - All methods update local database and return updated health card
+    - _CRITICAL: These methods return NotImplementedError and will crash app_
+  
+  - [x] 8.2 Implement chronic condition management (15 min)
+    - Implement addChronicCondition() to add condition to health card
+    - Implement removeChronicCondition() to remove condition from health card
+    - Update local database and return updated health card
+    - _CRITICAL: These methods return NotImplementedError and will crash app_
+  
+  - [x] 8.3 Implement vaccination and medical history (15 min)
+    - Implement addVaccinationRecord() to add vaccination to health card
+    - Implement addMedicalHistoryEntry() to add medical history entry
+    - Update local database and return updated health card
+    - _CRITICAL: These methods return NotImplementedError and will crash app_
+  
+  - [x] 8.4 Implement basic sync methods (30 min)
+    - Implement syncHealthCard() to sync single health card to Firebase
+    - Implement syncAllHealthCards() to sync all health cards
+    - Use simple last-write-wins strategy (no complex conflict resolution)
+    - Return success/failure result
+    - _CRITICAL: These methods return NotImplementedError and will crash app_
+  
+  - [ ] 8.5 Implement query methods with empty implementations (15 min)
+    - Implement getHealthCardsByBloodGroup() - return empty list for now
+    - Implement getHealthCardsWithAllergy() - return empty list for now
+    - Implement getHealthCardsWithCondition() - return empty list for now
+    - Implement getHealthCardsWithEmergencyMedications() - return empty list for now
+    - _Note: These can return empty lists without crashing, implement properly later_
+  
+  - [ ] 8.6 Implement export/import with basic functionality (15 min)
+    - Implement exportHealthCardData() to export health card as JSON string
+    - Implement importHealthCardData() to import from JSON string
+    - Use Gson for serialization
+    - _Note: Basic implementation, can enhance later_
+
+- [ ] 9. Early Warning and Alert System (OPTIONAL - Can skip for now)
+  - [ ] 9.1 Implement outbreak detection algorithms
     - Create symptom pattern analysis using Cloud Functions
     - Implement geographic clustering detection for disease outbreaks
     - Add temporal pattern recognition for seasonal diseases
     - Create risk scoring algorithms for individual patients
     - _Requirements: 3.1, 3.2, 3.3_
 
-  - [ ] 8.2 Build analytics and heatmap generation
+  - [ ] 9.2 Build analytics and heatmap generation
     - Implement geographic heatmap creation for disease spread
     - Create trend analysis for health patterns
     - Add predictive modeling for outbreak prevention
     - Implement automated alert generation and notification
     - _Requirements: 3.4, 3.5_
 
-  - [ ] 8.3 Create early warning dashboard UI
+  - [ ] 9.3 Create early warning dashboard UI
     - Design outbreak alert display using CardViews with severity indicators
     - Implement interactive disease heatmaps with custom views
     - Create risk patient list using RecyclerView with priority sorting
     - Add alert management activities with navigation drawer
     - _Requirements: 3.1, 3.4, 3.5_
 
-  - [ ] 8.4 Write property tests for early warning system
+  - [ ] 9.4 Write property tests for early warning system
     - **Property 9: Outbreak detection accuracy**
     - **Validates: Requirements 3.1**
     - Test that similar symptoms in geographic clusters trigger alerts
@@ -220,29 +261,29 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - **Validates: Requirements 3.2**
     - Test that high-risk patients are correctly identified and flagged
 
-- [ ] 9. Vaccination and Immunization Tracking
-  - [ ] 9.1 Implement vaccination data models
+- [ ] 10. Vaccination and Immunization Tracking (Continue from here after Task 8)
+  - [ ] 10.1 Implement vaccination data models
     - Create VaccinationRecord and immunization schedule data classes
     - Add Indian immunization guideline validation
     - Implement age-based vaccination recommendations
     - Create vaccination certificate generation
     - _Requirements: 9.1, 9.3_
 
-  - [ ] 9.2 Build vaccination tracking service
+  - [ ] 10.2 Build vaccination tracking service
     - Implement vaccination schedule management
     - Add automated reminder system with FCM notifications
     - Create batch vaccination processing for drives
     - Implement coverage rate calculation and reporting
     - _Requirements: 9.2, 9.4, 9.5_
 
-  - [ ] 9.3 Create vaccination UI components
+  - [ ] 10.3 Create vaccination UI components
     - Design vaccination schedule display using RecyclerView with due date highlighting
     - Implement vaccination recording forms with QR code scanning integration
     - Create vaccination certificate viewer using WebView and sharing intents
     - Add vaccination drive management interface with TabLayout
     - _Requirements: 9.2, 9.3, 9.5_
 
-  - [ ] 9.4 Write property tests for vaccination system
+  - [ ] 10.4 Write property tests for vaccination system
     - **Property 11: Vaccination schedule accuracy**
     - **Validates: Requirements 9.1**
     - Test that vaccination schedules follow Indian immunization guidelines

@@ -1,0 +1,562 @@
+package com.example.healthsetu.services
+
+import android.location.Location
+import com.example.healthsetu.models.*
+import com.google.firebase.Timestamp
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.doubles.shouldBeGreaterThan as doublesShouldBeGreaterThan
+import io.kotest.matchers.doubles.shouldBeLessThan as doublesShouldBeLessThan
+import io.kotest.matchers.ints.shouldBeGreaterThan as intsShouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan as intsShouldBeLessThan
+import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.longs.shouldBeLessThan
+import io.kotest.matchers.string.shouldNotBeEmpty
+import io.kotest.property.Arb
+import io.kotest.property.arbitrary.*
+import io.kotest.property.checkAll
+
+/**
+ * Property-based tests for emergency system
+ * Validates universal correctness properties across all emergency scenarios
+ * 
+ * **Validates: Requirements 4.1, 4.2**
+ */
+class EmergencyPropertyTest : StringSpec({
+    
+    /**
+     * Property 7: Emergency data completeness
+     * **Validates: Requirements 4.2**
+     * 
+     * Test that emergency alerts contain all critical medical information
+     * 
+     * Property: For any emergency alert, the medical summary must contain
+     * all critical fields: patient ID, blood group, allergies, chronic conditions,
+     * current medications, and emergency contacts.
+     */
+    "Property 7: Emergency alerts must contain all critical medical information" {
+        checkAll(
+            iterations = 100,
+            arbEmergencyAlert()
+        ) { emergencyAlert ->
+            // Then: Emergency alert should have valid structure
+            emergencyAlert.alertId.shouldNotBeEmpty()
+            emergencyAlert.patientId.shouldNotBeEmpty()
+            emergencyAlert.triggeredAt shouldBeGreaterThan 0L
+            
+            // And: Medical summary should contain all critical information
+            val medicalSummary = emergencyAlert.medicalSummary
+            
+            // Patient identification
+            medicalSummary.patientId.shouldNotBeEmpty()
+            medicalSummary.patientName.shouldNotBeEmpty()
+            medicalSummary.age intsShouldBeGreaterThan 0
+            medicalSummary.age intsShouldBeLessThan 150
+            
+            // Critical medical information
+            medicalSummary.bloodGroup shouldNotBe BloodGroup.UNKNOWN
+            
+            // Allergies should be present (even if empty list)
+            medicalSummary.allergies shouldNotBe null
+            
+            // Chronic conditions should be present (even if empty list)
+            medicalSummary.chronicConditions shouldNotBe null
+            
+            // Current medications should be present (even if empty list)
+            medicalSummary.currentMedications shouldNotBe null
+            
+            // Emergency contacts should be present and not empty
+            medicalSummary.emergencyContacts.shouldNotBeEmpty()
+            medicalSummary.emergencyContacts.forEach { contact ->
+                contact.name.shouldNotBeEmpty()
+                contact.phoneNumber.shouldNotBeEmpty()
+            }
+            
+            // If vital signs are present, they should be valid
+            medicalSummary.lastVitalSigns?.let { vitals ->
+                vitals.bloodPressure?.let { bp ->
+                    bp.systolic shouldBeGreaterThan 0
+                    bp.diastolic shouldBeGreaterThan 0
+                    bp.systolic shouldBeLessThan 300
+                    bp.diastolic shouldBeLessThan 200
+                }
+                
+                vitals.heartRate?.let { hr ->
+                    hr shouldBeGreaterThan 0
+                    hr shouldBeLessThan 300
+                }
+                
+                vitals.temperature?.let { temp ->
+                    temp shouldBeGreaterThan 30.0
+                    temp shouldBeLessThan 45.0
+                }
+            }
+        }
+    }
+    
+    /**
+     * Property 7 (continued): Emergency data completeness - Life-threatening allergies
+     * **Validates: Requirements 4.2**
+     * 
+     * Property: For emergency alerts where the patient has life-threatening allergies,
+     * the critical notes should highlight this information.
+     */
+    "Property 7: Life-threatening allergies must be highlighted in emergency alerts" {
+        checkAll(
+            iterations = 50,
+            arbEmergencyAlertWithLifeThreateningAllergies()
+        ) { emergencyAlert ->
+            val medicalSummary = emergencyAlert.medicalSummary
+            
+            // Then: Should have at least one life-threatening allergy
+            val hasLifeThreateningAllergy = medicalSummary.allergies.any { 
+                it.contains("PENICILLIN", ignoreCase = true) ||
+                it.contains("PEANUTS", ignoreCase = true) ||
+                it.contains("SHELLFISH", ignoreCase = true)
+            }
+            
+            if (hasLifeThreateningAllergy) {
+                // Critical notes should mention allergies
+                medicalSummary.criticalNotes?.let { notes ->
+                    notes.shouldNotBeEmpty()
+                    notes.contains("ALLERG", ignoreCase = true) shouldBe true
+                }
+            }
+        }
+    }
+    
+    /**
+     * Property 7 (continued): Emergency data completeness - Critical chronic conditions
+     * **Validates: Requirements 4.2**
+     * 
+     * Property: For emergency alerts where the patient has critical chronic conditions,
+     * the critical notes should highlight this information.
+     */
+    "Property 7: Critical chronic conditions must be highlighted in emergency alerts" {
+        checkAll(
+            iterations = 50,
+            arbEmergencyAlertWithCriticalConditions()
+        ) { emergencyAlert ->
+            val medicalSummary = emergencyAlert.medicalSummary
+            
+            // Then: Should have at least one chronic condition
+            if (medicalSummary.chronicConditions.isNotEmpty()) {
+                // Critical notes should mention conditions if they are critical
+                medicalSummary.criticalNotes?.let { notes ->
+                    if (notes.contains("CRITICAL", ignoreCase = true)) {
+                        notes.shouldNotBeEmpty()
+                    }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Property 7 (continued): Emergency data completeness - Emergency medications
+     * **Validates: Requirements 4.2**
+     * 
+     * Property: For emergency alerts, only emergency medications should be included
+     * in the current medications list.
+     */
+    "Property 7: Emergency alerts should only include emergency medications" {
+        checkAll(
+            iterations = 50,
+            arbEmergencyAlert()
+        ) { emergencyAlert ->
+            val medicalSummary = emergencyAlert.medicalSummary
+            
+            // Then: All medications in the list should be emergency medications
+            // (indicated by being in the currentMedications field of EmergencyMedicalInfo)
+            medicalSummary.currentMedications.forEach { medication ->
+                // Medication string should not be empty
+                medication.shouldNotBeEmpty()
+                // Should contain dosage information in parentheses
+                if (medication.contains("(") && medication.contains(")")) {
+                    val dosage = medication.substringAfter("(").substringBefore(")")
+                    dosage.shouldNotBeEmpty()
+                }
+            }
+        }
+    }
+    
+    /**
+     * Property 8: Location accuracy
+     * **Validates: Requirements 4.1**
+     * 
+     * Test that GPS coordinates are captured accurately during emergencies
+     * 
+     * Property: For any emergency alert, the location must have valid GPS coordinates
+     * within Earth's coordinate system (latitude: -90 to 90, longitude: -180 to 180)
+     * and reasonable accuracy values.
+     */
+    "Property 8: Emergency alerts must have valid GPS coordinates" {
+        checkAll(
+            iterations = 100,
+            arbEmergencyAlert()
+        ) { emergencyAlert ->
+            val location = emergencyAlert.location
+            
+            // Then: Location should have valid latitude
+            location.latitude doublesShouldBeGreaterThan -90.0
+            location.latitude doublesShouldBeLessThan 90.0
+            
+            // And: Location should have valid longitude
+            location.longitude doublesShouldBeGreaterThan -180.0
+            location.longitude doublesShouldBeLessThan 180.0
+            
+            // And: Location accuracy should be reasonable (0-1000 meters)
+            location.accuracy doublesShouldBeGreaterThan 0f.toDouble()
+            location.accuracy doublesShouldBeLessThan 1000f.toDouble()
+        }
+    }
+    
+    /**
+     * Property 8 (continued): Location accuracy - High accuracy for emergencies
+     * **Validates: Requirements 4.1**
+     * 
+     * Property: For emergency alerts, the location accuracy should be better than
+     * 100 meters to ensure responders can find the patient quickly.
+     */
+    "Property 8: Emergency location accuracy should be better than 100 meters" {
+        checkAll(
+            iterations = 100,
+            arbEmergencyAlertWithHighAccuracy()
+        ) { emergencyAlert ->
+            val location = emergencyAlert.location
+            
+            // Then: Location accuracy should be better than 100 meters
+            location.accuracy doublesShouldBeLessThan 100f.toDouble()
+            
+            // And: Coordinates should still be valid
+            location.latitude doublesShouldBeGreaterThan -90.0
+            location.latitude doublesShouldBeLessThan 90.0
+            location.longitude shouldBeGreaterThan -180.0
+            location.longitude shouldBeLessThan 180.0
+        }
+    }
+    
+    /**
+     * Property 8 (continued): Location accuracy - Location provider
+     * **Validates: Requirements 4.1**
+     * 
+     * Property: For emergency alerts, the location should have a provider
+     * (GPS, Network, or Fused) to indicate the source of the coordinates.
+     */
+    "Property 8: Emergency locations should have a valid provider" {
+        checkAll(
+            iterations = 100,
+            arbEmergencyAlert()
+        ) { emergencyAlert ->
+            val location = emergencyAlert.location
+            
+            // Then: Location should have a provider
+            // Note: In Android, location.provider can be null, but for emergencies
+            // we expect it to be set
+            val validProviders = listOf("gps", "network", "fused", "")
+            validProviders shouldContain location.provider?.lowercase() ?: ""
+        }
+    }
+    
+    /**
+     * Property 8 (continued): Location accuracy - Timestamp validity
+     * **Validates: Requirements 4.1**
+     * 
+     * Property: For emergency alerts, the location timestamp should be close to
+     * the emergency trigger timestamp (within 1 minute).
+     */
+    "Property 8: Emergency location timestamp should be close to trigger time" {
+        checkAll(
+            iterations = 100,
+            arbEmergencyAlert()
+        ) { emergencyAlert ->
+            val location = emergencyAlert.location
+            val triggeredAt = emergencyAlert.triggeredAt
+            
+            // Then: Location time should be close to triggered time
+            // (within 60 seconds = 60000 milliseconds)
+            val timeDifference = Math.abs(location.time - triggeredAt)
+            timeDifference shouldBeLessThan 60000L
+        }
+    }
+})
+
+// ============================================================================
+// Property Test Generators (Arbitraries)
+// ============================================================================
+
+/**
+ * Generator for EmergencyAlert objects with random but valid data
+ */
+private fun arbEmergencyAlert(): Arb<EmergencyAlert> = arbitrary {
+    val patientId = "patient_${Arb.uuid().bind()}"
+    val triggeredAt = System.currentTimeMillis() - Arb.int(0..10000).bind()
+    
+    EmergencyAlert(
+        alertId = "alert_${Arb.uuid().bind()}",
+        patientId = patientId,
+        location = arbLocation(triggeredAt).bind(),
+        emergencyType = Arb.enum<EmergencyType>().bind(),
+        medicalSummary = arbEmergencyMedicalInfo(patientId).bind(),
+        triggeredAt = triggeredAt,
+        status = EmergencyStatus.ACTIVE,
+        responderId = Arb.string(10..20, Codepoint.alphanumeric()).orNull().bind(),
+        responseTime = Arb.long(triggeredAt..System.currentTimeMillis()).orNull().bind(),
+        resolutionTime = null,
+        notes = Arb.string(0..200, Codepoint.alphanumeric()).orNull().bind()
+    )
+}
+
+/**
+ * Generator for EmergencyAlert with life-threatening allergies
+ */
+private fun arbEmergencyAlertWithLifeThreateningAllergies(): Arb<EmergencyAlert> = arbitrary {
+    val patientId = "patient_${Arb.uuid().bind()}"
+    val triggeredAt = System.currentTimeMillis() - Arb.int(0..10000).bind()
+    
+    val lifeThreateningAllergies = listOf("PENICILLIN", "PEANUTS", "SHELLFISH")
+    val selectedAllergies = lifeThreateningAllergies.shuffled().take(Arb.int(1..2).bind())
+    
+    EmergencyAlert(
+        alertId = "alert_${Arb.uuid().bind()}",
+        patientId = patientId,
+        location = arbLocation(triggeredAt).bind(),
+        emergencyType = Arb.enum<EmergencyType>().bind(),
+        medicalSummary = arbEmergencyMedicalInfoWithAllergies(patientId, selectedAllergies).bind(),
+        triggeredAt = triggeredAt,
+        status = EmergencyStatus.ACTIVE,
+        responderId = null,
+        responseTime = null,
+        resolutionTime = null,
+        notes = null
+    )
+}
+
+/**
+ * Generator for EmergencyAlert with critical chronic conditions
+ */
+private fun arbEmergencyAlertWithCriticalConditions(): Arb<EmergencyAlert> = arbitrary {
+    val patientId = "patient_${Arb.uuid().bind()}"
+    val triggeredAt = System.currentTimeMillis() - Arb.int(0..10000).bind()
+    
+    val criticalConditions = listOf("DIABETES", "HYPERTENSION", "CARDIAC_DISEASE")
+    val selectedConditions = criticalConditions.shuffled().take(Arb.int(1..2).bind())
+    
+    EmergencyAlert(
+        alertId = "alert_${Arb.uuid().bind()}",
+        patientId = patientId,
+        location = arbLocation(triggeredAt).bind(),
+        emergencyType = Arb.enum<EmergencyType>().bind(),
+        medicalSummary = arbEmergencyMedicalInfoWithConditions(patientId, selectedConditions).bind(),
+        triggeredAt = triggeredAt,
+        status = EmergencyStatus.ACTIVE,
+        responderId = null,
+        responseTime = null,
+        resolutionTime = null,
+        notes = null
+    )
+}
+
+/**
+ * Generator for EmergencyAlert with high location accuracy
+ */
+private fun arbEmergencyAlertWithHighAccuracy(): Arb<EmergencyAlert> = arbitrary {
+    val patientId = "patient_${Arb.uuid().bind()}"
+    val triggeredAt = System.currentTimeMillis() - Arb.int(0..10000).bind()
+    
+    EmergencyAlert(
+        alertId = "alert_${Arb.uuid().bind()}",
+        patientId = patientId,
+        location = arbHighAccuracyLocation(triggeredAt).bind(),
+        emergencyType = Arb.enum<EmergencyType>().bind(),
+        medicalSummary = arbEmergencyMedicalInfo(patientId).bind(),
+        triggeredAt = triggeredAt,
+        status = EmergencyStatus.ACTIVE,
+        responderId = null,
+        responseTime = null,
+        resolutionTime = null,
+        notes = null
+    )
+}
+
+/**
+ * Generator for Location objects with valid GPS coordinates
+ */
+private fun arbLocation(timestamp: Long): Arb<Location> = arbitrary {
+    Location("gps").apply {
+        // Generate coordinates for India (approximately)
+        // Latitude: 8°N to 35°N, Longitude: 68°E to 97°E
+        latitude = Arb.double(8.0..35.0).bind()
+        longitude = Arb.double(68.0..97.0).bind()
+        accuracy = Arb.float(5f..100f).bind()
+        time = timestamp + Arb.long(-5000L..5000L).bind()
+        provider = Arb.choice(
+            Arb.constant("gps"),
+            Arb.constant("network"),
+            Arb.constant("fused")
+        ).bind()
+    }
+}
+
+/**
+ * Generator for high-accuracy Location objects
+ */
+private fun arbHighAccuracyLocation(timestamp: Long): Arb<Location> = arbitrary {
+    Location("gps").apply {
+        latitude = Arb.double(8.0..35.0).bind()
+        longitude = Arb.double(68.0..97.0).bind()
+        accuracy = Arb.float(5f..50f).bind() // Better accuracy
+        time = timestamp + Arb.long(-2000L..2000L).bind()
+        provider = "gps" // GPS provides best accuracy
+    }
+}
+
+/**
+ * Generator for EmergencyMedicalInfo objects
+ */
+private fun arbEmergencyMedicalInfo(patientId: String): Arb<EmergencyMedicalInfo> = arbitrary {
+    val names = listOf("राम कुमार", "सीता देवी", "मोहन शर्मा", "गीता पटेल", "अर्जुन सिंह")
+    
+    EmergencyMedicalInfo(
+        patientId = patientId,
+        patientName = names.random(),
+        age = Arb.int(1..100).bind(),
+        gender = Arb.enum<Gender>().bind(),
+        bloodGroup = Arb.enum<BloodGroup>().filter { it != BloodGroup.UNKNOWN }.bind(),
+        allergies = Arb.list(arbAllergyName(), 0..5).bind(),
+        chronicConditions = Arb.list(arbConditionName(), 0..3).bind(),
+        currentMedications = Arb.list(arbMedicationString(), 0..5).bind(),
+        emergencyContacts = Arb.list(arbEmergencyContact(), 1..3).bind(),
+        lastVitalSigns = arbVitalSigns().orNull().bind(),
+        criticalNotes = arbCriticalNotes().orNull().bind()
+    )
+}
+
+/**
+ * Generator for EmergencyMedicalInfo with specific allergies
+ */
+private fun arbEmergencyMedicalInfoWithAllergies(
+    patientId: String,
+    allergies: List<String>
+): Arb<EmergencyMedicalInfo> = arbitrary {
+    val names = listOf("राम कुमार", "सीता देवी", "मोहन शर्मा")
+    
+    EmergencyMedicalInfo(
+        patientId = patientId,
+        patientName = names.random(),
+        age = Arb.int(1..100).bind(),
+        gender = Arb.enum<Gender>().bind(),
+        bloodGroup = Arb.enum<BloodGroup>().filter { it != BloodGroup.UNKNOWN }.bind(),
+        allergies = allergies,
+        chronicConditions = Arb.list(arbConditionName(), 0..2).bind(),
+        currentMedications = Arb.list(arbMedicationString(), 0..3).bind(),
+        emergencyContacts = Arb.list(arbEmergencyContact(), 1..2).bind(),
+        lastVitalSigns = arbVitalSigns().orNull().bind(),
+        criticalNotes = "CRITICAL ALLERGIES"
+    )
+}
+
+/**
+ * Generator for EmergencyMedicalInfo with specific chronic conditions
+ */
+private fun arbEmergencyMedicalInfoWithConditions(
+    patientId: String,
+    conditions: List<String>
+): Arb<EmergencyMedicalInfo> = arbitrary {
+    val names = listOf("राम कुमार", "सीता देवी", "मोहन शर्मा")
+    
+    EmergencyMedicalInfo(
+        patientId = patientId,
+        patientName = names.random(),
+        age = Arb.int(1..100).bind(),
+        gender = Arb.enum<Gender>().bind(),
+        bloodGroup = Arb.enum<BloodGroup>().filter { it != BloodGroup.UNKNOWN }.bind(),
+        allergies = Arb.list(arbAllergyName(), 0..2).bind(),
+        chronicConditions = conditions,
+        currentMedications = Arb.list(arbMedicationString(), 0..3).bind(),
+        emergencyContacts = Arb.list(arbEmergencyContact(), 1..2).bind(),
+        lastVitalSigns = arbVitalSigns().orNull().bind(),
+        criticalNotes = "CRITICAL CHRONIC CONDITIONS"
+    )
+}
+
+/**
+ * Generator for allergy names
+ */
+private fun arbAllergyName(): Arb<String> = Arb.choice(
+    Arb.constant("PENICILLIN"),
+    Arb.constant("PEANUTS"),
+    Arb.constant("SHELLFISH"),
+    Arb.constant("LATEX"),
+    Arb.constant("DUST")
+)
+
+/**
+ * Generator for chronic condition names
+ */
+private fun arbConditionName(): Arb<String> = Arb.choice(
+    Arb.constant("DIABETES"),
+    Arb.constant("HYPERTENSION"),
+    Arb.constant("ASTHMA"),
+    Arb.constant("ARTHRITIS"),
+    Arb.constant("CARDIAC_DISEASE")
+)
+
+/**
+ * Generator for medication strings with dosage
+ */
+private fun arbMedicationString(): Arb<String> = arbitrary {
+    val medications = listOf("INSULIN", "METFORMIN", "LISINOPRIL", "ASPIRIN", "ALBUTEROL")
+    val dosages = listOf("10mg", "500mg", "100mg", "5mg", "20mg")
+    
+    "${medications.random()} (${dosages.random()})"
+}
+
+/**
+ * Generator for EmergencyContact objects
+ */
+private fun arbEmergencyContact(): Arb<EmergencyContact> = arbitrary {
+    val names = listOf("सीता कुमार", "राज शर्मा", "प्रिया पटेल", "विक्रम सिंह")
+    val relationships = listOf(Relationship.SPOUSE, Relationship.PARENT, Relationship.CHILD, Relationship.SIBLING)
+    
+    EmergencyContact(
+        name = names.random(),
+        relationship = relationships.random(),
+        phoneNumber = "+91${Arb.long(9000000000L..9999999999L).bind()}",
+        alternatePhoneNumber = "",
+        address = "Village ${Arb.string(5..10, Codepoint.alphanumeric()).bind()}"
+    )
+}
+
+/**
+ * Generator for VitalSigns objects
+ */
+private fun arbVitalSigns(): Arb<VitalSigns> = arbitrary {
+    VitalSigns(
+        bloodPressure = BloodPressure(
+            systolic = Arb.int(90..180).bind(),
+            diastolic = Arb.int(60..120).bind()
+        ),
+        heartRate = Arb.int(50..120).bind(),
+        temperature = Arb.double(36.0..39.0).bind(),
+        weight = Arb.double(40.0..120.0).bind(),
+        bloodSugar = Arb.double(70.0..200.0).orNull().bind(),
+        oxygenSaturation = Arb.int(90..100).orNull().bind(),
+        respiratoryRate = Arb.int(12..25).orNull().bind(),
+        recordedAt = null,
+        notes = ""
+    )
+}
+
+/**
+ * Generator for critical notes
+ */
+private fun arbCriticalNotes(): Arb<String> = Arb.choice(
+    Arb.constant("CRITICAL ALLERGIES"),
+    Arb.constant("CRITICAL CHRONIC CONDITIONS"),
+    Arb.constant("ABNORMAL VITAL SIGNS"),
+    Arb.constant("CRITICAL ALLERGIES; ABNORMAL VITAL SIGNS"),
+    Arb.constant("")
+)

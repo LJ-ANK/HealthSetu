@@ -9,6 +9,7 @@ import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -265,37 +266,280 @@ class HealthCardServiceImpl @Inject constructor(
         }
     }
     
-    // Stub implementations for remaining methods
+    // Allergy management methods
     override suspend fun addAllergy(cardId: String, allergy: Allergy): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Check if allergy already exists
+                    val existingAllergy = healthCard.allergies.find { it.name.equals(allergy.name, ignoreCase = true) }
+                    if (existingAllergy != null) {
+                        return Result.Error(IllegalArgumentException("Allergy already exists"), "Allergy '${allergy.name}' already exists in health card")
+                    }
+                    
+                    // Add the new allergy
+                    val updatedAllergies = healthCard.allergies + allergy
+                    val updatedHealthCard = healthCard.copy(allergies = updatedAllergies)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to add allergy")
+        }
     }
     
     override suspend fun removeAllergy(cardId: String, allergyName: String): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Remove the allergy
+                    val updatedAllergies = healthCard.allergies.filter { !it.name.equals(allergyName, ignoreCase = true) }
+                    
+                    // Check if any allergy was actually removed
+                    if (updatedAllergies.size == healthCard.allergies.size) {
+                        return Result.Error(IllegalArgumentException("Allergy not found"), "Allergy '$allergyName' not found in health card")
+                    }
+                    
+                    val updatedHealthCard = healthCard.copy(allergies = updatedAllergies)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to remove allergy")
+        }
     }
     
     override suspend fun addChronicCondition(cardId: String, condition: ChronicCondition): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Check if chronic condition already exists
+                    val existingCondition = healthCard.chronicConditions.find { it.name.equals(condition.name, ignoreCase = true) }
+                    if (existingCondition != null) {
+                        return Result.Error(IllegalArgumentException("Chronic condition already exists"), "Chronic condition '${condition.name}' already exists in health card")
+                    }
+                    
+                    // Add the new chronic condition
+                    val updatedConditions = healthCard.chronicConditions + condition
+                    val updatedHealthCard = healthCard.copy(chronicConditions = updatedConditions)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to add chronic condition")
+        }
     }
     
     override suspend fun removeChronicCondition(cardId: String, conditionName: String): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Remove the chronic condition
+                    val updatedConditions = healthCard.chronicConditions.filter { !it.name.equals(conditionName, ignoreCase = true) }
+                    
+                    // Check if any condition was actually removed
+                    if (updatedConditions.size == healthCard.chronicConditions.size) {
+                        return Result.Error(IllegalArgumentException("Chronic condition not found"), "Chronic condition '$conditionName' not found in health card")
+                    }
+                    
+                    val updatedHealthCard = healthCard.copy(chronicConditions = updatedConditions)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to remove chronic condition")
+        }
     }
     
+    // Medication management methods
     override suspend fun addMedication(cardId: String, medication: Medication): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Check if medication already exists
+                    val existingMedication = healthCard.currentMedications.find { it.name.equals(medication.name, ignoreCase = true) }
+                    if (existingMedication != null) {
+                        return Result.Error(IllegalArgumentException("Medication already exists"), "Medication '${medication.name}' already exists in health card")
+                    }
+                    
+                    // Add the new medication
+                    val updatedMedications = healthCard.currentMedications + medication
+                    val updatedHealthCard = healthCard.copy(currentMedications = updatedMedications)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to add medication")
+        }
     }
     
     override suspend fun removeMedication(cardId: String, medicationName: String): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Remove the medication
+                    val updatedMedications = healthCard.currentMedications.filter { !it.name.equals(medicationName, ignoreCase = true) }
+                    
+                    // Check if any medication was actually removed
+                    if (updatedMedications.size == healthCard.currentMedications.size) {
+                        return Result.Error(IllegalArgumentException("Medication not found"), "Medication '$medicationName' not found in health card")
+                    }
+                    
+                    val updatedHealthCard = healthCard.copy(currentMedications = updatedMedications)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to remove medication")
+        }
     }
     
     override suspend fun addVaccinationRecord(cardId: String, vaccination: VaccinationRecord): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Validate the vaccination record
+                    val validationResult = vaccination.validate()
+                    if (!validationResult.isValid) {
+                        return Result.Error(
+                            IllegalArgumentException("Invalid vaccination record"),
+                            "Vaccination validation failed: ${validationResult.errors.joinToString(", ")}"
+                        )
+                    }
+                    
+                    // Check if vaccination already exists (same vaccine name and date)
+                    val existingVaccination = healthCard.vaccinationRecords.find { 
+                        it.vaccineName.equals(vaccination.vaccineName, ignoreCase = true) && 
+                        it.administeredDate == vaccination.administeredDate 
+                    }
+                    if (existingVaccination != null) {
+                        return Result.Error(
+                            IllegalArgumentException("Vaccination already exists"),
+                            "Vaccination '${vaccination.vaccineName}' on ${vaccination.administeredDate} already exists in health card"
+                        )
+                    }
+                    
+                    // Add the new vaccination record
+                    val updatedVaccinations = healthCard.vaccinationRecords + vaccination
+                    val updatedHealthCard = healthCard.copy(vaccinationRecords = updatedVaccinations)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to add vaccination record")
+        }
     }
     
     override suspend fun addMedicalHistoryEntry(cardId: String, entry: MedicalHistoryEntry): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the existing health card
+            val healthCardResult = getHealthCard(cardId)
+            
+            when (healthCardResult) {
+                is Result.Success -> {
+                    val healthCard = healthCardResult.data
+                    if (healthCard == null) {
+                        return Result.Error(IllegalArgumentException("Health card not found"), "Health card with ID $cardId not found")
+                    }
+                    
+                    // Validate the medical history entry
+                    val validationResult = entry.validate()
+                    if (!validationResult.isValid) {
+                        return Result.Error(
+                            IllegalArgumentException("Invalid medical history entry"),
+                            "Medical history validation failed: ${validationResult.errors.joinToString(", ")}"
+                        )
+                    }
+                    
+                    // Add the new medical history entry
+                    val updatedHistory = healthCard.medicalHistory + entry
+                    val updatedHealthCard = healthCard.copy(medicalHistory = updatedHistory)
+                    
+                    // Update the health card in database
+                    updateHealthCard(updatedHealthCard)
+                }
+                is Result.Error -> healthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to add medical history entry")
+        }
     }
     
     override suspend fun getHealthCardsByBloodGroup(bloodGroup: BloodGroup): Result<List<HealthCard>> {
@@ -323,11 +567,118 @@ class HealthCardServiceImpl @Inject constructor(
     }
     
     override suspend fun syncHealthCard(cardId: String): Result<HealthCard> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get the health card from local database
+            val localHealthCardResult = getHealthCard(cardId)
+            
+            when (localHealthCardResult) {
+                is Result.Success -> {
+                    val localHealthCard = localHealthCardResult.data
+                    if (localHealthCard == null) {
+                        return Result.Error(
+                            IllegalArgumentException("Health card not found"),
+                            "Health card with ID $cardId not found in local database"
+                        )
+                    }
+                    
+                    // Get the villager ID for this health card
+                    val healthCardEntity = healthCardDao.getHealthCardById(cardId)
+                    val villagerId = healthCardEntity?.villagerId
+                    
+                    if (villagerId == null) {
+                        return Result.Error(
+                            IllegalStateException("Villager ID not found"),
+                            "Could not find villager ID for health card $cardId"
+                        )
+                    }
+                    
+                    // Get the villager profile
+                    val villagerProfileResult = getVillagerProfile(villagerId)
+                    
+                    when (villagerProfileResult) {
+                        is Result.Success -> {
+                            val villagerProfile = villagerProfileResult.data
+                            if (villagerProfile == null) {
+                                return Result.Error(
+                                    IllegalStateException("Villager profile not found"),
+                                    "Could not find villager profile for ID $villagerId"
+                                )
+                            }
+                            
+                            // Sync to Firebase using last-write-wins strategy
+                            val firebaseManager = com.example.healthsetu.firebase.FirebaseManager.getInstance()
+                            val villagersCollection = firebaseManager.getCollection(
+                                com.example.healthsetu.firebase.FirebaseManager.Collections.VILLAGERS
+                            )
+                            
+                            // Update the villager profile with the latest health card
+                            val updatedProfile = villagerProfile.copy(
+                                healthCard = localHealthCard,
+                                updatedAt = com.google.firebase.Timestamp.now()
+                            )
+                            
+                            // Write to Firestore (last-write-wins)
+                            villagersCollection.document(villagerId)
+                                .set(updatedProfile)
+                                .await()
+                            
+                            Result.Success(localHealthCard)
+                        }
+                        is Result.Error -> villagerProfileResult
+                    }
+                }
+                is Result.Error -> localHealthCardResult
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to sync health card: ${e.message}")
+        }
     }
     
     override suspend fun syncAllHealthCards(): Result<Int> {
-        return Result.Error(NotImplementedError(), "Method not implemented yet")
+        return try {
+            // Get all villager profiles from local database
+            val allProfilesResult = getAllVillagerProfiles()
+            
+            when (allProfilesResult) {
+                is Result.Success -> {
+                    val profiles = allProfilesResult.data
+                    var syncedCount = 0
+                    val errors = mutableListOf<String>()
+                    
+                    // Sync each health card
+                    for (profile in profiles) {
+                        if (profile.healthCard.cardId.isNotBlank()) {
+                            val syncResult = syncHealthCard(profile.healthCard.cardId)
+                            when (syncResult) {
+                                is Result.Success -> syncedCount++
+                                is Result.Error -> {
+                                    errors.add("Failed to sync card ${profile.healthCard.cardId}: ${syncResult.message}")
+                                }
+                            }
+                        }
+                    }
+                    
+                    // Return success with count, even if some failed
+                    if (errors.isEmpty()) {
+                        Result.Success(syncedCount)
+                    } else {
+                        // If there were errors but some succeeded, still return success with count
+                        // Log the errors for debugging
+                        errors.forEach { error ->
+                            com.example.healthsetu.firebase.FirebaseManager.getInstance()
+                                .logError(Exception(error), "Sync error during syncAllHealthCards")
+                        }
+                        Result.Success(syncedCount)
+                    }
+                }
+                is Result.Error -> Result.Error(
+                    allProfilesResult.exception,
+                    "Failed to get villager profiles for sync: ${allProfilesResult.message}"
+                )
+            }
+        } catch (e: Exception) {
+            Result.Error(e, "Failed to sync all health cards: ${e.message}")
+        }
     }
     
     override suspend fun getOfflineHealthCard(cardId: String): Result<HealthCard?> {

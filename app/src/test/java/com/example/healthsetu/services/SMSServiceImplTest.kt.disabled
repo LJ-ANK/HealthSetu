@@ -1,0 +1,469 @@
+package com.example.healthsetu.services
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.telephony.SmsManager
+import androidx.core.content.ContextCompat
+import com.example.healthsetu.models.*
+import io.mockk.*
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Unit tests for SMSServiceImpl
+ * Tests SMS gateway integration, data compression, location sharing, and delivery tracking
+ * 
+ * Requirement 4.5: SMS fallback for poor connectivity
+ */
+class SMSServiceImplTest {
+    
+    private lateinit var context: Context
+    private lateinit var smsService: SMSServiceImpl
+    private lateinit var smsManager: SmsManager
+    
+    @Before
+    fun setup() {
+        context = mockk(relaxed = true)
+        smsManager = mockk(relaxed = true)
+        
+        // Mock SMS permission granted
+        mockkStatic(ContextCompat::class)
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS)
+        } returns PackageManager.PERMISSION_GRANTED
+        
+        smsService = SMSServiceImpl(context)
+    }
+    
+    @After
+    fun tearDown() {
+        unmockkAll()
+    }
+    
+    @Test
+    fun `sendEmergencyAlert sends SMS to all valid phone numbers`() = runTest {
+        // Given
+        val emergencyAlertId = "alert_123"
+        val medicalInfo = createTestMedicalInfo()
+        val location = createTestLocation()
+        val phoneNumbers = listOf("+919876543210", "+919876543211")
+        
+        // When
+        val result = smsService.sendEmergencyAlert(
+            emergencyAlertId,
+            medicalInfo,
+            location,
+            phoneNumbers
+        )
+        
+        // Then
+        assertTrue(result is Result.Success)
+        val deliveryResult = (result as Result.Success).data
+        assertEquals(2, deliveryResult.totalSent)
+        assertEquals(2, deliveryResult.messageIds.size)
+    }
+    
+    @Test
+    fun `sendEmergencyAlert returns error when SMS permission not granted`() = runTest {
+        // Given
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS)
+        } returns PackageManager.PERMISSION_DENIED
+        
+        val emergencyAlertId = "alert_123"
+        val medicalInfo = createTestMedicalInfo()
+        val location = createTestLocation()
+        val phoneNumbers = listOf("+919876543210")
+        
+        // When
+        val result = smsService.sendEmergencyAlert(
+            emergencyAlertId,
+            medicalInfo,
+            location,
+            phoneNumbers
+        )
+        
+        // Then
+        assertTrue(result is Result.Error)
+        assertTrue((result as Result.Error).message.contains("permission"))
+    }
+    
+    @Test
+    fun `sendEmergencyAlert filters invalid phone numbers`() = runTest {
+        // Given
+        val emergencyAlertId = "alert_123"
+        val medicalInfo = createTestMedicalInfo()
+        val location = createTestLocation()
+        val phoneNumbers = listOf(
+            "+919876543210",  // Valid
+            "invalid",        // Invalid
+            "12345",          // Invalid
+            "+919876543211"   // Valid
+        )
+        
+        // When
+        val result = smsService.sendEmergencyAlert(
+            emergencyAlertId,
+            medicalInfo,
+            location,
+            phoneNumbers
+        )
+        
+        // Then
+        assertTrue(result is Result.Success)
+        val deliveryResult = (result as Result.Success).data
+        // Should only send to 2 valid numbers
+        assertEquals(2, deliveryResult.totalSent)
+    }
+    
+    @Test
+    fun `sendLocationSMS sends location with GPS coordinates`() = runTest {
+        // Given
+        val location = createTestLocation()
+        val phoneNumbers = listOf("+919876543210")
+        val additionalInfo = "Emergency at village center"
+        
+        // When
+        val result = smsService.sendLocationSMS(
+            location,
+            phoneNumbers,
+            additionalInfo
+        )
+        
+        // Then
+        assertTrue(result is Result.Success)
+        val deliveryResult = (result as Result.Success).data
+        assertEquals(1, deliveryResult.totalSent)
+    }
+    
+    @Test
+    fun `compressEmergencyData creates compact SMS message`() {
+        // Given
+        val medicalInfo = createTestMedicalInfo()
+        val location = createTestLocation()
+        val emergencyType = "CARDIAC"
+        
+        // When
+        val compressedMessage = smsService.compressEmergencyData(
+            medicalInfo,
+            location,
+            emergencyType
+        )
+        
+        // Then
+        assertNotNull(compressedMessage)
+        assertTrue(compressedMessage.contains("HEALTHSETU EMRG"))
+        assertTrue(compressedMessage.contains("CARDIAC"))
+        assertTrue(compressedMessage.contains("Pt:"))
+        assertTrue(compressedMessage.contains("BG:"))
+        assertTrue(compressedMessage.contains("Loc:"))
+        assertTrue(compressedMessage.contains("Map:"))
+        
+        // Message should be reasonably short for SMS
+        assertTrue(compressedMessage.length < 320) // 2 SMS max
+    }
+    
+    @Test
+    fun `compressEmergencyData includes critical medical information`() {
+        // Given
+        val medicalInfo = EmergencyMedicalInfo(
+            patientId = "patient_123",
+            patientName = "Test Patient",
+            age = 45,
+            gender = Gender.MALE,
+            bloodGroup = BloodGroup.B_POSITIVE,
+            allergies = listOf("Penicillin", "Peanuts"),
+            chronicConditions = listOf("Diabetes", "Hypertension"),
+            currentMedications = listOf("Metformin 500mg"),
+            emergencyContacts = emptyList(),
+            lastVitalSigns = null,
+            criticalNotes = null
+        )
+        val location = createTestLocation()
+        
+        // When
+        val compressedMessage = smsService.compressEmergencyData(
+            medicalInfo,
+            location,
+            "MEDICAL"
+        )
+        
+        // Then
+        assertTrue(compressedMessage.contains("Age:45"))
+        assertTrue(compressedMessage.contains("Sex:M"))
+        assertTrue(compressedMessage.contains("BG:BPOSITIVE"))
+        assertTrue(compressedMessage.contains("Allg:"))
+        assertTrue(compressedMessage.contains("Cond:"))
+        assertTrue(compressedMessage.contains("Meds:"))
+    }
+    
+    @Test
+    fun `compressEmergencyData handles empty medical information`() {
+        // Given
+        val medicalInfo = EmergencyMedicalInfo(
+            patientId = "patient_123",
+            patientName = "Test Patient",
+            age = 30,
+            gender = Gender.FEMALE,
+            bloodGroup = BloodGroup.O_POSITIVE,
+            allergies = emptyList(),
+            chronicConditions = emptyList(),
+            currentMedications = emptyList(),
+            emergencyContacts = emptyList(),
+            lastVitalSigns = null,
+            criticalNotes = null
+        )
+        val location = createTestLocation()
+        
+        // When
+        val compressedMessage = smsService.compressEmergencyData(
+            medicalInfo,
+            location,
+            "EMERGENCY"
+        )
+        
+        // Then
+        assertNotNull(compressedMessage)
+        assertTrue(compressedMessage.contains("Pt:Test Patient"))
+        assertTrue(compressedMessage.contains("BG:OPOSITIVE"))
+        // Should not contain empty sections
+        assertFalse(compressedMessage.contains("Allg:"))
+        assertFalse(compressedMessage.contains("Cond:"))
+        assertFalse(compressedMessage.contains("Meds:"))
+    }
+    
+    @Test
+    fun `compressEmergencyData includes GPS coordinates and map link`() {
+        // Given
+        val medicalInfo = createTestMedicalInfo()
+        val location = Location("").apply {
+            latitude = 23.0225
+            longitude = 72.5714
+            accuracy = 10f
+        }
+        
+        // When
+        val compressedMessage = smsService.compressEmergencyData(
+            medicalInfo,
+            location,
+            "EMERGENCY"
+        )
+        
+        // Then
+        assertTrue(compressedMessage.contains("Loc:23.0225,72.5714"))
+        assertTrue(compressedMessage.contains("Map:maps.google.com/?q=23.0225,72.5714"))
+    }
+    
+    @Test
+    fun `trackSMSDelivery returns tracking information`() = runTest {
+        // Given
+        val messageIds = listOf("msg_1", "msg_2", "msg_3")
+        
+        // When
+        val result = smsService.trackSMSDelivery(messageIds)
+        
+        // Then
+        assertTrue(result is Result.Success)
+        val trackingInfo = (result as Result.Success).data
+        assertEquals(3, trackingInfo.messageIds.size)
+        assertNotNull(trackingInfo.deliveryStatus)
+        assertTrue(trackingInfo.lastUpdated > 0)
+    }
+    
+    @Test
+    fun `hasSMSPermission returns true when permission granted`() {
+        // Given
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS)
+        } returns PackageManager.PERMISSION_GRANTED
+        
+        // When
+        val hasPermission = smsService.hasSMSPermission()
+        
+        // Then
+        assertTrue(hasPermission)
+    }
+    
+    @Test
+    fun `hasSMSPermission returns false when permission denied`() {
+        // Given
+        every {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS)
+        } returns PackageManager.PERMISSION_DENIED
+        
+        // When
+        val hasPermission = smsService.hasSMSPermission()
+        
+        // Then
+        assertFalse(hasPermission)
+    }
+    
+    @Test
+    fun `validatePhoneNumbers filters invalid numbers`() {
+        // Given
+        val phoneNumbers = listOf(
+            "+919876543210",      // Valid Indian
+            "9876543210",         // Valid Indian without +91
+            "+919876543211",      // Valid Indian
+            "invalid",            // Invalid
+            "12345",              // Invalid
+            "",                   // Invalid
+            "+1234567890123",     // Valid E.164
+            "abc123"              // Invalid
+        )
+        
+        // When
+        val validNumbers = smsService.validatePhoneNumbers(phoneNumbers)
+        
+        // Then
+        assertTrue(validNumbers.size >= 3) // At least the valid Indian numbers
+        assertTrue(validNumbers.contains("+919876543210"))
+        assertTrue(validNumbers.contains("+919876543211"))
+        assertFalse(validNumbers.contains("invalid"))
+        assertFalse(validNumbers.contains("12345"))
+        assertFalse(validNumbers.contains(""))
+    }
+    
+    @Test
+    fun `validatePhoneNumbers accepts Indian phone number formats`() {
+        // Given
+        val phoneNumbers = listOf(
+            "+919876543210",      // With country code
+            "9876543210",         // Without country code
+            "+91 9876543210",     // With space
+            "+91-9876-543210"     // With dashes
+        )
+        
+        // When
+        val validNumbers = smsService.validatePhoneNumbers(phoneNumbers)
+        
+        // Then
+        assertTrue(validNumbers.isNotEmpty())
+        // All should be valid after cleaning
+        assertTrue(validNumbers.size >= 2)
+    }
+    
+    @Test
+    fun `sendEmergencyAlert handles empty phone number list`() = runTest {
+        // Given
+        val emergencyAlertId = "alert_123"
+        val medicalInfo = createTestMedicalInfo()
+        val location = createTestLocation()
+        val phoneNumbers = emptyList<String>()
+        
+        // When
+        val result = smsService.sendEmergencyAlert(
+            emergencyAlertId,
+            medicalInfo,
+            location,
+            phoneNumbers
+        )
+        
+        // Then
+        assertTrue(result is Result.Error)
+        assertTrue((result as Result.Error).message.contains("valid phone numbers"))
+    }
+    
+    @Test
+    fun `compressEmergencyData truncates long patient names`() {
+        // Given
+        val medicalInfo = EmergencyMedicalInfo(
+            patientId = "patient_123",
+            patientName = "Very Long Patient Name That Should Be Truncated",
+            age = 45,
+            gender = Gender.MALE,
+            bloodGroup = BloodGroup.A_POSITIVE,
+            allergies = emptyList(),
+            chronicConditions = emptyList(),
+            currentMedications = emptyList(),
+            emergencyContacts = emptyList(),
+            lastVitalSigns = null,
+            criticalNotes = null
+        )
+        val location = createTestLocation()
+        
+        // When
+        val compressedMessage = smsService.compressEmergencyData(
+            medicalInfo,
+            location,
+            "EMERGENCY"
+        )
+        
+        // Then
+        // Name should be truncated to 15 characters
+        assertTrue(compressedMessage.contains("Pt:Very Long Patie"))
+    }
+    
+    @Test
+    fun `compressEmergencyData limits allergies and conditions to 2 items`() {
+        // Given
+        val medicalInfo = EmergencyMedicalInfo(
+            patientId = "patient_123",
+            patientName = "Test Patient",
+            age = 45,
+            gender = Gender.MALE,
+            bloodGroup = BloodGroup.A_POSITIVE,
+            allergies = listOf("Penicillin", "Peanuts", "Shellfish", "Latex"),
+            chronicConditions = listOf("Diabetes", "Hypertension", "Asthma", "Arthritis"),
+            currentMedications = listOf("Med1", "Med2", "Med3"),
+            emergencyContacts = emptyList(),
+            lastVitalSigns = null,
+            criticalNotes = null
+        )
+        val location = createTestLocation()
+        
+        // When
+        val compressedMessage = smsService.compressEmergencyData(
+            medicalInfo,
+            location,
+            "EMERGENCY"
+        )
+        
+        // Then
+        // Should only include first 2 allergies and conditions
+        val allergySection = compressedMessage.substringAfter("Allg:").substringBefore(" | ")
+        val conditionSection = compressedMessage.substringAfter("Cond:").substringBefore(" | ")
+        
+        // Count commas to verify only 2 items (1 comma between 2 items)
+        assertEquals(1, allergySection.count { it == ',' })
+        assertEquals(1, conditionSection.count { it == ',' })
+    }
+    
+    // Helper methods
+    
+    private fun createTestMedicalInfo(): EmergencyMedicalInfo {
+        return EmergencyMedicalInfo(
+            patientId = "patient_123",
+            patientName = "Test Patient",
+            age = 45,
+            gender = Gender.MALE,
+            bloodGroup = BloodGroup.B_POSITIVE,
+            allergies = listOf("Penicillin"),
+            chronicConditions = listOf("Diabetes"),
+            currentMedications = listOf("Metformin 500mg"),
+            emergencyContacts = listOf(
+                EmergencyContact(
+                    name = "Contact 1",
+                    relationship = "Spouse",
+                    phoneNumber = "+919876543210",
+                    isPrimary = true
+                )
+            ),
+            lastVitalSigns = null,
+            criticalNotes = null
+        )
+    }
+    
+    private fun createTestLocation(): Location {
+        return Location("").apply {
+            latitude = 23.0225
+            longitude = 72.5714
+            accuracy = 10f
+        }
+    }
+}

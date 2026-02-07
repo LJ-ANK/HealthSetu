@@ -13,6 +13,10 @@
     <!-- Camera permission for QR Scanner (Health Worker) -->
     <uses-permission android:name="android.permission.CAMERA" />
 
+    <!-- SMS permissions for Emergency fallback (Requirement 4.5) -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
     <application
         android:name=".HealthSetuApplication"
         android:allowBackup="true"
@@ -130,6 +134,14 @@
             android:theme="@style/Theme.HealthSetu"
             android:label="Health Card Details"
             android:parentActivityName=".HealthCardActivity" />
+
+        <!-- Emergency Response Activity -->
+        <activity
+            android:name=".EmergencyResponseActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Emergency Response"
+            android:parentActivityName=".HomeActivity" />
     </application>
 
 </manifest>

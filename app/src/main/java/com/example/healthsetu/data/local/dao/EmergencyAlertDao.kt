@@ -16,10 +16,16 @@ interface EmergencyAlertDao {
     suspend fun insertEmergencyAlert(alert: EmergencyAlertEntity): Long
     
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(alert: EmergencyAlertEntity): Long = insertEmergencyAlert(alert)
+    
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEmergencyAlerts(alerts: List<EmergencyAlertEntity>): List<Long>
     
     @Update
     suspend fun updateEmergencyAlert(alert: EmergencyAlertEntity): Int
+    
+    @Update
+    suspend fun update(alert: EmergencyAlertEntity): Int = updateEmergencyAlert(alert)
     
     @Delete
     suspend fun deleteEmergencyAlert(alert: EmergencyAlertEntity): Int
@@ -32,6 +38,9 @@ interface EmergencyAlertDao {
     suspend fun getEmergencyAlertById(alertId: String): EmergencyAlertEntity?
     
     @Query("SELECT * FROM emergency_alerts WHERE alertId = :alertId")
+    suspend fun getById(alertId: String): EmergencyAlertEntity? = getEmergencyAlertById(alertId)
+    
+    @Query("SELECT * FROM emergency_alerts WHERE alertId = :alertId")
     fun getEmergencyAlertByIdFlow(alertId: String): Flow<EmergencyAlertEntity?>
     
     @Query("SELECT * FROM emergency_alerts ORDER BY triggered_at DESC")
@@ -40,11 +49,17 @@ interface EmergencyAlertDao {
     @Query("SELECT * FROM emergency_alerts ORDER BY triggered_at DESC")
     fun getAllEmergencyAlertsFlow(): Flow<List<EmergencyAlertEntity>>
     
+    @Query("SELECT * FROM emergency_alerts WHERE patient_id = :patientId ORDER BY triggered_at DESC LIMIT :limit")
+    suspend fun getByPatientId(patientId: String, limit: Int): List<EmergencyAlertEntity>
+    
     @Query("SELECT * FROM emergency_alerts WHERE patient_id = :patientId ORDER BY triggered_at DESC")
     suspend fun getEmergencyAlertsByPatientId(patientId: String): List<EmergencyAlertEntity>
     
     @Query("SELECT * FROM emergency_alerts WHERE patient_id = :patientId ORDER BY triggered_at DESC")
     fun getEmergencyAlertsByPatientIdFlow(patientId: String): Flow<List<EmergencyAlertEntity>>
+    
+    @Query("SELECT * FROM emergency_alerts WHERE patient_id = :patientId ORDER BY triggered_at DESC")
+    fun observeByPatientId(patientId: String): Flow<List<EmergencyAlertEntity>> = getEmergencyAlertsByPatientIdFlow(patientId)
     
     // Status-based queries
     @Query("SELECT * FROM emergency_alerts WHERE status = :status ORDER BY triggered_at DESC")
@@ -55,6 +70,9 @@ interface EmergencyAlertDao {
     
     @Query("SELECT * FROM emergency_alerts WHERE status = 'ACTIVE' ORDER BY triggered_at ASC")
     suspend fun getActiveEmergencyAlerts(): List<EmergencyAlertEntity>
+    
+    @Query("SELECT * FROM emergency_alerts WHERE status = 'ACTIVE' ORDER BY triggered_at ASC")
+    suspend fun getActiveAlerts(): List<EmergencyAlertEntity> = getActiveEmergencyAlerts()
     
     @Query("SELECT * FROM emergency_alerts WHERE status = 'ACTIVE' ORDER BY triggered_at ASC")
     fun getActiveEmergencyAlertsFlow(): Flow<List<EmergencyAlertEntity>>

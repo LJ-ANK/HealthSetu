@@ -3,73 +3,59 @@ package com.example.healthsetu.adapters
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.healthsetu.R
 import com.example.healthsetu.models.EmergencyContact
-import com.example.healthsetu.models.Relationship
-import com.google.android.material.button.MaterialButton
 
 /**
- * Adapter for displaying emergency contacts in a RecyclerView
- * Includes call functionality for quick emergency access
+ * Adapter for displaying emergency contacts in RecyclerView
  */
 class EmergencyContactAdapter(
-    private val onCallClick: (EmergencyContact) -> Unit
-) : RecyclerView.Adapter<EmergencyContactAdapter.ContactViewHolder>() {
+    private val onCallClick: (EmergencyContact) -> Unit,
+    private val onEditClick: (EmergencyContact) -> Unit,
+    private val onDeleteClick: (EmergencyContact) -> Unit
+) : ListAdapter<EmergencyContact, EmergencyContactAdapter.ViewHolder>(DiffCallback()) {
 
-    private var contacts = listOf<EmergencyContact>()
-
-    fun updateContacts(newContacts: List<EmergencyContact>) {
-        contacts = newContacts
-        notifyDataSetChanged()
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ContactViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_emergency_contact, parent, false)
-        return ContactViewHolder(view)
+        return ViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: ContactViewHolder, position: Int) {
-        holder.bind(contacts[position])
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.bind(getItem(position))
     }
 
-    override fun getItemCount(): Int = contacts.size
-
-    inner class ContactViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val contactName: TextView = itemView.findViewById(R.id.contact_name)
-        private val contactRelationship: TextView = itemView.findViewById(R.id.contact_relationship)
-        private val contactPhone: TextView = itemView.findViewById(R.id.contact_phone)
-        private val btnCallContact: MaterialButton = itemView.findViewById(R.id.btn_call_contact)
+    inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        private val nameText: TextView = itemView.findViewById(R.id.contactName)
+        private val relationshipText: TextView = itemView.findViewById(R.id.contactRelationship)
+        private val phoneText: TextView = itemView.findViewById(R.id.contactPhone)
+        private val callButton: ImageButton = itemView.findViewById(R.id.callButton)
+        private val editButton: ImageButton = itemView.findViewById(R.id.editButton)
+        private val deleteButton: ImageButton = itemView.findViewById(R.id.deleteButton)
 
         fun bind(contact: EmergencyContact) {
-            contactName.text = contact.name
-            contactRelationship.text = formatRelationship(contact.relationship)
-            contactPhone.text = contact.phoneNumber
+            nameText.text = contact.name
+            relationshipText.text = contact.relationship.name.replace("_", " ")
+            phoneText.text = contact.phoneNumber
 
-            // Set up call button
-            btnCallContact.setOnClickListener {
-                onCallClick(contact)
-            }
+            callButton.setOnClickListener { onCallClick(contact) }
+            editButton.setOnClickListener { onEditClick(contact) }
+            deleteButton.setOnClickListener { onDeleteClick(contact) }
+        }
+    }
 
-            // Set content description for accessibility
-            itemView.contentDescription = "Emergency contact: ${contact.name}, " +
-                    "Relationship: ${formatRelationship(contact.relationship)}, " +
-                    "Phone: ${contact.phoneNumber}"
+    private class DiffCallback : DiffUtil.ItemCallback<EmergencyContact>() {
+        override fun areItemsTheSame(oldItem: EmergencyContact, newItem: EmergencyContact): Boolean {
+            return oldItem.phoneNumber == newItem.phoneNumber
         }
 
-        private fun formatRelationship(relationship: Relationship): String {
-            return when (relationship) {
-                Relationship.SPOUSE -> "Spouse"
-                Relationship.PARENT -> "Parent"
-                Relationship.CHILD -> "Child"
-                Relationship.SIBLING -> "Sibling"
-                Relationship.RELATIVE -> "Relative"
-                Relationship.FRIEND -> "Friend"
-                Relationship.NEIGHBOR -> "Neighbor"
-                Relationship.OTHER -> "Other"
-            }
+        override fun areContentsTheSame(oldItem: EmergencyContact, newItem: EmergencyContact): Boolean {
+            return oldItem == newItem
         }
     }
 }

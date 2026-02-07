@@ -437,3 +437,5 @@ enum class TreatmentOutcome {
     @SerializedName("ONGOING") ONGOING,
     @SerializedName("WORSENED") WORSENED
 }
+
+// MedicalHistoryEntry and ValidationResult are defined in HealthRecordModels.kt

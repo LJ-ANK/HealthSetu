@@ -156,9 +156,11 @@ class HealthProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         medicationsList.adapter = medicationAdapter
 
         // Emergency Contacts
-        emergencyContactAdapter = EmergencyContactAdapter { contact ->
-            makePhoneCall(contact.phoneNumber)
-        }
+        emergencyContactAdapter = EmergencyContactAdapter(
+            onCallClick = { contact -> makePhoneCall(contact.phoneNumber) },
+            onEditClick = { contact -> /* TODO: Edit contact */ },
+            onDeleteClick = { contact -> /* TODO: Delete contact */ }
+        )
         emergencyContactsList.layoutManager = LinearLayoutManager(this)
         emergencyContactsList.adapter = emergencyContactAdapter
     }
@@ -360,7 +362,7 @@ class HealthProfileActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun updateEmergencyContactsSection(contacts: List<EmergencyContact>) {
-        emergencyContactAdapter.updateContacts(contacts)
+        emergencyContactAdapter.submitList(contacts)
     }
 
     private fun buildCompleteProfileText(profile: VillagerProfile): String {

@@ -89,20 +89,11 @@ class QRCodeScannerService @Inject constructor() {
     }
     
     /**
-     * Checks if the scanner is available and ready
-     * 
-     * @return true if the scanner is ready to use
-     */
-    fun isScannerReady(): Boolean {
-        return scanner != null
-    }
-    
-    /**
      * Closes the scanner and releases resources
      */
     fun close() {
         try {
-            scanner?.close()
+            scanner.close()
         } catch (e: Exception) {
             e.printStackTrace()
         }

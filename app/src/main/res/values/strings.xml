@@ -344,4 +344,41 @@
     <string name="sync_in_progress">Sync in progress...</string>
     <string name="sync_completed">Sync completed successfully</string>
     <string name="sync_completed_with_errors">Sync completed with %1$d errors</string>
+    
+    <!-- Emergency Response -->
+    <string name="emergency_response">Emergency Response</string>
+    <string name="send_emergency_sos">🚨 SEND EMERGENCY SOS</string>
+    <string name="emergency_type">Emergency Type</string>
+    <string name="additional_notes_optional">Additional Notes (Optional)</string>
+    <string name="describe_emergency">Describe the emergency...</string>
+    <string name="sos_confirmation_title">🚨 SEND EMERGENCY SOS?</string>
+    <string name="sos_confirmation_message">This will immediately alert:\n\n• Your emergency contacts\n• Nearby health workers\n• Nearest healthcare facilities\n\nYour location and critical medical information will be shared.</string>
+    <string name="yes_send_sos">YES, SEND SOS</string>
+    <string name="sos_sent_success">🚨 SOS SENT! Help is on the way.</string>
+    <string name="sos_sent_failed">Failed to send SOS: %1$s</string>
+    <string name="emergency_alert_active">✓ Emergency Alert Active</string>
+    <string name="emergency_status">Emergency Status: %1$s</string>
+    <string name="triggered_at">Triggered at: %1$s</string>
+    <string name="contacts_notified">✓ %1$d contacts notified</string>
+    <string name="health_workers_alerted">✓ %1$d health workers alerted</string>
+    <string name="emergency_contacts_title">📞 Emergency Contacts</string>
+    <string name="add_contact">+ Add</string>
+    <string name="no_emergency_contacts">No emergency contacts added yet.\nAdd contacts to notify them during emergencies.</string>
+    <string name="nearby_healthcare_title">🏥 Nearby Healthcare</string>
+    <string name="refresh_facilities">🔄 Refresh</string>
+    <string name="no_healthcare_facilities">No healthcare facilities found nearby.\nEnable location to find facilities.</string>
+    <string name="call_facility">📞 Call</string>
+    <string name="get_directions">🗺️ Directions</string>
+    <string name="facility_distance">%1$.1f km away • ~%2$d min</string>
+    <string name="facility_services">Services: %1$s</string>
+    <string name="general_healthcare">General healthcare</string>
+    <string name="location_permission_required_emergency">Location permission required for emergency services</string>
+    <string name="unable_to_get_location">Unable to get current location</string>
+    <string name="location_not_available">Location not available</string>
+    <string name="current_location_not_available">Current location not available</string>
+    <string name="delete_contact_title">Delete Contact</string>
+    <string name="delete_contact_message">Remove %1$s from emergency contacts?</string>
+    <string name="contact_deleted">Contact deleted</string>
+    <string name="add_new_emergency_contact">Add new emergency contact</string>
+    <string name="edit_contact">Edit contact: %1$s</string>
 </resources>
