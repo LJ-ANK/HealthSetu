@@ -358,9 +358,10 @@ class FirebaseAuthenticationService @Inject constructor(
     override suspend fun updatePassword(currentPassword: String, newPassword: String): Boolean {
         return try {
             val user = auth.currentUser
-            if (user?.email != null) {
+            val userEmail = user?.email
+            if (user != null && userEmail != null) {
                 // Re-authenticate user before password change
-                val credential = EmailAuthProvider.getCredential(user.email!!, currentPassword)
+                val credential = EmailAuthProvider.getCredential(userEmail, currentPassword)
                 user.reauthenticate(credential).await()
                 
                 // Update password

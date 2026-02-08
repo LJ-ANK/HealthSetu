@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.healthsetu.adapters.AllergyAdapter
@@ -25,7 +26,6 @@ import com.google.zxing.MultiFormatWriter
 import com.google.zxing.WriterException
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -231,7 +231,7 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     }
 
     private fun loadVillagerProfile(villagerId: String) {
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch {
             try {
                 val result = healthCardService.getVillagerProfile(villagerId)
                 withContext(Dispatchers.Main) {
@@ -256,7 +256,7 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     }
 
     private fun loadHealthCardById(healthCardId: String) {
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch {
             try {
                 val result = healthCardService.getHealthCard(healthCardId)
                 withContext(Dispatchers.Main) {

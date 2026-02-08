@@ -30,6 +30,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var homeContentContainer: LinearLayout
     
     private var currentUser: User? = null
+    private var isNavigating = false // Flag to prevent multiple navigation attempts
     
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -38,13 +39,13 @@ class HomeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        setContentView(R.layout.activity_home)
-        
-        // Check if user is logged in
+        // Check if user is logged in first
         if (!FirebaseManager.getInstance().isUserLoggedIn()) {
-            navigateToLogin()
+            signOutAndNavigateToLogin()
             return
         }
+        
+        setContentView(R.layout.activity_home)
         
         // Initialize common views
         initializeCommonViews()
@@ -86,33 +87,95 @@ class HomeActivity : AppCompatActivity() {
     
     private fun loadUserData() {
         val userId = FirebaseManager.getInstance().getCurrentUserId()
+        
+        android.util.Log.d("HomeActivity", "Loading user data for userId: $userId")
+        
         if (userId == null) {
+            android.util.Log.e("HomeActivity", "User ID is null - signing out")
             Toast.makeText(this, "User session expired", Toast.LENGTH_SHORT).show()
-            navigateToLogin()
+            signOutAndNavigateToLogin()
             return
         }
         
-        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
+        // Try registeredUsers collection first
+        val registeredUsersRef = FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
-            .get()
+        
+        registeredUsersRef.get()
             .addOnSuccessListener { document ->
+                android.util.Log.d("HomeActivity", "Firestore query successful. Document exists: ${document.exists()}")
+                
                 if (document.exists()) {
                     currentUser = document.toObject(User::class.java)
+                    
+                    android.util.Log.d("HomeActivity", "User object parsed: ${currentUser != null}, name: ${currentUser?.name}")
+                    
                     if (currentUser != null) {
                         updateUI()
                     } else {
+                        android.util.Log.e("HomeActivity", "Failed to parse user object from document")
                         Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
-                        navigateToLogin()
+                        signOutAndNavigateToLogin()
                     }
                 } else {
-                    Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
-                    navigateToLogin()
+                    // Try fallback to users collection
+                    android.util.Log.d("HomeActivity", "Document not found in registeredUsers, trying users collection")
+                    tryLoadFromUsersCollection(userId)
                 }
             }
             .addOnFailureListener { exception ->
-                Toast.makeText(this, "Error loading data: ${exception.message}", Toast.LENGTH_SHORT).show()
-                navigateToLogin()
+                android.util.Log.e("HomeActivity", "Firestore query failed", exception)
+                // Try fallback to users collection
+                android.util.Log.d("HomeActivity", "Firestore query failed, trying users collection as fallback")
+                tryLoadFromUsersCollection(userId)
             }
+    }
+    
+    private fun tryLoadFromUsersCollection(userId: String) {
+        val usersRef = FirebaseManager.getInstance().firestore.collection("users")
+            .document(userId)
+        
+        usersRef.get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    currentUser = document.toObject(User::class.java)
+                    
+                    android.util.Log.d("HomeActivity", "User found in users collection: ${currentUser != null}")
+                    
+                    if (currentUser != null) {
+                        updateUI()
+                    } else {
+                        android.util.Log.e("HomeActivity", "Failed to parse user object from users collection")
+                        showUserDataError()
+                    }
+                } else {
+                    android.util.Log.e("HomeActivity", "User document does not exist in any collection")
+                    showUserDataError()
+                }
+            }
+            .addOnFailureListener { exception ->
+                android.util.Log.e("HomeActivity", "Failed to load from users collection", exception)
+                showUserDataError()
+            }
+    }
+    
+    private fun showUserDataError() {
+        // Show error dialog instead of immediately signing out
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Profile Not Found")
+            .setMessage("Your user profile could not be loaded. This may be because:\n\n" +
+                    "1. Your registration is incomplete\n" +
+                    "2. There's a network issue\n" +
+                    "3. Your profile hasn't synced yet\n\n" +
+                    "Would you like to try again or sign out?")
+            .setPositiveButton("Try Again") { _, _ ->
+                loadUserData()
+            }
+            .setNegativeButton("Sign Out") { _, _ ->
+                signOutAndNavigateToLogin()
+            }
+            .setCancelable(false)
+            .show()
     }
     
     private fun updateUI() {
@@ -142,7 +205,7 @@ class HomeActivity : AppCompatActivity() {
             }
         } ?: run {
             Toast.makeText(this, "User data is missing", Toast.LENGTH_SHORT).show()
-            navigateToLogin()
+            signOutAndNavigateToLogin()
         }
     }
 
@@ -328,9 +391,38 @@ class HomeActivity : AppCompatActivity() {
     }
     
     private fun navigateToLogin() {
+        if (isNavigating) {
+            android.util.Log.d("HomeActivity", "Already navigating, skipping duplicate navigation")
+            return
+        }
+        
+        isNavigating = true
+        android.util.Log.d("HomeActivity", "Navigating to login screen")
+        
         val intent = Intent(this, MainActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()
+    }
+    
+    /**
+     * Signs out the user and navigates to login screen
+     * This prevents infinite loop when user data is not found but auth session exists
+     */
+    private fun signOutAndNavigateToLogin() {
+        if (isNavigating) {
+            android.util.Log.d("HomeActivity", "Already navigating, skipping sign out")
+            return
+        }
+        
+        android.util.Log.d("HomeActivity", "Signing out and navigating to login")
+        FirebaseManager.getInstance().signOut()
+        
+        // Add a small delay to prevent race conditions
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (!isFinishing && !isNavigating) {
+                navigateToLogin()
+            }
+        }, 100)
     }
 }

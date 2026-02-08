@@ -142,6 +142,38 @@
             android:theme="@style/Theme.HealthSetu"
             android:label="Emergency Response"
             android:parentActivityName=".HomeActivity" />
+
+        <!-- Vaccination Schedule Activity -->
+        <activity
+            android:name=".VaccinationScheduleActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Vaccination Schedule"
+            android:parentActivityName=".HomeActivity" />
+
+        <!-- Record Vaccination Activity -->
+        <activity
+            android:name=".RecordVaccinationActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Record Vaccination"
+            android:parentActivityName=".VaccinationScheduleActivity" />
+
+        <!-- Vaccination Certificate Activity -->
+        <activity
+            android:name=".VaccinationCertificateActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Vaccination Certificate"
+            android:parentActivityName=".VaccinationScheduleActivity" />
+
+        <!-- Vaccination Drive Activity -->
+        <activity
+            android:name=".VaccinationDriveActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Vaccination Drive"
+            android:parentActivityName=".HomeActivity" />
     </application>
 
 </manifest>

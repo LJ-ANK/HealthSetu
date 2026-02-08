@@ -208,6 +208,12 @@ sealed class Result<out T> {
         return this
     }
     
+    // Alias for onError to support onFailure pattern
+    inline fun onFailure(action: (Error) -> Unit): Result<T> {
+        if (this is Error) action(this)
+        return this
+    }
+    
     fun getOrNull(): T? = when (this) {
         is Success -> data
         is Error -> null

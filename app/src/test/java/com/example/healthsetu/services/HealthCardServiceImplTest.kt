@@ -907,4 +907,272 @@ class HealthCardServiceImplTest {
         verify(healthCardDao).getHealthCardById(cardId)
         verify(healthCardDao, never()).updateHealthCard(any())
     }
+    
+    @Test
+    fun `exportHealthCardData exports health card as JSON string`() = runTest {
+        // Given
+        val cardId = "HC_EXPORT_TEST"
+        val healthCard = HealthCard(
+            cardId = cardId,
+            bloodGroup = BloodGroup.A_POSITIVE,
+            allergies = listOf(
+                Allergy(name = "PENICILLIN", severity = AllergySeverity.SEVERE, reaction = "Rash")
+            ),
+            chronicConditions = listOf(
+                ChronicCondition(name = "DIABETES", severity = ConditionSeverity.MODERATE)
+            ),
+            currentMedications = listOf(
+                Medication(name = "METFORMIN", dosage = "500mg", frequency = MedicationFrequency.TWICE_DAILY)
+            )
+        )
+        
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = """[{"name":"PENICILLIN","severity":"SEVERE","reaction":"Rash"}]""",
+            chronicConditions = """[{"name":"DIABETES","severity":"MODERATE"}]""",
+            currentMedications = """[{"name":"METFORMIN","dosage":"500mg","frequency":"TWICE_DAILY"}]""",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.exportHealthCardData(cardId, ExportFormat.JSON)
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val jsonString = (result as Result.Success).data
+        
+        assertNotNull("JSON string should not be null", jsonString)
+        assertTrue("JSON should contain card ID", jsonString.contains(cardId))
+        assertTrue("JSON should contain blood group", jsonString.contains("A_POSITIVE"))
+        assertTrue("JSON should contain allergy", jsonString.contains("PENICILLIN"))
+        assertTrue("JSON should contain chronic condition", jsonString.contains("DIABETES"))
+        assertTrue("JSON should contain medication", jsonString.contains("METFORMIN"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+    }
+    
+    @Test
+    fun `exportHealthCardData returns error for non-existent health card`() = runTest {
+        // Given
+        val cardId = "NON_EXISTENT"
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(null)
+        
+        // When
+        val result = healthCardService.exportHealthCardData(cardId, ExportFormat.JSON)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention card not found", error.message.contains("not found"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+    }
+    
+    @Test
+    fun `exportHealthCardData returns error for unsupported format`() = runTest {
+        // Given
+        val cardId = "HC_EXPORT_PDF"
+        val healthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_123",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(healthCardEntity)
+        
+        // When
+        val result = healthCardService.exportHealthCardData(cardId, ExportFormat.PDF)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention format not supported", 
+            error.message.contains("not yet implemented") || error.message.contains("not yet supported"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+    }
+    
+    @Test
+    fun `importHealthCardData imports health card from JSON string`() = runTest {
+        // Given
+        val cardId = "HC_IMPORT_TEST"
+        val jsonString = """
+            {
+                "cardId": "$cardId",
+                "qrCodeData": "",
+                "bloodGroup": "B_POSITIVE",
+                "allergies": [
+                    {
+                        "name": "SHELLFISH",
+                        "severity": "MODERATE",
+                        "reaction": "Swelling"
+                    }
+                ],
+                "chronicConditions": [
+                    {
+                        "name": "HYPERTENSION",
+                        "severity": "MODERATE"
+                    }
+                ],
+                "currentMedications": [
+                    {
+                        "name": "LISINOPRIL",
+                        "dosage": "10mg",
+                        "frequency": "ONCE_DAILY"
+                    }
+                ],
+                "vaccinationRecords": [],
+                "medicalHistory": []
+            }
+        """.trimIndent()
+        
+        val existingHealthCardEntity = HealthCardEntity(
+            cardId = cardId,
+            villagerId = "villager_456",
+            qrCodeData = "",
+            bloodGroup = "A_POSITIVE",
+            allergies = "[]",
+            chronicConditions = "[]",
+            currentMedications = "[]",
+            vaccinationRecords = "[]",
+            medicalHistory = "[]",
+            issuedAt = System.currentTimeMillis(),
+            lastUpdated = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(existingHealthCardEntity)
+        
+        // When
+        val result = healthCardService.importHealthCardData(jsonString, ExportFormat.JSON)
+        
+        // Then
+        assertTrue("Result should be success", result is Result.Success)
+        val importedHealthCard = (result as Result.Success).data
+        
+        assertEquals("Card ID should match", cardId, importedHealthCard.cardId)
+        assertEquals("Blood group should match", BloodGroup.B_POSITIVE, importedHealthCard.bloodGroup)
+        assertEquals("Should have 1 allergy", 1, importedHealthCard.allergies.size)
+        assertEquals("Allergy name should match", "SHELLFISH", importedHealthCard.allergies[0].name)
+        assertEquals("Should have 1 chronic condition", 1, importedHealthCard.chronicConditions.size)
+        assertEquals("Condition name should match", "HYPERTENSION", importedHealthCard.chronicConditions[0].name)
+        assertEquals("Should have 1 medication", 1, importedHealthCard.currentMedications.size)
+        assertEquals("Medication name should match", "LISINOPRIL", importedHealthCard.currentMedications[0].name)
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `importHealthCardData returns error for invalid JSON`() = runTest {
+        // Given
+        val invalidJson = "{ invalid json syntax }"
+        
+        // When
+        val result = healthCardService.importHealthCardData(invalidJson, ExportFormat.JSON)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention JSON parsing", 
+            error.message.contains("parse JSON") || error.message.contains("JsonSyntaxException"))
+    }
+    
+    @Test
+    fun `importHealthCardData returns error for non-existent health card`() = runTest {
+        // Given
+        val cardId = "HC_NEW_IMPORT"
+        val jsonString = """
+            {
+                "cardId": "$cardId",
+                "bloodGroup": "O_POSITIVE",
+                "allergies": [],
+                "chronicConditions": [],
+                "currentMedications": [],
+                "vaccinationRecords": [],
+                "medicalHistory": []
+            }
+        """.trimIndent()
+        
+        whenever(healthCardDao.getHealthCardById(cardId)).thenReturn(null)
+        
+        // When
+        val result = healthCardService.importHealthCardData(jsonString, ExportFormat.JSON)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention villager context", 
+            error.message.contains("villager") || error.message.contains("does not exist"))
+        
+        verify(healthCardDao).getHealthCardById(cardId)
+        verify(healthCardDao, never()).updateHealthCard(any())
+    }
+    
+    @Test
+    fun `importHealthCardData returns error for invalid health card data`() = runTest {
+        // Given
+        val cardId = "HC_INVALID_IMPORT"
+        val jsonString = """
+            {
+                "cardId": "",
+                "bloodGroup": "INVALID_BLOOD_GROUP",
+                "allergies": [
+                    {
+                        "name": "",
+                        "reaction": ""
+                    }
+                ],
+                "chronicConditions": [],
+                "currentMedications": [],
+                "vaccinationRecords": [],
+                "medicalHistory": []
+            }
+        """.trimIndent()
+        
+        // When
+        val result = healthCardService.importHealthCardData(jsonString, ExportFormat.JSON)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention validation", 
+            error.message.contains("validation") || error.message.contains("Invalid"))
+    }
+    
+    @Test
+    fun `importHealthCardData returns error for unsupported format`() = runTest {
+        // Given
+        val data = "some data"
+        
+        // When
+        val result = healthCardService.importHealthCardData(data, ExportFormat.PDF)
+        
+        // Then
+        assertTrue("Result should be error", result is Result.Error)
+        val error = result as Result.Error
+        assertTrue("Error message should mention format not supported", 
+            error.message.contains("not yet implemented") || error.message.contains("not yet supported"))
+    }
 }

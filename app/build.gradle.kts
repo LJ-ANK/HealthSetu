@@ -42,12 +42,6 @@ android {
             // Firebase configuration for debug
             buildConfigField("String", "FIREBASE_PROJECT_ID", "\"healthsetu-debug\"")
             buildConfigField("boolean", "ENABLE_LOGGING", "true")
-            
-            // Debug-specific ProGuard rules
-            proguardFiles(
-                getDefaultProguardFile("proguard-android.txt"),
-                "proguard-rules.pro"
-            )
         }
         
         release {

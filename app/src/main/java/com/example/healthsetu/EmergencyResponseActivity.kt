@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.healthsetu.adapters.EmergencyContactAdapter
@@ -24,7 +25,6 @@ import com.example.healthsetu.services.EmergencyType
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -223,10 +223,22 @@ class EmergencyResponseActivity : AppCompatActivity() {
         val selectedType = EmergencyType.values()[emergencyTypeSpinner.selectedItemPosition]
         val notes = additionalNotesInput.text.toString().takeIf { it.isNotBlank() }
         
-        CoroutineScope(Dispatchers.Main).launch {
+        lifecycleScope.launch {
             try {
+                val currentPatientId = patientId
+                if (currentPatientId == null) {
+                    Toast.makeText(
+                        this@EmergencyResponseActivity,
+                        "Patient ID not found",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    loadingProgress.visibility = View.GONE
+                    sosButton.isEnabled = true
+                    return@launch
+                }
+                
                 val result = withContext(Dispatchers.IO) {
-                    emergencyService.triggerSOS(patientId!!, selectedType, notes)
+                    emergencyService.triggerSOS(currentPatientId, selectedType, notes)
                 }
                 
                 when (result) {
@@ -277,12 +289,21 @@ class EmergencyResponseActivity : AppCompatActivity() {
     private fun loadEmergencyContacts() {
         if (patientId == null) return
         
-        CoroutineScope(Dispatchers.Main).launch {
+        lifecycleScope.launch {
             try {
                 // Load villager profile to get emergency contacts
+                val currentPatientId = patientId ?: run {
+                    Toast.makeText(
+                        this@EmergencyResponseActivity,
+                        "Patient ID not found",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@launch
+                }
+                
                 FirebaseManager.getInstance()
                     .getCollection(FirebaseManager.Collections.VILLAGERS)
-                    .document(patientId!!)
+                    .document(currentPatientId)
                     .get()
                     .addOnSuccessListener { document ->
                         if (document.exists()) {
@@ -321,7 +342,7 @@ class EmergencyResponseActivity : AppCompatActivity() {
         
         loadingProgress.visibility = View.VISIBLE
         
-        CoroutineScope(Dispatchers.Main).launch {
+        lifecycleScope.launch {
             try {
                 val result = withContext(Dispatchers.IO) {
                     emergencyService.findNearestHealthcareFacilities(location, 10)

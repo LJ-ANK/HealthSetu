@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import com.example.healthsetu.services.HealthCardService
 import com.example.healthsetu.services.QRCodeScannerService
 import com.example.healthsetu.services.Result
@@ -24,7 +25,6 @@ import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
 import com.journeyapps.barcodescanner.DecoratedBarcodeView
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -214,36 +214,36 @@ class QRCodeScannerActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         
         // Process the scanned QR code
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch {
             try {
-                val result = healthCardService.scanQRCode(qrData)
+                val result = withContext(Dispatchers.IO) {
+                    healthCardService.scanQRCode(qrData)
+                }
                 
-                withContext(Dispatchers.Main) {
-                    when (result) {
-                        is Result.Success -> {
-                            val healthCard = result.data
-                            if (healthCard != null) {
-                                showStatusMessage("Health card found!", true)
-                                speakText("Health card successfully scanned for ${healthCard.cardId}")
-                                
-                                // Return success result
-                                val resultIntent = Intent().apply {
-                                    putExtra(EXTRA_SCANNED_DATA, qrData)
-                                    putExtra(EXTRA_HEALTH_CARD_ID, healthCard.cardId)
-                                }
-                                setResult(RESULT_OK, resultIntent)
-                                finish()
-                            } else {
-                                showError("Health card not found in database")
-                                speakText("Health card not found. Please try again or contact support.")
-                                resumeScanning()
+                when (result) {
+                    is Result.Success -> {
+                        val healthCard = result.data
+                        if (healthCard != null) {
+                            showStatusMessage("Health card found!", true)
+                            speakText("Health card successfully scanned for ${healthCard.cardId}")
+                            
+                            // Return success result
+                            val resultIntent = Intent().apply {
+                                putExtra(EXTRA_SCANNED_DATA, qrData)
+                                putExtra(EXTRA_HEALTH_CARD_ID, healthCard.cardId)
                             }
-                        }
-                        is Result.Error -> {
-                            showError("Error scanning QR code: ${result.message}")
-                            speakText("Error processing QR code. Please try again.")
+                            setResult(RESULT_OK, resultIntent)
+                            finish()
+                        } else {
+                            showError("Health card not found in database")
+                            speakText("Health card not found. Please try again or contact support.")
                             resumeScanning()
                         }
+                    }
+                    is Result.Error -> {
+                        showError("Error scanning QR code: ${result.message}")
+                        speakText("Error processing QR code. Please try again.")
+                        resumeScanning()
                     }
                 }
             } catch (e: Exception) {
@@ -284,32 +284,32 @@ class QRCodeScannerActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         showStatusMessage("Searching for health card...", false)
         speakText("Searching for health card ID $healthCardId")
         
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch {
             try {
-                val result = healthCardService.getHealthCard(healthCardId)
+                val result = withContext(Dispatchers.IO) {
+                    healthCardService.getHealthCard(healthCardId)
+                }
                 
-                withContext(Dispatchers.Main) {
-                    when (result) {
-                        is Result.Success -> {
-                            val healthCard = result.data
-                            if (healthCard != null) {
-                                showStatusMessage("Health card found!", true)
-                                speakText("Health card found successfully")
-                                
-                                val resultIntent = Intent().apply {
-                                    putExtra(EXTRA_HEALTH_CARD_ID, healthCard.cardId)
-                                }
-                                setResult(RESULT_OK, resultIntent)
-                                finish()
-                            } else {
-                                showError("Health card not found")
-                                speakText("Health card not found. Please check the ID and try again.")
+                when (result) {
+                    is Result.Success -> {
+                        val healthCard = result.data
+                        if (healthCard != null) {
+                            showStatusMessage("Health card found!", true)
+                            speakText("Health card found successfully")
+                            
+                            val resultIntent = Intent().apply {
+                                putExtra(EXTRA_HEALTH_CARD_ID, healthCard.cardId)
                             }
+                            setResult(RESULT_OK, resultIntent)
+                            finish()
+                        } else {
+                            showError("Health card not found")
+                            speakText("Health card not found. Please check the ID and try again.")
                         }
-                        is Result.Error -> {
-                            showError("Error searching for health card: ${result.message}")
-                            speakText("Error searching for health card. Please try again.")
-                        }
+                    }
+                    is Result.Error -> {
+                        showError("Error searching for health card: ${result.message}")
+                        speakText("Error searching for health card. Please try again.")
                     }
                 }
             } catch (e: Exception) {

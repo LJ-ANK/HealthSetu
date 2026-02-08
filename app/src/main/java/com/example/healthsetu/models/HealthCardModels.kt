@@ -326,41 +326,6 @@ data class Medication(
     }
 }
 
-/**
- * Vaccination record information
- */
-data class VaccinationRecord(
-    val vaccineName: String = "",
-    val vaccineType: VaccineType = VaccineType.OTHER,
-    val administeredDate: Timestamp? = null,
-    val nextDueDate: Timestamp? = null,
-    val batchNumber: String = "",
-    val administeredBy: String = "",
-    val administrationSite: String = "",
-    val notes: String = ""
-) {
-    /**
-     * Validates vaccination record data
-     */
-    fun validate(): ValidationResult {
-        val errors = mutableListOf<String>()
-        
-        if (vaccineName.isBlank()) {
-            errors.add("Vaccine name is required")
-        }
-        
-        if (administeredDate == null) {
-            errors.add("Administration date is required")
-        }
-        
-        if (administeredBy.isBlank()) {
-            errors.add("Administrator name is required")
-        }
-        
-        return ValidationResult(errors.isEmpty(), errors)
-    }
-}
-
 // Enums for various health card fields
 
 enum class Gender {
@@ -420,14 +385,6 @@ enum class MedicationFrequency {
     @SerializedName("AS_NEEDED") AS_NEEDED,
     @SerializedName("WEEKLY") WEEKLY,
     @SerializedName("MONTHLY") MONTHLY
-}
-
-enum class VaccineType {
-    @SerializedName("ROUTINE_IMMUNIZATION") ROUTINE_IMMUNIZATION,
-    @SerializedName("SEASONAL") SEASONAL,
-    @SerializedName("TRAVEL") TRAVEL,
-    @SerializedName("EMERGENCY") EMERGENCY,
-    @SerializedName("OTHER") OTHER
 }
 
 enum class TreatmentOutcome {

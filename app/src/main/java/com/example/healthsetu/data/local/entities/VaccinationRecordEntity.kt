@@ -44,6 +44,9 @@ data class VaccinationRecordEntity(
     @ColumnInfo(name = "dose_number")
     val doseNumber: Int, // 1st dose, 2nd dose, booster, etc.
     
+    @ColumnInfo(name = "total_doses")
+    val totalDoses: Int = 1, // Total doses in the series
+    
     @ColumnInfo(name = "due_date")
     val dueDate: Long, // When vaccination is due
     
@@ -77,6 +80,15 @@ data class VaccinationRecordEntity(
     @ColumnInfo(name = "reminder_date")
     val reminderDate: Long?,
     
+    @ColumnInfo(name = "certificate_generated")
+    val certificateGenerated: Boolean = false,
+    
+    @ColumnInfo(name = "certificate_url")
+    val certificateUrl: String = "",
+    
+    @ColumnInfo(name = "health_facility")
+    val healthFacility: String = "",
+    
     // Sync and Metadata
     @ColumnInfo(name = "created_at")
     val createdAt: Long,
@@ -93,24 +105,3 @@ data class VaccinationRecordEntity(
     @ColumnInfo(name = "sync_version")
     val syncVersion: Int = 1
 )
-
-/**
- * Vaccination status enum
- */
-enum class VaccinationStatus {
-    SCHEDULED,
-    GIVEN,
-    MISSED,
-    CONTRAINDICATED,
-    DEFERRED
-}
-
-/**
- * Vaccine types enum
- */
-enum class VaccineType {
-    ROUTINE,
-    CAMPAIGN,
-    CATCH_UP,
-    OUTBREAK_RESPONSE
-}

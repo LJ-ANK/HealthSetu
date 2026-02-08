@@ -9,7 +9,9 @@ service cloud.firestore {
     }
     
     function getUserRole() {
-      return get(/databases/$(database)/documents/registeredUsers/$(request.auth.uid)).data.role;
+      return isAuthenticated() && exists(/databases/$(database)/documents/registeredUsers/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/registeredUsers/$(request.auth.uid)).data.role
+        : '';
     }
     
     function isVillager() {
@@ -32,10 +34,12 @@ service cloud.firestore {
       return isHealthWorker() || isDoctor();
     }
     
+    // Check if user is authorized (any valid role)
     function isAuthorizedUser() {
       return isVillager() || isMedicalProfessional() || isGovernmentOfficial();
     }
     
+    // Check if user is owner or has medical/government privileges
     function isOwnerOrAuthorized(userId) {
       return request.auth.uid == userId || isMedicalProfessional() || isGovernmentOfficial();
     }

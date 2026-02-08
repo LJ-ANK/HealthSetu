@@ -39,10 +39,8 @@ class MainActivity : AppCompatActivity() {
         
         // Check if user is already logged in
         if (FirebaseManager.getInstance().isUserLoggedIn()) {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
+            // Simply navigate to home - let HomeActivity handle user data loading
+            navigateToHome()
             return
         }
         
@@ -60,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         // Sync language selection UI with current locale
         syncLanguageUI()
     }
-
+    
     private fun navigateToHome() {
         val intent = Intent(this, HomeActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -229,21 +227,30 @@ class MainActivity : AppCompatActivity() {
                 }
                 
                 // Fetch user data from Firestore - try both collections
+                android.util.Log.d("MainActivity", "User authenticated successfully. UID: $userId")
+                
                 val registeredUsersRef = FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
                     .document(userId)
                 
                 val usersRef = FirebaseManager.getInstance().firestore.collection("users")
                     .document(userId)
                 
+                android.util.Log.d("MainActivity", "Attempting to fetch user document from registeredUsers collection")
+                
                 // Try registeredUsers collection first
                 registeredUsersRef.get()
                     .addOnSuccessListener { document ->
+                        android.util.Log.d("MainActivity", "registeredUsers query successful. Document exists: ${document.exists()}")
+                        
                         if (document.exists()) {
                             handleUserDocument(document, selectedRole, userId)
                         } else {
                             // Try users collection as fallback
+                            android.util.Log.d("MainActivity", "Document not found in registeredUsers, trying users collection")
                             usersRef.get()
                                 .addOnSuccessListener { userDoc ->
+                                    android.util.Log.d("MainActivity", "users query successful. Document exists: ${userDoc.exists()}")
+                                    
                                     if (userDoc.exists()) {
                                         handleUserDocument(userDoc, selectedRole, userId)
                                     } else {
@@ -257,11 +264,13 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 }
                                 .addOnFailureListener { exception ->
+                                    android.util.Log.e("MainActivity", "Failed to query users collection", exception)
                                     handleLoginError(exception)
                                 }
                         }
                     }
                     .addOnFailureListener { exception ->
+                        android.util.Log.e("MainActivity", "Failed to query registeredUsers collection", exception)
                         handleLoginError(exception)
                     }
             }
@@ -291,25 +300,46 @@ class MainActivity : AppCompatActivity() {
             signInButton.isEnabled = true
             signInButton.text = getString(R.string.sign_in)
             Toast.makeText(this, "Error loading user profile. Please contact support.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("MainActivity", "Failed to parse user object from document")
             return
         }
+        
+        android.util.Log.d("MainActivity", "User loaded successfully: ${user.name}, role: ${user.role}")
         
         if (user.role == selectedRole) {
             // Update last login timestamp
             document.reference.update("lastLogin", com.google.firebase.Timestamp.now())
+                .addOnSuccessListener {
+                    android.util.Log.d("MainActivity", "Last login timestamp updated")
+                }
+                .addOnFailureListener { e ->
+                    android.util.Log.w("MainActivity", "Failed to update last login", e)
+                }
             
             Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
             
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
+            // Add a small delay to ensure Firestore has time to sync
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                val intent = Intent(this, HomeActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                startActivity(intent)
+                finish()
+            }, 300) // 300ms delay to ensure Firestore sync
         } else {
             // Sign out the user since role doesn't match
             FirebaseManager.getInstance().auth.signOut()
             signInButton.isEnabled = true
             signInButton.text = getString(R.string.sign_in)
-            Toast.makeText(this, "Wrong role selected. Your role is: ${user.role}", Toast.LENGTH_LONG).show()
+            
+            val userRoleText = when (user.role) {
+                "villager" -> getString(R.string.role_villager)
+                "health_worker" -> getString(R.string.role_health_worker)
+                "doctor" -> getString(R.string.role_doctor)
+                else -> user.role
+            }
+            
+            Toast.makeText(this, "Wrong role selected. Your role is: $userRoleText", Toast.LENGTH_LONG).show()
+            android.util.Log.w("MainActivity", "Role mismatch: selected=$selectedRole, actual=${user.role}")
         }
     }
     
