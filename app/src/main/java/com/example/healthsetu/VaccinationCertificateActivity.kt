@@ -3,6 +3,7 @@ package com.example.healthsetu
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import java.io.File
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ProgressBar
@@ -15,7 +16,9 @@ import com.example.healthsetu.services.VaccinationTrackingService
 import com.example.healthsetu.utils.VaccinationCertificateGenerator
 import com.google.android.material.button.MaterialButton
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -29,8 +32,8 @@ class VaccinationCertificateActivity : AppCompatActivity() {
     @Inject
     lateinit var vaccinationService: VaccinationTrackingService
 
-    @Inject
-    lateinit var certificateGenerator: VaccinationCertificateGenerator
+    // VaccinationCertificateGenerator is an object, not injected
+    // Use VaccinationCertificateGenerator directly
 
     // UI Components
     private lateinit var certificateWebView: WebView
@@ -133,7 +136,7 @@ class VaccinationCertificateActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 // Generate HTML for certificate
-                certificateHtml = certificateGenerator.generateCertificateHtml(certificate)
+                certificateHtml = VaccinationCertificateGenerator.generateCertificateHtml(certificate)
                 
                 // Load HTML into WebView
                 certificateHtml?.let { html ->
@@ -192,33 +195,29 @@ class VaccinationCertificateActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                certificate?.let { cert ->
-                    // Generate PDF
-                    val pdfResult = certificateGenerator.generateCertificatePdf(cert)
-                    
-                    pdfResult.onSuccess { pdfFile ->
-                        Toast.makeText(
+                val cert = certificate
+                if (cert != null) {
+                    // Generate PDF into app cache directory (on IO dispatcher)
+                    val outputDir = File(cacheDir, "certificates")
+                    val pdfFile = withContext(Dispatchers.IO) {
+                        VaccinationCertificateGenerator.generateCertificatePdf(cert, outputDir)
+                    }
+
+                    Toast.makeText(
                             this@VaccinationCertificateActivity,
                             "Certificate saved to: ${pdfFile.absolutePath}",
                             Toast.LENGTH_LONG
                         ).show()
 
-                        // Share PDF file
-                        val shareIntent = Intent().apply {
-                            action = Intent.ACTION_SEND
-                            type = "application/pdf"
-                            putExtra(Intent.EXTRA_STREAM, android.net.Uri.fromFile(pdfFile))
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        startActivity(Intent.createChooser(shareIntent, "Share Certificate PDF"))
-                    }.onFailure { error ->
-                        Toast.makeText(
-                            this@VaccinationCertificateActivity,
-                            "Failed to generate PDF: ${error.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                    // Share PDF file
+                    val shareIntent = Intent().apply {
+                        action = Intent.ACTION_SEND
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, android.net.Uri.fromFile(pdfFile))
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                } ?: run {
+                    startActivity(Intent.createChooser(shareIntent, "Share Certificate PDF"))
+                } else {
                     Toast.makeText(
                         this@VaccinationCertificateActivity,
                         "No certificate to download",

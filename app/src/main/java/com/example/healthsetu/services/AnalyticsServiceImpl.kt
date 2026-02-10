@@ -58,9 +58,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 trendAnalysis = generateTrendAnalysis(records)
             )
             
-            Result.success(report)
+            Result.Success(report)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -81,9 +81,9 @@ class AnalyticsServiceImpl @Inject constructor(
             }
             
             val ageGroupData = calculateAgeGroupPrevalence(diseaseRecords)
-            Result.success(ageGroupData)
+            Result.Success(ageGroupData)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -103,9 +103,9 @@ class AnalyticsServiceImpl @Inject constructor(
             }
             
             val genderData = calculateGenderPrevalence(diseaseRecords)
-            Result.success(genderData)
+            Result.Success(genderData)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -141,9 +141,9 @@ class AnalyticsServiceImpl @Inject constructor(
                     )
                 }
             
-            Result.success(topDiseases)
+            Result.Success(topDiseases)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -158,9 +158,9 @@ class AnalyticsServiceImpl @Inject constructor(
             ).getOrThrow()
             
             val symptomFrequencies = calculateSymptomFrequencies(records)
-            Result.success(symptomFrequencies)
+            Result.Success(symptomFrequencies)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -178,9 +178,9 @@ class AnalyticsServiceImpl @Inject constructor(
             
             val givenVaccinations = allVaccinations.count { 
                 it.status == "GIVEN" && 
-                it.administeredDate != null &&
-                it.administeredDate >= startDate.toDate().time &&
-                it.administeredDate <= endDate.toDate().time
+                it.vaccinationDate != null &&
+                it.vaccinationDate >= startDate.toDate().time &&
+                it.vaccinationDate <= endDate.toDate().time
             }
             
             val overallCoverage = if (totalEligible > 0) {
@@ -205,9 +205,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 trend = trend
             )
             
-            Result.success(analytics)
+            Result.Success(analytics)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -235,9 +235,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 trend = TrendDirection.STABLE
             )
             
-            Result.success(detail)
+            Result.Success(detail)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -255,7 +255,7 @@ class AnalyticsServiceImpl @Inject constructor(
             var notVaccinated = 0
             
             villagers.forEach { villager ->
-                val vaccinations = vaccinationRecordDao.getVaccinationRecordsByPatient(villager.id)
+                val vaccinations = vaccinationRecordDao.getVaccinationRecordsByPatientId(villager.id)
                 val givenCount = vaccinations.count { it.status == "GIVEN" }
                 
                 when {
@@ -280,9 +280,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 coveragePercentage = coverage
             )
             
-            Result.success(ageGroupCoverage)
+            Result.Success(ageGroupCoverage)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -319,9 +319,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 recommendations = recommendations
             )
             
-            Result.success(analysis)
+            Result.Success(analysis)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -338,9 +338,9 @@ class AnalyticsServiceImpl @Inject constructor(
             }
             
             val filteredVaccinations = vaccinations.filter {
-                it.administeredDate != null &&
-                it.administeredDate >= startDate.toDate().time &&
-                it.administeredDate <= endDate.toDate().time
+                it.vaccinationDate != null &&
+                it.vaccinationDate >= startDate.toDate().time &&
+                it.vaccinationDate <= endDate.toDate().time
             }
             
             val dataPoints = generateTrendDataPoints(filteredVaccinations, startDate, endDate)
@@ -356,9 +356,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 averageMonthlyVaccinations = averageMonthly
             )
             
-            Result.success(trend)
+            Result.Success(trend)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -394,9 +394,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 predictiveInsights = predictions
             )
             
-            Result.success(analysis)
+            Result.Success(analysis)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -470,9 +470,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 averageBloodSugar = avgBS
             )
             
-            Result.success(trendData)
+            Result.Success(trendData)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -527,9 +527,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 recommendations = recommendations
             )
             
-            Result.success(seasonalPatterns)
+            Result.Success(seasonalPatterns)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -562,9 +562,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 trend = TrendDirection.STABLE
             )
             
-            Result.success(distribution)
+            Result.Success(distribution)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -600,9 +600,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 )
             )
             
-            Result.success(prediction)
+            Result.Success(prediction)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -658,9 +658,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 priorityActions = priorityActions
             )
             
-            Result.success(report)
+            Result.Success(report)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -705,9 +705,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 criticalShortages = listOf("Paracetamol", "ORS", "Antibiotics")
             )
             
-            Result.success(inventoryRecommendation)
+            Result.Success(inventoryRecommendation)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -751,9 +751,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 workloadAnalysis = "Current workload is high. Additional workers needed to maintain quality care."
             )
             
-            Result.success(allocation)
+            Result.Success(allocation)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -813,9 +813,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 totalEstimatedCost = totalCost
             )
             
-            Result.success(analysis)
+            Result.Success(analysis)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -857,9 +857,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 recentTrends = "Disease prevalence stable, vaccination coverage improving"
             )
             
-            Result.success(summary)
+            Result.Success(summary)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -904,9 +904,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 bloodGroupDistribution = bloodGroupDistribution
             )
             
-            Result.success(demographics)
+            Result.Success(demographics)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
 
@@ -957,9 +957,9 @@ class AnalyticsServiceImpl @Inject constructor(
                 performanceRating = if (averageVisitsPerDay >= 10) "Excellent" else "Good"
             )
             
-            Result.success(performanceData)
+            Result.Success(performanceData)
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.Error(e)
         }
     }
     
@@ -1158,9 +1158,9 @@ class AnalyticsServiceImpl @Inject constructor(
             val monthEnd = calendar.timeInMillis
             
             val count = vaccinations.count {
-                it.administeredDate != null &&
-                it.administeredDate >= monthStart &&
-                it.administeredDate < monthEnd
+                it.vaccinationDate != null &&
+                it.vaccinationDate >= monthStart &&
+                it.vaccinationDate < monthEnd
             }
             
             dataPoints.add(

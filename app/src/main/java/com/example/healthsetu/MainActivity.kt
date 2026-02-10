@@ -318,13 +318,15 @@ class MainActivity : AppCompatActivity() {
             
             Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
             
-            // Add a small delay to ensure Firestore has time to sync
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-                val intent = Intent(this, HomeActivity::class.java)
-                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                startActivity(intent)
-                finish()
-            }, 300) // 300ms delay to ensure Firestore sync
+            // Pass user data to Home so it can show UI immediately without a second Firestore fetch
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            intent.putExtra(HomeActivity.EXTRA_USER_ID, userId)
+            intent.putExtra(HomeActivity.EXTRA_USER_NAME, user.name)
+            intent.putExtra(HomeActivity.EXTRA_USER_ROLE, user.role)
+            intent.putExtra(HomeActivity.EXTRA_USER_PHONE, user.phone)
+            startActivity(intent)
+            finish()
         } else {
             // Sign out the user since role doesn't match
             FirebaseManager.getInstance().auth.signOut()

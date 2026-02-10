@@ -57,9 +57,9 @@ class DataCleanupService @Inject constructor(
             // Update cache statistics
             cacheManager.markCleanupCompleted()
             
-            Result.success(result)
+            kotlin.Result.success(result)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
     
@@ -88,9 +88,9 @@ class DataCleanupService @Inject constructor(
             val emergencyCutoff = cacheManager.getCacheExpiryTimestamp(CacheEntityType.EMERGENCY_RECORD)
             result.expiredEmergencyAlerts = emergencyAlertDao.cleanupResolvedEmergencyAlerts(emergencyCutoff)
             
-            Result.success(result)
+            kotlin.Result.success(result)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
     
@@ -110,9 +110,9 @@ class DataCleanupService @Inject constructor(
             // Compress old emergency alerts
             result.compressedEmergencyAlerts = compressOldEmergencyAlerts()
             
-            Result.success(result)
+            kotlin.Result.success(result)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
     
@@ -291,9 +291,9 @@ class DataCleanupService @Inject constructor(
                 totalVillagers, totalHealthRecords, totalSyncOps
             )
             
-            Result.success(recommendations)
+            kotlin.Result.success(recommendations)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
     

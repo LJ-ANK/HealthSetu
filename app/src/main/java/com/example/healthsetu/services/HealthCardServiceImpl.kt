@@ -3,6 +3,7 @@ package com.example.healthsetu.services
 import com.example.healthsetu.data.local.dao.HealthCardDao
 import com.example.healthsetu.data.local.dao.VillagerDao
 import com.example.healthsetu.data.local.converters.HealthCardConverters
+import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.*
 import com.example.healthsetu.utils.QRCodeUtils
 import com.google.firebase.Timestamp
@@ -41,13 +42,27 @@ class HealthCardServiceImpl @Inject constructor(
                 updatedAt = Timestamp.now()
             )
             
-            // Convert to entity and save
+            // Convert to entity and save to local database
             val entity = HealthCardConverters.villagerProfileToEntity(villagerProfile)
             villagerDao.insertVillager(entity)
             
+            // Save to Firestore
+            try {
+                FirebaseManager.getInstance()
+                    .getCollection(FirebaseManager.Collections.VILLAGERS)
+                    .document(villagerProfile.id)
+                    .set(villagerProfile)
+                    .await()
+                
+                android.util.Log.d("HealthCardService", "Villager profile saved to Firestore: ${villagerProfile.id}")
+            } catch (e: Exception) {
+                android.util.Log.e("HealthCardService", "Failed to save to Firestore, will sync later", e)
+                // Mark for sync later - profile is still saved locally
+            }
+            
             Result.Success(villagerProfile)
         } catch (e: Exception) {
-            Result.Error(e, "Failed to create villager profile")
+            Result.Error(e, "Failed to create villager profile: ${e.message}")
         }
     }
     

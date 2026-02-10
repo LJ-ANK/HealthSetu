@@ -125,10 +125,13 @@ class HealthCardActivity : AppCompatActivity() {
     private fun loadUserData() {
         val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
 
+        android.util.Log.d("HealthCardActivity", "Loading user data for: $userId")
+        
         FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
             .get()
             .addOnSuccessListener { document ->
+                android.util.Log.d("HealthCardActivity", "Document exists: ${document.exists()}")
                 if (document.exists()) {
                     val user = document.toObject(User::class.java)
                     user?.let {
@@ -136,33 +139,49 @@ class HealthCardActivity : AppCompatActivity() {
                         updateUI(it)
                         generateQRCode(it.id)
                         loadHealthInformation(it)
+                    } ?: run {
+                        android.util.Log.e("HealthCardActivity", "Failed to parse user object")
+                        tryFallbackCollection(userId)
                     }
                 } else {
-                    // Try fallback collection
-                    FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.USERS)
-                        .document(userId)
-                        .get()
-                        .addOnSuccessListener { altDocument ->
-                            if (altDocument.exists()) {
-                                val user = altDocument.toObject(User::class.java)
-                                user?.let {
-                                    currentUser = it
-                                    updateUI(it)
-                                    generateQRCode(it.id)
-                                    loadHealthInformation(it)
-                                }
-                            } else {
-                                Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        .addOnFailureListener {
-                            Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
-                        }
+                    android.util.Log.d("HealthCardActivity", "Document not found, trying fallback")
+                    tryFallbackCollection(userId)
                 }
             }
-            .addOnFailureListener {
-                Toast.makeText(this, "Error loading content", Toast.LENGTH_SHORT).show()
+            .addOnFailureListener { exception ->
+                android.util.Log.e("HealthCardActivity", "Firestore query failed", exception)
+                tryFallbackCollection(userId)
             }
+    }
+    
+    private fun tryFallbackCollection(userId: String) {
+        // Try fallback collection
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.USERS)
+            .document(userId)
+            .get()
+            .addOnSuccessListener { altDocument ->
+                if (altDocument.exists()) {
+                    val user = altDocument.toObject(User::class.java)
+                    user?.let {
+                        currentUser = it
+                        updateUI(it)
+                        generateQRCode(it.id)
+                        loadHealthInformation(it)
+                    } ?: run {
+                        showError("Failed to load user data")
+                    }
+                } else {
+                    showError("User data not found")
+                }
+            }
+            .addOnFailureListener { exception ->
+                android.util.Log.e("HealthCardActivity", "Fallback query failed", exception)
+                showError("Error loading user data: ${exception.message}")
+            }
+    }
+    
+    private fun showError(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun updateUI(user: User) {

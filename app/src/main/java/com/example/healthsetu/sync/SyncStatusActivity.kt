@@ -1,6 +1,7 @@
 package com.example.healthsetu.sync
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.healthsetu.R
@@ -31,26 +32,47 @@ class SyncStatusActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_sync_status_demo)
+        
+        try {
+            setContentView(R.layout.activity_sync_status_demo)
 
-        initializeViews()
-        setupSyncStatusManager()
-        setupFloatingActionButton()
+            initializeViews()
+            setupSyncStatusManager()
+            setupFloatingActionButton()
+            
+            // Setup toolbar
+            supportActionBar?.title = "Sync Status"
+            supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        } catch (e: Exception) {
+            android.util.Log.e("SyncStatusActivity", "Error in onCreate", e)
+            Toast.makeText(this, "Error initializing sync status: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
     private fun initializeViews() {
-        syncStatusView = findViewById(R.id.syncStatusView)
-        offlineBannerView = findViewById(R.id.offlineBannerView)
-        fabSyncTrigger = findViewById(R.id.fabSyncTrigger)
+        try {
+            syncStatusView = findViewById(R.id.syncStatusView)
+            offlineBannerView = findViewById(R.id.offlineBannerView)
+            fabSyncTrigger = findViewById(R.id.fabSyncTrigger)
+        } catch (e: Exception) {
+            android.util.Log.e("SyncStatusActivity", "Error initializing views", e)
+            throw e
+        }
     }
 
     private fun setupSyncStatusManager() {
-        // Initialize sync status manager with UI components
-        syncStatusManager.initialize(
-            activity = this,
-            syncStatusView = syncStatusView,
-            offlineBannerView = offlineBannerView
-        )
+        try {
+            // Initialize sync status manager with UI components
+            syncStatusManager.initialize(
+                activity = this,
+                syncStatusView = syncStatusView,
+                offlineBannerView = offlineBannerView
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("SyncStatusActivity", "Error setting up sync status manager", e)
+            Toast.makeText(this, "Sync status manager initialization failed", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun setupFloatingActionButton() {
@@ -93,6 +115,15 @@ class SyncStatusActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        syncStatusManager.cleanup()
+        try {
+            syncStatusManager.cleanup()
+        } catch (e: Exception) {
+            android.util.Log.e("SyncStatusActivity", "Error in cleanup", e)
+        }
+    }
+    
+    override fun onSupportNavigateUp(): Boolean {
+        onBackPressedDispatcher.onBackPressed()
+        return true
     }
 }

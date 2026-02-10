@@ -44,6 +44,9 @@ interface VaccinationRecordDao {
     @Query("SELECT * FROM vaccination_records WHERE patient_id = :patientId AND is_deleted = 0 ORDER BY due_date ASC")
     fun getVaccinationRecordsByPatientIdFlow(patientId: String): Flow<List<VaccinationRecordEntity>>
     
+    @Query("SELECT * FROM vaccination_records WHERE is_deleted = 0 ORDER BY due_date ASC")
+    suspend fun getAllVaccinationRecords(): List<VaccinationRecordEntity>
+    
     @Query("SELECT * FROM vaccination_records WHERE administered_by = :healthWorkerId AND is_deleted = 0 ORDER BY vaccination_date DESC")
     suspend fun getVaccinationRecordsByHealthWorker(healthWorkerId: String): List<VaccinationRecordEntity>
     

@@ -43,9 +43,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                 val currentSize = healthRecordDao.getTotalHealthRecordCount()
                 cacheManager.updateCacheSize(CacheEntityType.HEALTH_RECORD, currentSize)
                 
-                Result.success(record.recordId)
+                kotlin.Result.success(record.recordId)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -64,9 +64,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                 val priority = if (record.riskLevel in listOf("HIGH", "CRITICAL")) 80 else 60
                 addToSyncQueue(record.recordId, "UPDATE", priority)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -83,9 +83,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                 val currentSize = healthRecordDao.getTotalHealthRecordCount()
                 cacheManager.updateCacheSize(CacheEntityType.HEALTH_RECORD, currentSize)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -93,9 +93,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val record = healthRecordDao.getHealthRecordById(recordId)
-                Result.success(record)
+                kotlin.Result.success(record)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -119,9 +119,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHealthRecordsByPatientId(patientId)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -130,9 +130,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
             try {
                 val records = healthRecordDao.getHealthRecordsByPatientId(patientId)
                 val latestRecord = records.maxByOrNull { it.visitDate }
-                Result.success(latestRecord)
+                kotlin.Result.success(latestRecord)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -143,9 +143,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
     ): Result<List<HealthRecordEntity>> = withContext(Dispatchers.IO) {
         try {
             val records = healthRecordDao.getPatientHealthRecordsByDateRange(patientId, startDate, endDate)
-            Result.success(records)
+            kotlin.Result.success(records)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
     
@@ -153,9 +153,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHealthRecordsByHealthWorker(healthWorkerId)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -167,9 +167,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHealthRecordsByRiskLevel(riskLevel)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -177,9 +177,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHighRiskHealthRecords()
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -187,9 +187,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHealthRecordsByRiskLevel("CRITICAL")
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -197,9 +197,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getRecordsRequiringFollowUp()
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -212,9 +212,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
             try {
                 val currentTimestamp = System.currentTimeMillis()
                 val records = healthRecordDao.getOverdueFollowUps(currentTimestamp)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -230,9 +230,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     .distinctBy { it.recordId }
                     .sortedByDescending { it.visitDate }
                 
-                Result.success(allAbnormal)
+                kotlin.Result.success(allAbnormal)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -240,9 +240,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getRecordsWithHighBloodPressure()
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -250,9 +250,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getRecordsWithHighBloodSugar()
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -260,9 +260,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getRecordsWithFever()
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -270,9 +270,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getRecordsBySymptom(symptom)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -281,9 +281,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
             try {
                 val sinceTimestamp = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(daysSince.toLong())
                 val records = healthRecordDao.getRecentRecordsBySymptom(symptom, sinceTimestamp)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -316,9 +316,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     }
                 }
                 
-                Result.success(clusters.sortedByDescending { it.patientCount })
+                kotlin.Result.success(clusters.sortedByDescending { it.patientCount })
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -326,9 +326,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHealthRecordsByDateRange(startDate, endDate)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -336,9 +336,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getRecentHealthRecords(limit)
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -346,9 +346,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val count = healthRecordDao.getTotalHealthRecordCount()
-                Result.success(count)
+                kotlin.Result.success(count)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -356,9 +356,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val count = healthRecordDao.getHealthRecordCountByWorker(healthWorkerId)
-                Result.success(count)
+                kotlin.Result.success(count)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -366,9 +366,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val count = healthRecordDao.getHealthRecordCountByPatient(patientId)
-                Result.success(count)
+                kotlin.Result.success(count)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -377,9 +377,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
             try {
                 val distribution = healthRecordDao.getRiskLevelDistribution()
                     .associate { it.risk_level to it.count }
-                Result.success(distribution)
+                kotlin.Result.success(distribution)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -427,9 +427,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     trendPeriod = Pair(sinceTimestamp, System.currentTimeMillis())
                 )
                 
-                Result.success(trends)
+                kotlin.Result.success(trends)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -445,9 +445,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     record.symptoms.contains(query, ignoreCase = true) ||
                     record.visitNotes.contains(query, ignoreCase = true)
                 }
-                Result.success(filteredRecords)
+                kotlin.Result.success(filteredRecords)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -483,9 +483,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     }
                 }
                 
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -493,9 +493,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val records = healthRecordDao.getHealthRecordsNeedingSync()
-                Result.success(records)
+                kotlin.Result.success(records)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -504,9 +504,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
             try {
                 val timestamp = System.currentTimeMillis()
                 healthRecordDao.markHealthRecordSynced(recordId, timestamp)
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -519,9 +519,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                 // Add to sync queue
                 addToSyncQueue(recordId, "UPDATE", 60)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -535,9 +535,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     addToSyncQueue(record.recordId, "REFRESH", 40)
                 }
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -551,9 +551,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                 val currentSize = healthRecordDao.getTotalHealthRecordCount()
                 cacheManager.updateCacheSize(CacheEntityType.HEALTH_RECORD, currentSize)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -567,9 +567,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                 // Update cache refresh timestamp
                 cacheManager.updateCacheRefreshTimestamp(CacheEntityType.HEALTH_RECORD)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -591,9 +591,9 @@ class HealthRecordRepositoryImpl @Inject constructor(
                     pendingSyncCount = pendingSync
                 )
                 
-                Result.success(status)
+                kotlin.Result.success(status)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     

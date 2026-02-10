@@ -77,9 +77,9 @@ class DatabaseManager @Inject constructor(
                     )
                 }
             }
-            Result.success(villager.id)
+            kotlin.Result.success(villager.id)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
 
@@ -123,9 +123,9 @@ class DatabaseManager @Inject constructor(
                     )
                 )
             }
-            Result.success(healthRecord.recordId)
+            kotlin.Result.success(healthRecord.recordId)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
 
@@ -171,9 +171,9 @@ class DatabaseManager @Inject constructor(
                     )
                 )
             }
-            Result.success(vaccinationRecord.recordId)
+            kotlin.Result.success(vaccinationRecord.recordId)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
 
@@ -205,9 +205,9 @@ class DatabaseManager @Inject constructor(
                     )
                 )
             }
-            Result.success(emergencyAlert.alertId)
+            kotlin.Result.success(emergencyAlert.alertId)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
 
@@ -241,9 +241,9 @@ class DatabaseManager @Inject constructor(
                     }
                 }
             }
-            Result.success(syncedCount)
+            kotlin.Result.success(syncedCount)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
 
@@ -254,7 +254,7 @@ class DatabaseManager @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val villager = villagerDao.getVillagerById(patientId)
-                    ?: return@withContext Result.failure(Exception("Patient not found"))
+                    ?: return@withContext kotlin.Result.failure(Exception("Patient not found"))
                 
                 val healthRecords = healthRecordDao.getHealthRecordsByPatientId(patientId)
                 val vaccinationRecords = vaccinationRecordDao.getVaccinationRecordsByPatientId(patientId)
@@ -270,9 +270,9 @@ class DatabaseManager @Inject constructor(
                     missedVaccinations = vaccinationRecords.count { it.status == "MISSED" }
                 )
                 
-                Result.success(dashboardData)
+                kotlin.Result.success(dashboardData)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
 
@@ -301,9 +301,9 @@ class DatabaseManager @Inject constructor(
                     upcomingFollowUps = pendingFollowUps.take(5)
                 )
                 
-                Result.success(dashboardData)
+                kotlin.Result.success(dashboardData)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
 
@@ -331,10 +331,10 @@ class DatabaseManager @Inject constructor(
                         maintenanceTimestamp = System.currentTimeMillis()
                     )
                     
-                    Result.success(maintenanceResult)
+                    kotlin.Result.success(maintenanceResult)
                 }
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
 
@@ -359,9 +359,9 @@ class DatabaseManager @Inject constructor(
                 databaseHealthy = failedSyncOps < 10 && activeEmergencies < 5
             )
             
-            Result.success(systemHealth)
+            kotlin.Result.success(systemHealth)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
 }

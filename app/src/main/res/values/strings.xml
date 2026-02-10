@@ -381,4 +381,22 @@
     <string name="contact_deleted">Contact deleted</string>
     <string name="add_new_emergency_contact">Add new emergency contact</string>
     <string name="edit_contact">Edit contact: %1$s</string>
+    
+    <!-- Analytics Dashboard -->
+    <string name="analytics_dashboard">Analytics Dashboard</string>
+    <string name="filter_data">Filter Data</string>
+    <string name="start_date">Start Date</string>
+    <string name="end_date">End Date</string>
+    <string name="select_area">Select Area</string>
+    <string name="apply_filter">Apply Filter</string>
+    <string name="disease_prevalence">Disease Prevalence</string>
+    <string name="vaccination_coverage">Vaccination Coverage</string>
+    <string name="health_trends">Health Trends</string>
+    <string name="summary_statistics">Summary Statistics</string>
+    <string name="total_visits">Total Visits</string>
+    <string name="vaccination_rate">Vaccination Rate</string>
+    <string name="high_risk_patients">High Risk</string>
+    <string name="export_pdf">Export PDF</string>
+    <string name="share_report">Share Report</string>
+    <string name="invalid_date_range">Start date must be before end date</string>
 </resources>

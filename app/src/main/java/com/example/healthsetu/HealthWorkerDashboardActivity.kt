@@ -168,11 +168,14 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
+                android.util.Log.d("HealthWorkerDashboard", "Loading dashboard data...")
+                
                 // Load recent health records to get patient data
                 val recentRecordsResult = healthRecordsService.getRecentHealthRecords(100)
                 
                 if (recentRecordsResult is Result.Success) {
                     val records = recentRecordsResult.data
+                    android.util.Log.d("HealthWorkerDashboard", "Loaded ${records.size} health records")
                     
                     // Extract unique patients from records
                     val patientIds = records.map { it.patientId }.distinct()
@@ -187,22 +190,27 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
                     
                     // Add some sample patients if none exist
                     if (allPatients.isEmpty()) {
+                        android.util.Log.d("HealthWorkerDashboard", "No records found, creating sample patients")
                         allPatients.addAll(createSamplePatients())
                     }
 
                     updateUI()
                     loadStatistics()
                 } else {
+                    android.util.Log.w("HealthWorkerDashboard", "Failed to load records, using sample data")
                     // Create sample patients for demo
                     allPatients.addAll(createSamplePatients())
                     updateUI()
                     loadStatistics()
                 }
             } catch (e: Exception) {
+                android.util.Log.e("HealthWorkerDashboard", "Error loading dashboard data", e)
                 showError("Error loading dashboard data: ${e.message}")
                 // Show sample data on error
-                allPatients.addAll(createSamplePatients())
-                updateUI()
+                if (allPatients.isEmpty()) {
+                    allPatients.addAll(createSamplePatients())
+                    updateUI()
+                }
             } finally {
                 showLoading(false)
             }
@@ -212,16 +220,19 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     private fun loadStatistics() {
         lifecycleScope.launch {
             try {
+                android.util.Log.d("HealthWorkerDashboard", "Loading statistics...")
                 val statsResult = healthRecordsService.getHealthRecordStatistics()
                 
                 if (statsResult is Result.Success) {
                     val stats = statsResult.data
+                    android.util.Log.d("HealthWorkerDashboard", "Statistics loaded successfully")
                     updateStatistics(
                         totalPatients = allPatients.size,
                         pendingVisits = stats.pendingFollowUps,
                         highRiskPatients = stats.highRiskPatients
                     )
                 } else {
+                    android.util.Log.w("HealthWorkerDashboard", "Failed to load statistics, using defaults")
                     // Show default statistics
                     updateStatistics(
                         totalPatients = allPatients.size,
@@ -230,6 +241,7 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
                     )
                 }
             } catch (e: Exception) {
+                android.util.Log.e("HealthWorkerDashboard", "Error loading statistics", e)
                 // Show default statistics on error
                 updateStatistics(
                     totalPatients = allPatients.size,

@@ -21,6 +21,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
+        // Enable JitPack repository for MPAndroidChart
+        buildConfigField("String", "JITPACK_ENABLED", "\"true\"")
+        
         // Enable vector drawable support for older API levels
         vectorDrawables.useSupportLibrary = true
         
@@ -188,6 +191,12 @@ dependencies {
     
     // ML Kit Barcode Scanning
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    
+    // MPAndroidChart for data visualization
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+    
+    // PDF Generation - using Android PDF API (built-in, no external library needed)
+    // For more advanced PDF features, consider: implementation("com.itextpdf:itext7-core:7.2.5")
     
     // Testing Dependencies
     testImplementation(libs.junit)

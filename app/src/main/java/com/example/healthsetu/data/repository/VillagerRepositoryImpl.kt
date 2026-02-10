@@ -42,9 +42,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 val currentSize = villagerDao.getTotalVillagerCount()
                 cacheManager.updateCacheSize(CacheEntityType.VILLAGER, currentSize)
                 
-                Result.success(villager.id)
+                kotlin.Result.success(villager.id)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -62,9 +62,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 // Add to sync queue
                 addToSyncQueue(villager.id, "UPDATE")
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -81,9 +81,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 val currentSize = villagerDao.getTotalVillagerCount()
                 cacheManager.updateCacheSize(CacheEntityType.VILLAGER, currentSize)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -91,9 +91,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val villager = villagerDao.getVillagerById(villagerId)
-                Result.success(villager)
+                kotlin.Result.success(villager)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -117,9 +117,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 } else {
                     villagerDao.searchVillagers(query.trim())
                 }
-                Result.success(results)
+                kotlin.Result.success(results)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -135,9 +135,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val results = villagerDao.getVillagersByAgeRange(minAge, maxAge)
-                Result.success(results)
+                kotlin.Result.success(results)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -153,9 +153,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 !state.isNullOrBlank() -> villagerDao.getVillagersByState(state)
                 else -> villagerDao.getAllVillagers()
             }
-            Result.success(results)
+            kotlin.Result.success(results)
         } catch (e: Exception) {
-            Result.failure(e)
+            kotlin.Result.failure(e)
         }
     }
     
@@ -163,9 +163,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val villager = villagerDao.getVillagerByHealthCardId(healthCardId)
-                Result.success(villager)
+                kotlin.Result.success(villager)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -173,9 +173,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val villager = villagerDao.getVillagerByPhoneNumber(phoneNumber)
-                Result.success(villager)
+                kotlin.Result.success(villager)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -183,9 +183,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val results = villagerDao.getHighRiskVillagers()
-                Result.success(results)
+                kotlin.Result.success(results)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -198,9 +198,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 // Add to sync queue
                 addToSyncQueue(villagerId, "UPDATE")
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -208,9 +208,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val count = villagerDao.getTotalVillagerCount()
-                Result.success(count)
+                kotlin.Result.success(count)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -218,9 +218,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val count = villagerDao.getVillagerCountByHealthWorker(healthWorkerId)
-                Result.success(count)
+                kotlin.Result.success(count)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -229,9 +229,9 @@ class VillagerRepositoryImpl @Inject constructor(
             try {
                 val distribution = villagerDao.getVillageDistribution()
                     .associate { it.village to it.count }
-                Result.success(distribution)
+                kotlin.Result.success(distribution)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -240,9 +240,9 @@ class VillagerRepositoryImpl @Inject constructor(
             try {
                 val distribution = villagerDao.getGenderDistribution()
                     .associate { it.gender to it.count }
-                Result.success(distribution)
+                kotlin.Result.success(distribution)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -250,9 +250,9 @@ class VillagerRepositoryImpl @Inject constructor(
         withContext(Dispatchers.IO) {
             try {
                 val results = villagerDao.getVillagersNeedingSync()
-                Result.success(results)
+                kotlin.Result.success(results)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -261,9 +261,9 @@ class VillagerRepositoryImpl @Inject constructor(
             try {
                 val timestamp = System.currentTimeMillis()
                 villagerDao.markVillagerSynced(villagerId, timestamp)
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -276,9 +276,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 // Add to sync queue
                 addToSyncQueue(villagerId, "UPDATE")
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -292,9 +292,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 val currentSize = villagerDao.getTotalVillagerCount()
                 cacheManager.updateCacheSize(CacheEntityType.VILLAGER, currentSize)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -308,9 +308,9 @@ class VillagerRepositoryImpl @Inject constructor(
                 val currentSize = villagerDao.getTotalVillagerCount()
                 cacheManager.updateCacheSize(CacheEntityType.VILLAGER, currentSize)
                 
-                Result.success(Unit)
+                kotlin.Result.success(Unit)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     
@@ -328,9 +328,9 @@ class VillagerRepositoryImpl @Inject constructor(
                     pendingSyncCount = pendingSync
                 )
                 
-                Result.success(status)
+                kotlin.Result.success(status)
             } catch (e: Exception) {
-                Result.failure(e)
+                kotlin.Result.failure(e)
             }
         }
     

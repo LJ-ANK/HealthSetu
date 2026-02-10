@@ -3,10 +3,12 @@ package com.example.healthsetu.services
 import com.example.healthsetu.data.local.dao.HealthRecordDao
 import com.example.healthsetu.data.local.dao.VillagerDao
 import com.example.healthsetu.data.local.converters.HealthRecordConverters
+import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.*
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,9 +49,24 @@ class HealthRecordsServiceImpl @Inject constructor(
             // Assess risk level based on vital signs and symptoms
             val assessedRecord = assessRiskLevel(record)
             
-            // Convert to entity and save
+            // Convert to entity and save to local database
             val entity = HealthRecordConverters.healthRecordToEntity(assessedRecord)
             healthRecordDao.insertHealthRecord(entity)
+            
+            // Save to Firestore
+            try {
+                FirebaseManager.getInstance()
+                    .getCollection(FirebaseManager.Collections.HEALTH_RECORDS)
+                    .document(assessedRecord.recordId)
+                    .set(assessedRecord)
+                    .await()
+                
+                android.util.Log.d("HealthRecordsService", "Health record saved to Firestore: ${assessedRecord.recordId}")
+            } catch (e: Exception) {
+                android.util.Log.e("HealthRecordsService", "Failed to save to Firestore, will sync later", e)
+                // Mark for sync later
+                healthRecordDao.markHealthRecordForSync(assessedRecord.recordId, System.currentTimeMillis())
+            }
             
             // Update villager's high-risk status if needed
             if (assessedRecord.riskLevel in listOf(RiskLevel.HIGH, RiskLevel.CRITICAL)) {
@@ -87,7 +104,7 @@ class HealthRecordsServiceImpl @Inject constructor(
             // Re-assess risk level
             val assessedRecord = assessRiskLevel(record.copy(updatedAt = Timestamp.now()))
             
-            // Convert to entity and update
+            // Convert to entity and update local database
             val entity = HealthRecordConverters.healthRecordToEntity(assessedRecord)
             val rowsUpdated = healthRecordDao.updateHealthRecord(entity)
             
@@ -96,6 +113,21 @@ class HealthRecordsServiceImpl @Inject constructor(
                     IllegalArgumentException("Health record not found"),
                     "No health record found with ID: ${record.recordId}"
                 )
+            }
+            
+            // Update in Firestore
+            try {
+                FirebaseManager.getInstance()
+                    .getCollection(FirebaseManager.Collections.HEALTH_RECORDS)
+                    .document(assessedRecord.recordId)
+                    .set(assessedRecord)
+                    .await()
+                
+                android.util.Log.d("HealthRecordsService", "Health record updated in Firestore: ${assessedRecord.recordId}")
+            } catch (e: Exception) {
+                android.util.Log.e("HealthRecordsService", "Failed to update in Firestore, will sync later", e)
+                // Mark for sync later
+                healthRecordDao.markHealthRecordForSync(assessedRecord.recordId, System.currentTimeMillis())
             }
             
             // Update villager's risk status
@@ -170,30 +202,43 @@ class HealthRecordsServiceImpl @Inject constructor(
                 )
             }
             
-            // Get the latest health record for the patient
+            // Get the latest health record for the patient or create new one
             val patientRecords = healthRecordDao.getHealthRecordsByPatientId(patientId)
             val latestRecord = patientRecords.firstOrNull()?.let { 
                 HealthRecordConverters.entityToHealthRecord(it) 
             }
             
-            if (latestRecord == null) {
-                return Result.Error(
-                    IllegalArgumentException("No health record found"),
-                    "No existing health record found for patient: $patientId"
+            val recordToSave = if (latestRecord != null) {
+                // Update existing record with new vital signs
+                latestRecord.copy(
+                    vitalSigns = vitals,
+                    updatedAt = Timestamp.now()
+                )
+            } else {
+                // Create new health record with vital signs
+                val currentUserId = FirebaseManager.getInstance().getCurrentUserId() ?: "system"
+                HealthRecord(
+                    recordId = UUID.randomUUID().toString(),
+                    patientId = patientId,
+                    healthWorkerId = currentUserId,
+                    healthWorkerName = "Health Worker",
+                    visitDate = Timestamp.now(),
+                    vitalSigns = vitals,
+                    visitNotes = "Vital signs recorded",
+                    createdAt = Timestamp.now(),
+                    updatedAt = Timestamp.now()
                 )
             }
             
-            // Update the record with new vital signs
-            val updatedRecord = latestRecord.copy(
-                vitalSigns = vitals,
-                updatedAt = Timestamp.now()
-            )
-            
             // Re-assess risk level based on new vitals
-            val assessedRecord = assessRiskLevel(updatedRecord)
+            val assessedRecord = assessRiskLevel(recordToSave)
             
-            // Update the record
-            updateHealthRecord(assessedRecord)
+            // Update or create the record
+            if (latestRecord != null) {
+                updateHealthRecord(assessedRecord)
+            } else {
+                createHealthRecord(assessedRecord)
+            }
         } catch (e: Exception) {
             Result.Error(e, "Failed to update vital signs: ${e.message}")
         }

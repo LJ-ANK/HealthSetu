@@ -205,14 +205,34 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = textToSpeech?.setLanguage(Locale.getDefault())
-            isTtsInitialized = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
-            
-            if (!isTtsInitialized) {
-                Toast.makeText(this, "Text-to-speech not supported for current language", Toast.LENGTH_SHORT).show()
+            try {
+                val result = textToSpeech?.setLanguage(Locale.getDefault())
+                isTtsInitialized = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+                
+                if (!isTtsInitialized) {
+                    // Try English as fallback
+                    val englishResult = textToSpeech?.setLanguage(Locale.ENGLISH)
+                    isTtsInitialized = englishResult != TextToSpeech.LANG_MISSING_DATA && englishResult != TextToSpeech.LANG_NOT_SUPPORTED
+                }
+                
+                if (!isTtsInitialized) {
+                    Toast.makeText(this, "Text-to-speech not supported for current language", Toast.LENGTH_SHORT).show()
+                    // Disable TTS buttons
+                    btnPlayEmergencyAlert.isEnabled = false
+                    btnPlayCardInfo.isEnabled = false
+                    btnReadAloud.isEnabled = false
+                } else {
+                    android.util.Log.d("DetailedHealthCard", "TTS initialized successfully")
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("DetailedHealthCard", "Error initializing TTS", e)
+                isTtsInitialized = false
+                Toast.makeText(this, "Text-to-speech initialization failed", Toast.LENGTH_SHORT).show()
             }
         } else {
+            android.util.Log.e("DetailedHealthCard", "TTS initialization failed with status: $status")
             Toast.makeText(this, "Text-to-speech initialization failed", Toast.LENGTH_SHORT).show()
+            isTtsInitialized = false
         }
     }
 
@@ -452,21 +472,47 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     private fun toggleLargeTextMode() {
         isLargeTextMode = !isLargeTextMode
         
-        val textSizeMultiplier = if (isLargeTextMode) 1.3f else 1.0f
-        
-        // Update text sizes for better accessibility
-        userName.textSize = userName.textSize * textSizeMultiplier
-        userAge.textSize = userAge.textSize * textSizeMultiplier
-        userGender.textSize = userGender.textSize * textSizeMultiplier
-        bloodGroup.textSize = bloodGroup.textSize * textSizeMultiplier
-        userPhone.textSize = userPhone.textSize * textSizeMultiplier
-        userAddress.textSize = userAddress.textSize * textSizeMultiplier
-        
-        btnLargeText.text = if (isLargeTextMode) "🔍 Normal Text" else "🔍 Large Text"
-        
-        Toast.makeText(this, 
-            if (isLargeTextMode) "Large text mode enabled" else "Normal text mode enabled", 
-            Toast.LENGTH_SHORT).show()
+        if (isLargeTextMode) {
+            // Increase text sizes proportionally
+            userName.textSize = 24f
+            userAge.textSize = 18f
+            userGender.textSize = 18f
+            bloodGroup.textSize = 22f
+            userPhone.textSize = 18f
+            userAddress.textSize = 16f
+            userIdText.textSize = 14f
+            emergencyAlertText.textSize = 16f
+            
+            // Adjust padding for better readability
+            val padding = resources.getDimensionPixelSize(R.dimen.spacing_md)
+            userName.setPadding(padding, padding, padding, padding / 2)
+            userAge.setPadding(padding, padding / 2, padding, padding / 2)
+            userGender.setPadding(padding, padding / 2, padding, padding / 2)
+            bloodGroup.setPadding(padding, padding, padding, padding)
+            
+            btnLargeText.text = "🔍 Normal Text"
+            Toast.makeText(this, "Large text mode enabled", Toast.LENGTH_SHORT).show()
+        } else {
+            // Reset to normal text sizes
+            userName.textSize = 20f
+            userAge.textSize = 14f
+            userGender.textSize = 14f
+            bloodGroup.textSize = 18f
+            userPhone.textSize = 14f
+            userAddress.textSize = 14f
+            userIdText.textSize = 12f
+            emergencyAlertText.textSize = 14f
+            
+            // Reset padding
+            val padding = resources.getDimensionPixelSize(R.dimen.spacing_sm)
+            userName.setPadding(padding, padding, padding, padding / 2)
+            userAge.setPadding(padding, padding / 2, padding, padding / 2)
+            userGender.setPadding(padding, padding / 2, padding, padding / 2)
+            bloodGroup.setPadding(padding, padding, padding, padding)
+            
+            btnLargeText.text = "🔍 Large Text"
+            Toast.makeText(this, "Normal text mode enabled", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun shareHealthCard() {
@@ -483,8 +529,117 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     }
 
     private fun downloadHealthCardPdf() {
-        // TODO: Implement PDF generation
-        Toast.makeText(this, "PDF download feature coming soon", Toast.LENGTH_SHORT).show()
+        currentVillagerProfile?.let { profile ->
+            lifecycleScope.launch {
+                try {
+                    // Show progress
+                    Toast.makeText(this@DetailedHealthCardActivity, "Generating PDF...", Toast.LENGTH_SHORT).show()
+                    
+                    withContext(Dispatchers.IO) {
+                        generateHealthCardPdf(profile)
+                    }
+                    
+                    Toast.makeText(this@DetailedHealthCardActivity, 
+                        "Health card PDF saved to Downloads", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    android.util.Log.e("DetailedHealthCard", "Error generating PDF", e)
+                    Toast.makeText(this@DetailedHealthCardActivity, 
+                        "Failed to generate PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        } ?: run {
+            Toast.makeText(this, "No health card data available", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun generateHealthCardPdf(profile: VillagerProfile) {
+        try {
+            // Create PDF document
+            val pdfDocument = android.graphics.pdf.PdfDocument()
+            val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create() // A4 size
+            val page = pdfDocument.startPage(pageInfo)
+            
+            val canvas = page.canvas
+            val paint = android.graphics.Paint()
+            
+            // Title
+            paint.textSize = 24f
+            paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+            canvas.drawText("HealthSetu Digital Health Card", 50f, 50f, paint)
+            
+            // Patient Information
+            paint.textSize = 16f
+            paint.typeface = android.graphics.Typeface.DEFAULT
+            var yPos = 100f
+            
+            canvas.drawText("Name: ${profile.personalInfo.name}", 50f, yPos, paint)
+            yPos += 30f
+            canvas.drawText("Age: ${profile.personalInfo.age} years", 50f, yPos, paint)
+            yPos += 30f
+            canvas.drawText("Gender: ${profile.personalInfo.gender.name}", 50f, yPos, paint)
+            yPos += 30f
+            canvas.drawText("Blood Group: ${profile.healthCard.bloodGroup.name.replace("_", "")}", 50f, yPos, paint)
+            yPos += 30f
+            canvas.drawText("Phone: ${profile.personalInfo.phoneNumber}", 50f, yPos, paint)
+            yPos += 30f
+            canvas.drawText("Address: ${profile.personalInfo.address}", 50f, yPos, paint)
+            yPos += 30f
+            canvas.drawText("Village: ${profile.personalInfo.village}, ${profile.personalInfo.district}", 50f, yPos, paint)
+            yPos += 50f
+            
+            // Allergies
+            if (profile.healthCard.allergies.isNotEmpty()) {
+                paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                canvas.drawText("Allergies:", 50f, yPos, paint)
+                yPos += 30f
+                paint.typeface = android.graphics.Typeface.DEFAULT
+                profile.healthCard.allergies.forEach { allergy ->
+                    canvas.drawText("• ${allergy.name} (${allergy.severity.name})", 70f, yPos, paint)
+                    yPos += 25f
+                }
+                yPos += 20f
+            }
+            
+            // Chronic Conditions
+            if (profile.healthCard.chronicConditions.isNotEmpty()) {
+                paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                canvas.drawText("Chronic Conditions:", 50f, yPos, paint)
+                yPos += 30f
+                paint.typeface = android.graphics.Typeface.DEFAULT
+                profile.healthCard.chronicConditions.forEach { condition ->
+                    canvas.drawText("• ${condition.name} (${condition.severity.name})", 70f, yPos, paint)
+                    yPos += 25f
+                }
+                yPos += 20f
+            }
+            
+            // Current Medications
+            if (profile.healthCard.currentMedications.isNotEmpty()) {
+                paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                canvas.drawText("Current Medications:", 50f, yPos, paint)
+                yPos += 30f
+                paint.typeface = android.graphics.Typeface.DEFAULT
+                profile.healthCard.currentMedications.forEach { medication ->
+                    canvas.drawText("• ${medication.name} - ${medication.dosage}", 70f, yPos, paint)
+                    yPos += 25f
+                }
+            }
+            
+            pdfDocument.finishPage(page)
+            
+            // Save PDF to Downloads folder
+            val fileName = "HealthCard_${profile.personalInfo.name.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
+            val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+            val file = java.io.File(downloadsDir, fileName)
+            
+            pdfDocument.writeTo(java.io.FileOutputStream(file))
+            pdfDocument.close()
+            
+            android.util.Log.d("DetailedHealthCard", "PDF saved to: ${file.absolutePath}")
+        } catch (e: Exception) {
+            android.util.Log.e("DetailedHealthCard", "Error generating PDF", e)
+            throw e
+        }
     }
 
     private fun showError(message: String) {

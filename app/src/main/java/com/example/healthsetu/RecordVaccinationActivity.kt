@@ -307,10 +307,11 @@ class RecordVaccinationActivity : AppCompatActivity() {
                     else -> InjectionSite.OTHER
                 }
 
-                val result = if (recordId != null) {
+                val id = recordId
+                val result = if (id != null) {
                     // Update existing vaccination record
                     vaccinationService.recordVaccinationGiven(
-                        recordId = recordId,
+                        recordId = id,
                         administeredDate = Timestamp(administeredDateTime.time),
                         administeredBy = healthWorkerId,
                         administeredByName = healthWorkerName,

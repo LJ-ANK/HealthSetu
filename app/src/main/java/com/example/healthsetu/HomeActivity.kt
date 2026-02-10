@@ -21,6 +21,13 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class HomeActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_USER_ID = "extra_user_id"
+        const val EXTRA_USER_NAME = "extra_user_name"
+        const val EXTRA_USER_ROLE = "extra_user_role"
+        const val EXTRA_USER_PHONE = "extra_user_phone"
+    }
     
     private lateinit var profileImage: ImageView
     private lateinit var greetingText: TextView
@@ -50,7 +57,38 @@ class HomeActivity : AppCompatActivity() {
         // Initialize common views
         initializeCommonViews()
         
-        // Load user data
+        // If user data was passed from MainActivity (e.g. after login), show UI immediately
+        val userId = intent.getStringExtra(EXTRA_USER_ID)
+        val userName = intent.getStringExtra(EXTRA_USER_NAME)
+        val userRole = intent.getStringExtra(EXTRA_USER_ROLE)
+        val userPhone = intent.getStringExtra(EXTRA_USER_PHONE)
+        if (!userId.isNullOrBlank() && !userName.isNullOrBlank() && !userRole.isNullOrBlank()) {
+            currentUser = User(
+                id = userId,
+                role = userRole,
+                name = userName,
+                phone = userPhone.orEmpty(),
+                email = null,
+                language = "en",
+                village = null,
+                hospital = null,
+                specialization = null,
+                medicalLicense = null,
+                organization = null,
+                designation = null,
+                district = null,
+                state = null,
+                profilePictureUrl = null,
+                createdAt = null,
+                lastLogin = null,
+                isActive = true
+            )
+            updateUI()
+            setupBackPressHandling()
+            return
+        }
+        
+        // No intent extras (e.g. app reopened while already logged in) – load from Firestore
         loadUserData()
         
         // Setup back press handling
@@ -114,8 +152,7 @@ class HomeActivity : AppCompatActivity() {
                         updateUI()
                     } else {
                         android.util.Log.e("HomeActivity", "Failed to parse user object from document")
-                        Toast.makeText(this, "Error loading user data", Toast.LENGTH_SHORT).show()
-                        signOutAndNavigateToLogin()
+                        showUserDataError()
                     }
                 } else {
                     // Try fallback to users collection
@@ -262,7 +299,7 @@ class HomeActivity : AppCompatActivity() {
             Toast.makeText(this, "Medicine Delivery feature coming soon", Toast.LENGTH_SHORT).show()
         }
         view.findViewById<CardView>(R.id.cardVaccination)?.setOnClickListener {
-            Toast.makeText(this, "Vaccination Drive feature coming soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, VaccinationScheduleActivity::class.java))
         }
     }
 
@@ -280,22 +317,63 @@ class HomeActivity : AppCompatActivity() {
         profileImage.setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Profile Options")
-                .setItems(arrayOf("View Profile", "Logout")) { _, which ->
+                .setItems(arrayOf("View Profile", "Sync Status", "Logout")) { _, which ->
                     when (which) {
                         0 -> Toast.makeText(this, "Profile feature coming soon", Toast.LENGTH_SHORT).show()
-                        1 -> {
+                        1 -> startActivity(Intent(this, com.example.healthsetu.sync.SyncStatusActivity::class.java))
+                        2 -> {
                             FirebaseManager.getInstance().signOut()
                             navigateToLogin()
                         }
                     }
                 }
                 .show()
-            // TODO: Navigate to profile
         }
 
         notificationIcon.setOnClickListener {
             Toast.makeText(this, "Notifications", Toast.LENGTH_SHORT).show()
             // TODO: Navigate to notifications
+        }
+        
+        // Setup bottom navigation
+        setupBottomNavigation()
+    }
+    
+    private fun setupBottomNavigation() {
+        try {
+            val navHome = findViewById<LinearLayout>(R.id.navHome)
+            val navHealthCard = findViewById<LinearLayout>(R.id.navHealthCard)
+            val navAppointments = findViewById<LinearLayout>(R.id.navAppointments)
+            val navProfile = findViewById<LinearLayout>(R.id.navProfile)
+            
+            // Home is already selected (current screen)
+            navHome.setOnClickListener {
+                // Already on home, do nothing or scroll to top
+                homeContentContainer.scrollTo(0, 0)
+            }
+            
+            navHealthCard.setOnClickListener {
+                startActivity(Intent(this, HealthCardActivity::class.java))
+            }
+            
+            navAppointments.setOnClickListener {
+                // Navigate based on user role
+                currentUser?.let { user ->
+                    when (user.role) {
+                        "health_worker" -> startActivity(Intent(this, HealthWorkerDashboardActivity::class.java))
+                        "villager" -> startActivity(Intent(this, BookCheckupActivity::class.java))
+                        else -> Toast.makeText(this, "Appointments feature coming soon", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            
+            navProfile.setOnClickListener {
+                startActivity(Intent(this, com.example.healthsetu.sync.SyncStatusActivity::class.java))
+            }
+            
+            android.util.Log.d("HomeActivity", "Bottom navigation setup complete")
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error setting up bottom navigation", e)
         }
     }
     
@@ -418,11 +496,9 @@ class HomeActivity : AppCompatActivity() {
         android.util.Log.d("HomeActivity", "Signing out and navigating to login")
         FirebaseManager.getInstance().signOut()
         
-        // Add a small delay to prevent race conditions
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            if (!isFinishing && !isNavigating) {
-                navigateToLogin()
-            }
-        }, 100)
+        // Navigate immediately; navigateToLogin() sets isNavigating to prevent double navigation
+        if (!isFinishing) {
+            navigateToLogin()
+        }
     }
 }
