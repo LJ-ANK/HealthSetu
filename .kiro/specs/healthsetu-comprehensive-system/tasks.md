@@ -322,7 +322,7 @@ The implementation follows an offline-first architecture pattern, ensuring the a
     - Test that exported reports maintain data integrity across formats
 
 - [ ] 12. Multi-language Support and Accessibility
-  - [ ] 12.1 Implement localization framework
+  - [-] 12.1 Implement localization framework
     - Set up Android string resources for English, Hindi, and Gujarati
     - Create language switching functionality
     - Implement RTL layout support for regional languages
