@@ -39,15 +39,20 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     @Inject
     lateinit var healthRecordsService: HealthRecordsService
 
+    @Inject
+    lateinit var healthCardService: com.example.healthsetu.services.HealthCardService
+
     // UI Components
     private lateinit var searchEditText: EditText
     private lateinit var patientsRecyclerView: RecyclerView
     private lateinit var fabAddPatient: FloatingActionButton
+    private lateinit var fabScanQR: FloatingActionButton
     private lateinit var statsCard: MaterialCardView
     private lateinit var totalPatientsText: TextView
     private lateinit var pendingVisitsText: TextView
     private lateinit var highRiskPatientsText: TextView
     private lateinit var progressBar: ProgressBar
+    private lateinit var emptyStateLayout: LinearLayout
 
     // Activity Result Launcher
     private val patientRegistrationLauncher = registerForActivityResult(
@@ -58,7 +63,29 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
             loadDashboardData()
         }
     }
-    private lateinit var emptyStateLayout: LinearLayout
+    
+    private val qrScannerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val data = result.data
+            val healthCardId = data?.getStringExtra(QRCodeScannerActivity.EXTRA_HEALTH_CARD_ID)
+            
+            if (!healthCardId.isNullOrEmpty()) {
+                // Open Detailed Health Card view
+                try {
+                    val intent = Intent(this, DetailedHealthCardActivity::class.java)
+                    intent.putExtra(DetailedHealthCardActivity.EXTRA_HEALTH_CARD_ID, healthCardId)
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    android.util.Log.e("HealthWorkerDashboard", "Error opening detailed health card", e)
+                    Toast.makeText(this, "Error opening health card: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                Toast.makeText(this, "No health card ID found in scan result", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     // Adapters
     private lateinit var patientAdapter: PatientListAdapter
@@ -66,6 +93,10 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     // Data
     private var allPatients = mutableListOf<VillagerProfile>()
     private var filteredPatients = mutableListOf<VillagerProfile>()
+    private var currentSearchQuery: String = ""
+
+    private enum class FilterMode { ALL, HIGH_RISK, PENDING }
+    private var currentFilterMode: FilterMode = FilterMode.ALL
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,6 +132,7 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
         searchEditText = findViewById(R.id.searchEditText)
         patientsRecyclerView = findViewById(R.id.patientsRecyclerView)
         fabAddPatient = findViewById(R.id.fabAddPatient)
+        fabScanQR = findViewById(R.id.fabScanQR)
         statsCard = findViewById(R.id.statsCard)
         totalPatientsText = findViewById(R.id.totalPatientsText)
         pendingVisitsText = findViewById(R.id.pendingVisitsText)
@@ -137,7 +169,8 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                filterPatients(s.toString())
+                currentSearchQuery = s?.toString().orEmpty()
+                applyFilters()
             }
 
             override fun afterTextChanged(s: Editable?) {}
@@ -145,21 +178,36 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
+
+
         fabAddPatient.setOnClickListener {
             openPatientRegistrationForm()
         }
+        
+        fabScanQR.setOnClickListener {
+            // Launch QR Code Scanner
+            val intent = Intent(this, QRCodeScannerActivity::class.java)
+            qrScannerLauncher.launch(intent)
+        }
 
         findViewById<MaterialButton>(R.id.btnViewAllPatients).setOnClickListener {
-            searchEditText.setText("")
-            filterPatients("")
+            currentFilterMode = FilterMode.ALL
+            if (currentSearchQuery.isNotEmpty()) {
+                searchEditText.setText("")
+            }
+            currentSearchQuery = ""
+            applyFilters()
+            Toast.makeText(this, "Showing all patients", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<MaterialButton>(R.id.btnHighRiskOnly).setOnClickListener {
-            showHighRiskPatientsOnly()
+            currentFilterMode = FilterMode.HIGH_RISK
+            applyFilters()
         }
 
         findViewById<MaterialButton>(R.id.btnPendingVisits).setOnClickListener {
-            showPendingVisitsOnly()
+            currentFilterMode = FilterMode.PENDING
+            applyFilters()
         }
     }
 
@@ -168,49 +216,32 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
-                android.util.Log.d("HealthWorkerDashboard", "Loading dashboard data...")
-                
-                // Load recent health records to get patient data
-                val recentRecordsResult = healthRecordsService.getRecentHealthRecords(100)
-                
-                if (recentRecordsResult is Result.Success) {
-                    val records = recentRecordsResult.data
-                    android.util.Log.d("HealthWorkerDashboard", "Loaded ${records.size} health records")
-                    
-                    // Extract unique patients from records
-                    val patientIds = records.map { it.patientId }.distinct()
-                    
-                    // For demo purposes, create sample patient profiles
-                    // In real implementation, this would fetch from villager service
-                    allPatients.clear()
-                    patientIds.forEachIndexed { index: Int, patientId: String ->
-                        val samplePatient = createSamplePatient(patientId, index)
-                        allPatients.add(samplePatient)
-                    }
-                    
-                    // Add some sample patients if none exist
-                    if (allPatients.isEmpty()) {
-                        android.util.Log.d("HealthWorkerDashboard", "No records found, creating sample patients")
-                        allPatients.addAll(createSamplePatients())
-                    }
+                android.util.Log.d("HealthWorkerDashboard", "Loading villager profiles for dashboard...")
 
-                    updateUI()
-                    loadStatistics()
-                } else {
-                    android.util.Log.w("HealthWorkerDashboard", "Failed to load records, using sample data")
-                    // Create sample patients for demo
-                    allPatients.addAll(createSamplePatients())
-                    updateUI()
-                    loadStatistics()
+                val profilesResult = healthCardService.getAllVillagerProfiles()
+                allPatients.clear()
+
+                when (profilesResult) {
+                    is Result.Success -> {
+                        allPatients.addAll(profilesResult.data)
+                        android.util.Log.d("HealthWorkerDashboard", "Loaded ${allPatients.size} villager profiles")
+                    }
+                    is Result.Error -> {
+                        android.util.Log.e("HealthWorkerDashboard", "Failed to load villager profiles: ${profilesResult.message}")
+                        showError("Failed to load villagers: ${profilesResult.message}")
+                    }
                 }
+
+                // Default: All selected and list shown
+                currentFilterMode = FilterMode.ALL
+                currentSearchQuery = currentSearchQuery // keep whatever user typed
+                applyFilters()
+                loadStatistics()
             } catch (e: Exception) {
                 android.util.Log.e("HealthWorkerDashboard", "Error loading dashboard data", e)
                 showError("Error loading dashboard data: ${e.message}")
-                // Show sample data on error
-                if (allPatients.isEmpty()) {
-                    allPatients.addAll(createSamplePatients())
-                    updateUI()
-                }
+                allPatients.clear()
+                applyFilters()
             } finally {
                 showLoading(false)
             }
@@ -258,23 +289,40 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
         highRiskPatientsText.text = highRiskPatients.toString()
     }
 
-    private fun filterPatients(query: String) {
+    private fun applyFilters() {
+        val query = currentSearchQuery.trim()
+
+        val baseList = when (currentFilterMode) {
+            FilterMode.ALL -> allPatients
+            FilterMode.HIGH_RISK -> allPatients.filter { patient ->
+                patient.healthCard.chronicConditions.isNotEmpty() ||
+                    patient.healthCard.allergies.any {
+                        it.severity == AllergySeverity.SEVERE || it.severity == AllergySeverity.LIFE_THREATENING
+                    }
+            }
+            FilterMode.PENDING -> {
+                // Placeholder until visit scheduling is persisted:
+                // treat follow-up-needed patients as those with chronic conditions.
+                allPatients.filter { it.healthCard.chronicConditions.isNotEmpty() }
+            }
+        }
+
         filteredPatients.clear()
-        
+
         if (query.isEmpty()) {
-            filteredPatients.addAll(allPatients)
+            filteredPatients.addAll(baseList)
         } else {
             val lowercaseQuery = query.lowercase()
             filteredPatients.addAll(
-                allPatients.filter { patient ->
+                baseList.filter { patient ->
                     patient.personalInfo.name.lowercase().contains(lowercaseQuery) ||
-                    patient.personalInfo.phoneNumber.contains(query) ||
-                    patient.personalInfo.village.lowercase().contains(lowercaseQuery) ||
-                    patient.id.contains(query)
+                        patient.personalInfo.phoneNumber.contains(query) ||
+                        patient.personalInfo.village.lowercase().contains(lowercaseQuery) ||
+                        patient.id.contains(query)
                 }
             )
         }
-        
+
         updateUI()
     }
 
@@ -374,73 +422,6 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         onBackPressedDispatcher.onBackPressed()
         return true
-    }
-
-    // Sample data creation methods
-    private fun createSamplePatients(): List<VillagerProfile> {
-        return listOf(
-            createSamplePatient("patient_001", 0, "राम कुमार", "Male", 45, "9876543210", "Village Rampur", listOf("Diabetes", "Hypertension")),
-            createSamplePatient("patient_002", 1, "सीता देवी", "Female", 38, "9876543211", "Village Rampur", listOf("Anemia")),
-            createSamplePatient("patient_003", 2, "अमित शर्मा", "Male", 52, "9876543212", "Village Shyampur", listOf("Diabetes")),
-            createSamplePatient("patient_004", 3, "प्रिया पटेल", "Female", 29, "9876543213", "Village Rampur", emptyList()),
-            createSamplePatient("patient_005", 4, "विकास गुप्ता", "Male", 41, "9876543214", "Village Krishnapur", listOf("Hypertension"))
-        )
-    }
-
-    private fun createSamplePatient(
-        id: String, 
-        index: Int, 
-        name: String = "Patient ${index + 1}", 
-        gender: String = "Male",
-        age: Int = 30 + index * 5,
-        phone: String = "987654321$index",
-        village: String = "Village ${index + 1}",
-        conditions: List<String> = emptyList()
-    ): VillagerProfile {
-        return VillagerProfile(
-            id = id,
-            personalInfo = PersonalInfo(
-                name = name,
-                age = age,
-                gender = if (gender == "Male") Gender.MALE else Gender.FEMALE,
-                phoneNumber = phone,
-                address = "House No. ${index + 1}, $village",
-                village = village,
-                district = "Bharuch",
-                state = "Gujarat",
-                pinCode = "39300$index"
-            ),
-            healthCard = HealthCard(
-                cardId = "HC_${id}",
-                bloodGroup = BloodGroup.values()[(index % BloodGroup.values().size)],
-                chronicConditions = conditions.map { condition ->
-                    ChronicCondition(
-                        name = condition,
-                        diagnosedDate = Timestamp.now(),
-                        severity = ConditionSeverity.MODERATE,
-                        currentStatus = ConditionStatus.STABLE
-                    )
-                },
-                allergies = if (index % 3 == 0) {
-                    listOf(
-                        Allergy(
-                            name = "Penicillin",
-                            severity = AllergySeverity.SEVERE,
-                            reaction = "Skin rash and breathing difficulty"
-                        )
-                    )
-                } else emptyList()
-            ),
-            emergencyContacts = listOf(
-                EmergencyContact(
-                    name = "Emergency Contact ${index + 1}",
-                    relationship = Relationship.SPOUSE,
-                    phoneNumber = "987654320$index"
-                )
-            ),
-            createdAt = Timestamp.now(),
-            updatedAt = Timestamp.now()
-        )
     }
 
     companion object {

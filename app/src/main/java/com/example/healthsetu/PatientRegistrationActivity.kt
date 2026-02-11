@@ -386,27 +386,34 @@ class PatientRegistrationActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             try {
+                android.util.Log.d("PatientRegistration", "Starting patient registration...")
                 val villagerProfile = createVillagerProfile()
+                android.util.Log.d("PatientRegistration", "Created villager profile object")
                 
                 // In real implementation, this would save to villager service
                 // For now, we'll use the health card service to create a villager profile
                 val healthCardResult = healthCardService.createVillagerProfile(
                     villagerProfile.personalInfo,
                     villagerProfile.emergencyContacts,
-                    "health_worker_001" // Current health worker ID
+                    "health_worker_001", // Current health worker ID
+                    initialHealthCard = villagerProfile.healthCard,
+                    villagerId = null
                 )
                 
                 if (healthCardResult is Result.Success) {
+                    android.util.Log.d("PatientRegistration", "Registration successful")
                     Toast.makeText(this@PatientRegistrationActivity, 
                         "Patient registered successfully!", Toast.LENGTH_LONG).show()
                     setResult(RESULT_OK)
                     finish()
                 } else {
                     val error = (healthCardResult as Result.Error).message
+                    android.util.Log.e("PatientRegistration", "Registration failed: $error")
                     Toast.makeText(this@PatientRegistrationActivity, 
                         "Registration failed: $error", Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
+                android.util.Log.e("PatientRegistration", "Exception during registration", e)
                 Toast.makeText(this@PatientRegistrationActivity, 
                     "Registration failed: ${e.message}", Toast.LENGTH_LONG).show()
             } finally {
@@ -416,9 +423,10 @@ class PatientRegistrationActivity : AppCompatActivity() {
     }
 
     private fun createVillagerProfile(): VillagerProfile {
+        val parsedAge = ageEditText.text?.toString()?.trim()?.toIntOrNull() ?: 0
         val personalInfo = PersonalInfo(
             name = nameEditText.text.toString().trim(),
-            age = ageEditText.text.toString().toInt(),
+            age = parsedAge,
             gender = when (genderSpinner.selectedItemPosition) {
                 1 -> Gender.MALE
                 2 -> Gender.FEMALE

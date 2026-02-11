@@ -63,7 +63,7 @@ class QRCodeScannerActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         const val EXTRA_SCANNED_DATA = "scanned_data"
         const val EXTRA_HEALTH_CARD_ID = "health_card_id"
         const val EXTRA_ERROR_MESSAGE = "error_message"
-        private const val CAMERA_PERMISSION_REQUEST_CODE = 100
+        public const val CAMERA_PERMISSION_REQUEST_CODE = 100
     }
     
     private val requestPermissionLauncher = registerForActivityResult(

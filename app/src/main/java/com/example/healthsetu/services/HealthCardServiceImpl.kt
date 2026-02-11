@@ -29,13 +29,26 @@ class HealthCardServiceImpl @Inject constructor(
     override suspend fun createVillagerProfile(
         personalInfo: PersonalInfo,
         emergencyContacts: List<EmergencyContact>,
-        createdBy: String
+        createdBy: String,
+        initialHealthCard: HealthCard?,
+        villagerId: String?
     ): Result<VillagerProfile> {
         return try {
-            // Create villager profile
+            val resolvedVillagerId = villagerId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+            val resolvedHealthCard = initialHealthCard?.let { card ->
+                // Ensure we always have a stable, non-blank cardId for DB indices + QR codes
+                if (card.cardId.isBlank()) card.copy(cardId = UUID.randomUUID().toString()) else card
+            } ?: HealthCard(
+                cardId = UUID.randomUUID().toString(),
+                issuedAt = Timestamp.now(),
+                lastUpdated = Timestamp.now()
+            )
+
+            // Create villager profile with a stable health card reference
             val villagerProfile = VillagerProfile(
-                id = UUID.randomUUID().toString(),
+                id = resolvedVillagerId,
                 personalInfo = personalInfo,
+                healthCard = resolvedHealthCard,
                 emergencyContacts = emergencyContacts,
                 createdBy = createdBy,
                 createdAt = Timestamp.now(),
@@ -45,6 +58,14 @@ class HealthCardServiceImpl @Inject constructor(
             // Convert to entity and save to local database
             val entity = HealthCardConverters.villagerProfileToEntity(villagerProfile)
             villagerDao.insertVillager(entity)
+
+            // Ensure the referenced health card exists locally too (offline-first)
+            try {
+                val cardEntity = HealthCardConverters.healthCardToEntity(resolvedHealthCard, resolvedVillagerId)
+                healthCardDao.insertHealthCard(cardEntity)
+            } catch (e: Exception) {
+                android.util.Log.w("HealthCardService", "Failed to persist initial health card locally", e)
+            }
             
             // Save to Firestore
             try {
@@ -79,10 +100,48 @@ class HealthCardServiceImpl @Inject constructor(
     
     override suspend fun getVillagerProfile(villagerId: String): Result<VillagerProfile?> {
         return try {
+            // First try to fetch from Firestore to get latest data
+            try {
+                val document = FirebaseManager.getInstance()
+                    .getCollection(FirebaseManager.Collections.VILLAGERS)
+                    .document(villagerId)
+                    .get()
+                    .await()
+                
+                if (document.exists()) {
+                    val profile = document.toObject(VillagerProfile::class.java)
+                    if (profile != null) {
+                        // Update local database with latest data
+                        val entity = HealthCardConverters.villagerProfileToEntity(profile)
+                        villagerDao.insertVillager(entity)
+                        
+                        // Also update health card if present
+                        val healthCardEntity = HealthCardConverters.healthCardToEntity(profile.healthCard, profile.id)
+                        healthCardDao.insertHealthCard(healthCardEntity)
+                        
+                        return Result.Success(profile)
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("HealthCardService", "Failed to fetch from Firestore, falling back to local DB", e)
+            }
+            
+            // Fallback to local database
             val entity = villagerDao.getVillagerById(villagerId)
             val profile = entity?.let { villagerEntity ->
                 val healthCardEntity = healthCardDao.getHealthCardByVillagerId(villagerEntity.id)
-                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                val healthCard = if (healthCardEntity != null) {
+                    HealthCardConverters.entityToHealthCard(healthCardEntity)
+                } else {
+                    // Backfill a missing HealthCard row so QR/cardId stays stable
+                    val backfilled = HealthCard(cardId = villagerEntity.healthCardId)
+                    try {
+                        healthCardDao.insertHealthCard(HealthCardConverters.healthCardToEntity(backfilled, villagerEntity.id))
+                    } catch (e: Exception) {
+                        android.util.Log.w("HealthCardService", "Failed to backfill missing health card entity", e)
+                    }
+                    backfilled
+                }
                 HealthCardConverters.entityToVillagerProfile(villagerEntity, healthCard)
             }
             Result.Success(profile)
@@ -107,7 +166,17 @@ class HealthCardServiceImpl @Inject constructor(
             val entities = villagerDao.getAllVillagers()
             val profiles = entities.map { villagerEntity ->
                 val healthCardEntity = healthCardDao.getHealthCardByVillagerId(villagerEntity.id)
-                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                val healthCard = if (healthCardEntity != null) {
+                    HealthCardConverters.entityToHealthCard(healthCardEntity)
+                } else {
+                    val backfilled = HealthCard(cardId = villagerEntity.healthCardId)
+                    try {
+                        healthCardDao.insertHealthCard(HealthCardConverters.healthCardToEntity(backfilled, villagerEntity.id))
+                    } catch (e: Exception) {
+                        android.util.Log.w("HealthCardService", "Failed to backfill missing health card entity", e)
+                    }
+                    backfilled
+                }
                 HealthCardConverters.entityToVillagerProfile(villagerEntity, healthCard)
             }
             Result.Success(profiles)
@@ -121,7 +190,17 @@ class HealthCardServiceImpl @Inject constructor(
             val entities = villagerDao.searchVillagers(query)
             val profiles = entities.map { villagerEntity ->
                 val healthCardEntity = healthCardDao.getHealthCardByVillagerId(villagerEntity.id)
-                val healthCard = healthCardEntity?.let { HealthCardConverters.entityToHealthCard(it) } ?: HealthCard()
+                val healthCard = if (healthCardEntity != null) {
+                    HealthCardConverters.entityToHealthCard(healthCardEntity)
+                } else {
+                    val backfilled = HealthCard(cardId = villagerEntity.healthCardId)
+                    try {
+                        healthCardDao.insertHealthCard(HealthCardConverters.healthCardToEntity(backfilled, villagerEntity.id))
+                    } catch (e: Exception) {
+                        android.util.Log.w("HealthCardService", "Failed to backfill missing health card entity", e)
+                    }
+                    backfilled
+                }
                 HealthCardConverters.entityToVillagerProfile(villagerEntity, healthCard)
             }
             Result.Success(profiles)

@@ -90,6 +90,7 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     companion object {
         const val EXTRA_VILLAGER_ID = "villager_id"
         const val EXTRA_HEALTH_CARD_ID = "health_card_id"
+        const val TTS_engine = "com.google.android.tts"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,6 +133,9 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
         btnDownloadPdf = findViewById(R.id.btn_download_pdf)
         btnReadAloud = findViewById(R.id.btn_read_aloud)
         btnLargeText = findViewById(R.id.btn_large_text)
+
+        // Disable actions until profile is loaded
+        setHealthActionsEnabled(false)
     }
 
     private fun setupToolbar() {
@@ -188,9 +192,14 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
         }
 
         btnReadAloud.setOnClickListener {
+            android.util.Log.d("DetailedHealthCard", "Read Aloud clicked")
             currentVillagerProfile?.let { profile ->
                 val fullInfo = buildCompleteHealthInfo(profile)
+                android.util.Log.d("DetailedHealthCard", "Speaking: $fullInfo")
                 speakText(fullInfo)
+            } ?: run {
+                android.util.Log.e("DetailedHealthCard", "Profile is null, cannot read aloud")
+                Toast.makeText(this, "Health profile not loaded", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -224,6 +233,8 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
                 } else {
                     android.util.Log.d("DetailedHealthCard", "TTS initialized successfully")
                 }
+                // Re-apply enabled state now that TTS is resolved
+                setHealthActionsEnabled(currentVillagerProfile != null)
             } catch (e: Exception) {
                 android.util.Log.e("DetailedHealthCard", "Error initializing TTS", e)
                 isTtsInitialized = false
@@ -337,6 +348,17 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
 
         // Show emergency alert if high risk
         showEmergencyAlertIfNeeded(profile)
+
+        // Enable actions once data is available
+        setHealthActionsEnabled(true)
+    }
+
+    private fun setHealthActionsEnabled(enabled: Boolean) {
+        btnPlayEmergencyAlert.isEnabled = enabled
+        btnPlayCardInfo.isEnabled = enabled
+        btnShareCard.isEnabled = enabled
+        btnDownloadPdf.isEnabled = enabled
+        btnReadAloud.isEnabled = enabled && isTtsInitialized
     }
 
     private fun updateAllergiesSection(allergies: List<Allergy>) {
@@ -402,9 +424,15 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
 
     private fun speakText(text: String) {
         if (isTtsInitialized) {
-            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
+            android.util.Log.d("DetailedHealthCard", "TTS Speaking: $text")
+            val params = Bundle()
+            params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "HealthSetu")
+            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "HealthSetu")
         } else {
-            Toast.makeText(this, "Text-to-speech not available", Toast.LENGTH_SHORT).show()
+            android.util.Log.e("DetailedHealthCard", "TTS not initialized")
+            Toast.makeText(this, "Text-to-speech not ready", Toast.LENGTH_SHORT).show()
+            // Try to re-init?
+            initializeTextToSpeech()
         }
     }
 
@@ -516,16 +544,20 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     }
 
     private fun shareHealthCard() {
-        currentVillagerProfile?.let { profile ->
-            val shareText = buildHealthCardText(profile)
-            val shareIntent = Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareText)
-                putExtra(Intent.EXTRA_SUBJECT, "Health Card - ${profile.personalInfo.name}")
-            }
-            startActivity(Intent.createChooser(shareIntent, "Share Health Card"))
+        val profile = currentVillagerProfile
+        if (profile == null) {
+            Toast.makeText(this, "Health profile not loaded yet", Toast.LENGTH_SHORT).show()
+            return
         }
+
+        val shareText = buildHealthCardText(profile)
+        val shareIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, shareText)
+            putExtra(Intent.EXTRA_SUBJECT, "Health Card - ${profile.personalInfo.name}")
+        }
+        startActivity(Intent.createChooser(shareIntent, "Share Health Card"))
     }
 
     private fun downloadHealthCardPdf() {

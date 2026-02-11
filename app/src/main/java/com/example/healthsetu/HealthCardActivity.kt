@@ -17,9 +17,19 @@ import com.google.zxing.MultiFormatWriter
 import com.google.zxing.WriterException
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import javax.inject.Inject
+import com.example.healthsetu.models.VillagerProfile
+import com.example.healthsetu.services.HealthCardService
 
 @AndroidEntryPoint
 class HealthCardActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var healthCardService: HealthCardService
 
     private lateinit var userName: TextView
     private lateinit var userRole: TextView
@@ -43,6 +53,7 @@ class HealthCardActivity : AppCompatActivity() {
     private lateinit var btnShareCard: Button
 
     private var currentUser: User? = null
+    private var currentProfile: VillagerProfile? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,6 +105,9 @@ class HealthCardActivity : AppCompatActivity() {
         btnViewDetails = findViewById(R.id.btnViewDetails)
         btnDownloadPdf = findViewById(R.id.btnDownloadPdf)
         btnShareCard = findViewById(R.id.btnShareCard)
+
+        // Disable actions until health profile is loaded
+        setHealthActionsEnabled(false)
     }
 
     private fun setupToolbar() {
@@ -106,15 +120,16 @@ class HealthCardActivity : AppCompatActivity() {
         btnViewDetails.setOnClickListener {
             // Open detailed health card view
             val intent = Intent(this, DetailedHealthCardActivity::class.java)
-            currentUser?.let { user ->
-                intent.putExtra("user_id", user.id)
-                intent.putExtra("user_name", user.name)
+            // Prefer the villager profile ID (stable) if loaded
+            val villagerId = currentProfile?.id ?: currentUser?.id
+            if (!villagerId.isNullOrBlank()) {
+                intent.putExtra(DetailedHealthCardActivity.EXTRA_VILLAGER_ID, villagerId)
             }
             startActivity(intent)
         }
         
         btnDownloadPdf.setOnClickListener {
-            Toast.makeText(this, "PDF download feature coming soon", Toast.LENGTH_SHORT).show()
+            downloadHealthCardPdf()
         }
         
         btnShareCard.setOnClickListener {
@@ -137,8 +152,7 @@ class HealthCardActivity : AppCompatActivity() {
                     user?.let {
                         currentUser = it
                         updateUI(it)
-                        generateQRCode(it.id)
-                        loadHealthInformation(it)
+                        loadOrCreateVillagerProfileForUser(it)
                     } ?: run {
                         android.util.Log.e("HealthCardActivity", "Failed to parse user object")
                         tryFallbackCollection(userId)
@@ -165,8 +179,7 @@ class HealthCardActivity : AppCompatActivity() {
                     user?.let {
                         currentUser = it
                         updateUI(it)
-                        generateQRCode(it.id)
-                        loadHealthInformation(it)
+                        loadOrCreateVillagerProfileForUser(it)
                     } ?: run {
                         showError("Failed to load user data")
                     }
@@ -197,27 +210,110 @@ class HealthCardActivity : AppCompatActivity() {
         userDistrict.text = user.district ?: "Not Specified"
     }
     
-    private fun loadHealthInformation(user: User) {
-        // Set basic health information with sample data
-        // In a real app, this would come from a health profile collection
+    private fun loadOrCreateVillagerProfileForUser(user: User) {
+        // Fetch VillagerProfile using HealthCardService (offline-first)
+        lifecycleScope.launch {
+            try {
+                val result = healthCardService.getVillagerProfile(user.id)
+                if (result is com.example.healthsetu.services.Result.Success && result.data != null) {
+                    val profile = result.data
+                    currentProfile = profile
+                    updateHealthUI(profile)
+                    generateQRCode(profile.healthCard.generateQRCodeData())
+                    setHealthActionsEnabled(true)
+                    return@launch
+                }
+
+                // If profile doesn't exist yet, create a minimal one for this logged-in user
+                android.util.Log.w("HealthCardActivity", "Villager profile not found for user ${user.id}, creating one")
+                val minimalPersonalInfo = com.example.healthsetu.models.PersonalInfo(
+                    name = user.name,
+                    age = 0,
+                    gender = com.example.healthsetu.models.Gender.OTHER,
+                    phoneNumber = user.phone,
+                    address = "",
+                    village = user.village ?: "",
+                    district = user.district ?: "",
+                    state = user.state ?: "",
+                    pinCode = ""
+                )
+
+                val emergencyContacts = listOf(
+                    com.example.healthsetu.models.EmergencyContact(
+                        name = user.name,
+                        relationship = com.example.healthsetu.models.Relationship.OTHER,
+                        phoneNumber = user.phone
+                    )
+                )
+
+                val createResult = healthCardService.createVillagerProfile(
+                    personalInfo = minimalPersonalInfo,
+                    emergencyContacts = emergencyContacts,
+                    createdBy = user.id,
+                    initialHealthCard = null,
+                    villagerId = user.id
+                )
+
+                if (createResult is com.example.healthsetu.services.Result.Success) {
+                    val createdProfile = createResult.data
+                    currentProfile = createdProfile
+                    updateHealthUI(createdProfile)
+                    generateQRCode(createdProfile.healthCard.generateQRCodeData())
+                    setHealthActionsEnabled(true)
+                } else {
+                    android.util.Log.e("HealthCardActivity", "Failed to create villager profile")
+                    setHealthActionsEnabled(false)
+                    Toast.makeText(this@HealthCardActivity, "Failed to load villager profile", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HealthCardActivity", "Error loading detailed profile", e)
+                setHealthActionsEnabled(false)
+            }
+        }
+    }
+    
+    private fun updateHealthUI(profile: VillagerProfile) {
+        val healthCard = profile.healthCard
+        val personalInfo = profile.personalInfo
         
-        // Sample health data - in real implementation, fetch from Firestore
-        bloodGroupText.text = "B+"
-        ageText.text = "45 years"
-        genderText.text = "Male"
-        emergencyContactText.text = "+91-9876543210"
+        bloodGroupText.text = healthCard.bloodGroup.name.replace("_", "")
+        ageText.text = "${personalInfo.age} years"
+        genderText.text = personalInfo.gender.name.lowercase().replaceFirstChar { it.uppercase() }
         
-        // Add sample allergies
-        addHealthInfoChip(allergiesContainer, "Penicillin", "#FFE5E5", "#D32F2F")
-        addHealthInfoChip(allergiesContainer, "Peanuts", "#FFE5E5", "#D32F2F")
+        if (profile.emergencyContacts.isNotEmpty()) {
+            emergencyContactText.text = profile.emergencyContacts[0].phoneNumber
+        } else {
+            emergencyContactText.text = "None"
+        }
         
-        // Add sample chronic conditions
-        addHealthInfoChip(conditionsContainer, "Diabetes", "#FFF3E0", "#F57C00")
-        addHealthInfoChip(conditionsContainer, "Hypertension", "#FFF3E0", "#F57C00")
+        // Clear containers before adding chips
+        allergiesContainer.removeAllViews()
+        conditionsContainer.removeAllViews()
+        medicationsContainer.removeAllViews()
         
-        // Add sample current medications
-        addHealthInfoChip(medicationsContainer, "Metformin 500mg", "#E8F5E8", "#388E3C")
-        addHealthInfoChip(medicationsContainer, "Lisinopril 10mg", "#E8F5E8", "#388E3C")
+        // Add allergies
+        healthCard.allergies.forEach { allergy ->
+             addHealthInfoChip(allergiesContainer, allergy.name, "#FFE5E5", "#D32F2F")
+        }
+        if (healthCard.allergies.isEmpty()) {
+             addHealthInfoChip(allergiesContainer, "None", "#F5F5F5", "#9E9E9E")
+        }
+        
+        // Add chronic conditions
+        healthCard.chronicConditions.forEach { condition ->
+            addHealthInfoChip(conditionsContainer, condition.name, "#FFF3E0", "#F57C00")
+        }
+        if (healthCard.chronicConditions.isEmpty()) {
+             addHealthInfoChip(conditionsContainer, "None", "#F5F5F5", "#9E9E9E")
+        }
+        
+        // Add current medications
+        healthCard.currentMedications.forEach { medication ->
+            addHealthInfoChip(medicationsContainer, "${medication.name} ${medication.dosage}", "#E8F5E8", "#388E3C")
+        }
+        if (healthCard.currentMedications.isEmpty()) {
+             addHealthInfoChip(medicationsContainer, "None", "#F5F5F5", "#9E9E9E")
+        }
     }
     
     private fun addHealthInfoChip(container: LinearLayout, text: String, bgColor: String, textColor: String) {
@@ -247,9 +343,8 @@ class HealthCardActivity : AppCompatActivity() {
     private fun generateQRCode(content: String) {
         val multiFormatWriter = MultiFormatWriter()
         try {
-            // Create QR code with health card data
-            val qrData = "HEALTHSETU:${content}:${currentUser?.name}:${currentUser?.phone}"
-            val bitMatrix = multiFormatWriter.encode(qrData, BarcodeFormat.QR_CODE, 500, 500)
+            // Use the standardized HealthSetu health card QR payload (JSON)
+            val bitMatrix = multiFormatWriter.encode(content, BarcodeFormat.QR_CODE, 500, 500)
             val barcodeEncoder = BarcodeEncoder()
             val bitmap: Bitmap = barcodeEncoder.createBitmap(bitMatrix)
             qrCodeImage.setImageBitmap(bitmap)
@@ -258,33 +353,149 @@ class HealthCardActivity : AppCompatActivity() {
             Toast.makeText(this, "Error generating QR Code", Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun setHealthActionsEnabled(enabled: Boolean) {
+        btnViewDetails.isEnabled = enabled
+        btnDownloadPdf.isEnabled = enabled
+        btnShareCard.isEnabled = enabled
+    }
     
     private fun shareHealthCard() {
-        currentUser?.let { user ->
-            val shareText = """
-                HealthSetu Digital Health Card
-                
-                Name: ${user.name}
-                Role: ${user.role}
-                Phone: ${user.phone}
-                District: ${user.district ?: "Not Specified"}
-                
-                Health ID: ${user.id}
-                
-                Emergency Contact: +91-9876543210
-                Blood Group: B+
-                
-                Download HealthSetu app for complete health records.
-            """.trimIndent()
-            
-            val shareIntent = Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareText)
-                putExtra(Intent.EXTRA_SUBJECT, "HealthSetu Digital Health Card")
+        val user = currentUser ?: return
+        val profile = currentProfile
+        
+        val sb = StringBuilder()
+        sb.append("HealthSetu Digital Health Card\n\n")
+        sb.append("Name: ${user.name}\n")
+        sb.append("Role: ${user.role}\n")
+        sb.append("Phone: ${user.phone}\n")
+        sb.append("Health ID: ${user.id}\n")
+        
+        if (profile != null) {
+            sb.append("Age: ${profile.personalInfo.age}\n")
+            sb.append("Blood Group: ${profile.healthCard.bloodGroup.name}\n")
+            if (profile.healthCard.allergies.isNotEmpty()) {
+                sb.append("Allergies: ${profile.healthCard.allergies.joinToString { it.name }}\n")
             }
-            
-            startActivity(Intent.createChooser(shareIntent, "Share Health Card"))
+            if (profile.healthCard.chronicConditions.isNotEmpty()) {
+                sb.append("Conditions: ${profile.healthCard.chronicConditions.joinToString { it.name }}\n")
+            }
         }
+        
+        sb.append("\nDownload HealthSetu app for complete health records.")
+        
+        val shareIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, sb.toString())
+            putExtra(Intent.EXTRA_SUBJECT, "HealthSetu Digital Health Card")
+        }
+        
+        startActivity(Intent.createChooser(shareIntent, "Share Health Card"))
+    }
+    
+    private fun downloadHealthCardPdf() {
+        val profile = currentProfile
+        val user = currentUser
+        
+        if (profile == null && user == null) {
+            Toast.makeText(this, "User data not loaded yet", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        lifecycleScope.launch {
+            try {
+                Toast.makeText(this@HealthCardActivity, "Generating PDF...", Toast.LENGTH_SHORT).show()
+                val pdfFile = withContext(Dispatchers.IO) {
+                     if (profile != null) {
+                         generatePdf(profile)
+                     } else {
+                         // Generate basic PDF from user info if profile is missing
+                         generateBasicPdf(user!!)
+                     }
+                }
+                Toast.makeText(this@HealthCardActivity, "PDF saved to Downloads", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                android.util.Log.e("HealthCardActivity", "Error generating PDF", e)
+                Toast.makeText(this@HealthCardActivity, "Failed to generate PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun generateBasicPdf(user: User): java.io.File {
+        val pdfDocument = android.graphics.pdf.PdfDocument()
+        val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()
+        val page = pdfDocument.startPage(pageInfo)
+        
+        val canvas = page.canvas
+        val paint = android.graphics.Paint()
+        
+        paint.textSize = 24f
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        canvas.drawText("HealthSetu Digital Health Card", 50f, 50f, paint)
+        
+        paint.textSize = 16f
+        paint.typeface = android.graphics.Typeface.DEFAULT
+        var y = 100f
+        
+        canvas.drawText("Name: ${user.name}", 50f, y, paint); y += 30f
+        canvas.drawText("ID: ${user.id}", 50f, y, paint); y += 30f
+        canvas.drawText("Phone: ${user.phone}", 50f, y, paint); y += 30f
+        canvas.drawText("District: ${user.district ?: "N/A"}", 50f, y, paint); y += 30f
+        
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        canvas.drawText("Complete health profile not available", 50f, y + 20f, paint)
+        
+        pdfDocument.finishPage(page)
+        
+        val file = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "HealthCard_${user.name}.pdf")
+        pdfDocument.writeTo(java.io.FileOutputStream(file))
+        pdfDocument.close()
+        
+        return file
+    }
+    
+    private fun generatePdf(profile: VillagerProfile): java.io.File {
+        val pdfDocument = android.graphics.pdf.PdfDocument()
+        val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()
+        val page = pdfDocument.startPage(pageInfo)
+        
+        val canvas = page.canvas
+        val paint = android.graphics.Paint()
+        
+        // Simple PDF generation logic matching DetailedHealthCardActivity style roughly
+        paint.textSize = 24f
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        canvas.drawText("HealthSetu Digital Health Card", 50f, 50f, paint)
+        
+        paint.textSize = 16f
+        paint.typeface = android.graphics.Typeface.DEFAULT
+        var y = 100f
+        
+        canvas.drawText("Name: ${profile.personalInfo.name}", 50f, y, paint); y += 30f
+        canvas.drawText("ID: ${profile.id}", 50f, y, paint); y += 30f
+        canvas.drawText("Phone: ${profile.personalInfo.phoneNumber}", 50f, y, paint); y += 30f
+        canvas.drawText("Blood Group: ${profile.healthCard.bloodGroup.name}", 50f, y, paint); y += 30f
+        
+        if (profile.healthCard.allergies.isNotEmpty()) {
+             y += 20f
+             paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+             canvas.drawText("Allergies:", 50f, y, paint); y += 30f
+             paint.typeface = android.graphics.Typeface.DEFAULT
+             profile.healthCard.allergies.forEach { 
+                 canvas.drawText("- ${it.name}", 70f, y, paint); y += 25f
+             }
+        }
+        
+        pdfDocument.finishPage(page)
+        
+        val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+        val fileName = "HealthCard_${profile.personalInfo.name}_${System.currentTimeMillis()}.pdf"
+        val file = java.io.File(downloadsDir, fileName)
+        
+        pdfDocument.writeTo(java.io.FileOutputStream(file))
+        pdfDocument.close()
+        
+        return file
     }
 }

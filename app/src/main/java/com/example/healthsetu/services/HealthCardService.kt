@@ -15,7 +15,9 @@ interface HealthCardService {
     suspend fun createVillagerProfile(
         personalInfo: PersonalInfo,
         emergencyContacts: List<EmergencyContact>,
-        createdBy: String
+        createdBy: String,
+        initialHealthCard: HealthCard? = null,
+        villagerId: String? = null
     ): Result<VillagerProfile>
     
     /**

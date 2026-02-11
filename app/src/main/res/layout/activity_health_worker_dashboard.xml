@@ -7,7 +7,7 @@
     android:background="@color/background_light">
 
     <!-- Statistics Card -->
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/statsCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -116,7 +116,7 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Search and Filter Section -->
     <LinearLayout
@@ -238,6 +238,19 @@
             android:layout_gravity="center"
             android:visibility="gone"/>
     </FrameLayout>
+
+    <!-- Scan QR FAB -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabScanQR"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="88dp"
+        android:src="@android:drawable/ic_menu_camera"
+        android:contentDescription="Scan QR Code"
+        app:tint="@color/white"
+        app:backgroundTint="@color/health_blue"/>
 
     <!-- Add Patient FAB -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
