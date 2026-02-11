@@ -23,7 +23,7 @@ interface SMSService {
     suspend fun sendEmergencyAlert(
         emergencyAlertId: String,
         medicalInfo: EmergencyMedicalInfo,
-        location: Location,
+        location: Location?,  // Nullable - location is optional
         phoneNumbers: List<String>
     ): Result<SMSDeliveryResult>
     
@@ -53,7 +53,7 @@ interface SMSService {
      */
     fun compressEmergencyData(
         medicalInfo: EmergencyMedicalInfo,
-        location: Location,
+        location: Location?,  // Nullable - location is optional
         emergencyType: String
     ): String
     

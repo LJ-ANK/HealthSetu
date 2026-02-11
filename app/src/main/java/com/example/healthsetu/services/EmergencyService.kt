@@ -33,11 +33,11 @@ interface EmergencyService {
     /**
      * Gets the current GPS location
      * 
-     * @return Result containing the current location or error
+     * @return Result containing the current location (can be null if unavailable)
      * 
-     * Requirement 4.1: GPS location capture
+     * Requirement 4.1: GPS location capture (optional for emergency)
      */
-    suspend fun getCurrentLocation(): Result<Location>
+    suspend fun getCurrentLocation(): Result<Location?>
     
     /**
      * Shares emergency medical information with responders
@@ -208,7 +208,7 @@ interface EmergencyService {
 data class EmergencyResponse(
     val alertId: String,
     val status: EmergencyStatus,
-    val location: Location,
+    val location: Location?,  // Nullable - location is optional
     val timestamp: Long,
     val notifiedContacts: Int,
     val notifiedHealthWorkers: Int,
@@ -238,7 +238,7 @@ data class EmergencyMedicalInfo(
 data class EmergencyAlert(
     val alertId: String,
     val patientId: String,
-    val location: Location,
+    val location: Location?,  // Nullable - location is optional
     val emergencyType: EmergencyType,
     val medicalSummary: EmergencyMedicalInfo,
     val triggeredAt: Long,

@@ -317,3 +317,24 @@ data class Village(
     @ServerTimestamp
     val lastUpdated: Timestamp? = null
 )
+
+/**
+ * Home Visit Request model
+ */
+data class HomeVisitRequest(
+    @DocumentId
+    val id: String = "",
+    val villagerId: String = "",
+    val villagerName: String = "",
+    val villagerPhone: String = "",
+    val villagerVillage: String = "",
+    val healthWorkerId: String = "",
+    val healthWorkerName: String = "",
+    val reason: String = "",
+    val notes: String = "",
+    val status: String = "pending", // "pending", "accepted", "completed", "cancelled"
+    @ServerTimestamp
+    val createdAt: Timestamp? = null,
+    val scheduledDate: Timestamp? = null,
+    val completedDate: Timestamp? = null
+)

@@ -53,6 +53,13 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     private lateinit var highRiskPatientsText: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var emptyStateLayout: LinearLayout
+    private lateinit var emergencyAlertBanner: MaterialCardView
+    private lateinit var emergencyAlertText: TextView
+    private lateinit var emergencyAlertButton: MaterialButton
+    
+    // Emergency monitoring
+    private var emergencyListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var activeEmergencies = mutableListOf<Emergency>()
 
     // Activity Result Launcher
     private val patientRegistrationLauncher = registerForActivityResult(
@@ -139,10 +146,20 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
         highRiskPatientsText = findViewById(R.id.highRiskPatientsText)
         progressBar = findViewById(R.id.progressBar)
         emptyStateLayout = findViewById(R.id.emptyStateLayout)
+        
+        // Emergency alert banner (optional - will be null if not in layout)
+        emergencyAlertBanner = findViewById(R.id.emergencyAlertBanner) ?: MaterialCardView(this).apply {
+            visibility = View.GONE
+        }
+        emergencyAlertText = findViewById(R.id.emergencyAlertText) ?: TextView(this)
+        emergencyAlertButton = findViewById(R.id.emergencyAlertButton) ?: MaterialButton(this)
 
         // Setup toolbar
         supportActionBar?.title = "Patient Dashboard"
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        
+        // Start monitoring emergencies
+        startEmergencyMonitoring()
     }
 
     private fun setupRecyclerView() {
@@ -422,6 +439,216 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
     override fun onSupportNavigateUp(): Boolean {
         onBackPressedDispatcher.onBackPressed()
         return true
+    }
+    
+    override fun onDestroy() {
+        super.onDestroy()
+        // Remove emergency listener
+        emergencyListener?.remove()
+    }
+    
+    private fun startEmergencyMonitoring() {
+        val firestore = com.example.healthsetu.firebase.FirebaseManager.getInstance().firestore
+        
+        android.util.Log.d("HealthWorkerDashboard", "Starting emergency monitoring...")
+        
+        emergencyListener = firestore.collection("simple_emergencies")
+            .whereEqualTo("status", "pending")
+            .addSnapshotListener { snapshots, error ->
+                if (error != null) {
+                    android.util.Log.e("HealthWorkerDashboard", "Error listening to emergencies", error)
+                    return@addSnapshotListener
+                }
+                
+                // Process in background thread to prevent ANR
+                Thread {
+                    try {
+                        val newEmergencies = mutableListOf<Emergency>()
+                        
+                        if (snapshots != null && !snapshots.isEmpty) {
+                            for (doc in snapshots.documents) {
+                                try {
+                                    val emergency = doc.toObject(com.example.healthsetu.models.SimpleEmergency::class.java)
+                                    if (emergency != null) {
+                                        // Convert to old Emergency format for compatibility
+                                        val oldEmergency = Emergency(
+                                            id = doc.id,
+                                            userId = emergency.villagerId,
+                                            userName = emergency.villagerName,
+                                            userPhone = emergency.villagerPhone,
+                                            location = null, // No location in simple emergency
+                                            timestamp = emergency.timestamp,
+                                            status = emergency.status
+                                        )
+                                        newEmergencies.add(oldEmergency)
+                                        android.util.Log.d("HealthWorkerDashboard", "Found emergency: ${emergency.villagerName} - ${emergency.villagerPhone}")
+                                    }
+                                } catch (e: Exception) {
+                                    android.util.Log.e("HealthWorkerDashboard", "Error parsing emergency", e)
+                                }
+                            }
+                        }
+                        
+                        // Update UI on main thread
+                        runOnUiThread {
+                            val hadEmergencies = activeEmergencies.isNotEmpty()
+                            activeEmergencies.clear()
+                            activeEmergencies.addAll(newEmergencies)
+                            
+                            if (activeEmergencies.isNotEmpty()) {
+                                android.util.Log.d("HealthWorkerDashboard", "Showing ${activeEmergencies.size} active emergencies")
+                                showEmergencyAlert()
+                                
+                                // Only play notification if this is a new emergency (not on initial load)
+                                if (!hadEmergencies) {
+                                    showEmergencyNotification()
+                                }
+                            } else {
+                                android.util.Log.d("HealthWorkerDashboard", "No active emergencies, hiding alert")
+                                hideEmergencyAlert()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("HealthWorkerDashboard", "Error processing emergencies", e)
+                    }
+                }.start()
+            }
+    }
+    
+    private fun showEmergencyAlert() {
+        runOnUiThread {
+            try {
+                val count = activeEmergencies.size
+                val latestEmergency = activeEmergencies.firstOrNull()
+                
+                emergencyAlertBanner.visibility = View.VISIBLE
+                emergencyAlertText.text = "🚨 $count ACTIVE EMERGENCY ALERT${if (count > 1) "S" else ""}!\n" +
+                        "Latest: ${latestEmergency?.userName ?: "Unknown"} - ${latestEmergency?.userPhone ?: ""}"
+                
+                emergencyAlertButton.text = "VIEW DETAILS"
+                emergencyAlertButton.setOnClickListener {
+                    // Open Emergency Management Activity instead of dialog
+                    startActivity(Intent(this, EmergencyManagementActivity::class.java))
+                }
+                
+                // Show notification
+                showEmergencyNotification()
+            } catch (e: Exception) {
+                android.util.Log.e("HealthWorkerDashboard", "Error showing emergency alert", e)
+            }
+        }
+    }
+    
+    private fun hideEmergencyAlert() {
+        runOnUiThread {
+            emergencyAlertBanner.visibility = View.GONE
+        }
+    }
+    
+    private fun showEmergencyDetailsDialog() {
+        if (activeEmergencies.isEmpty()) {
+            Toast.makeText(this, "No active emergencies", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        val emergencyDetails = StringBuilder()
+        emergencyDetails.append("PENDING EMERGENCIES:\n\n")
+        
+        activeEmergencies.forEachIndexed { index, emergency ->
+            emergencyDetails.append("${index + 1}. ${emergency.userName}\n")
+            emergencyDetails.append("   Phone: ${emergency.userPhone}\n")
+            emergencyDetails.append("   Time: ${formatTimestamp(emergency.timestamp)}\n\n")
+        }
+        
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("🚨 Emergency Alerts")
+            .setMessage(emergencyDetails.toString())
+            .setPositiveButton("CALL FIRST") { _, _ ->
+                val firstEmergency = activeEmergencies.firstOrNull()
+                if (firstEmergency != null && firstEmergency.userPhone.isNotBlank()) {
+                    val intent = Intent(Intent.ACTION_DIAL)
+                    intent.data = android.net.Uri.parse("tel:${firstEmergency.userPhone}")
+                    startActivity(intent)
+                }
+            }
+            .setNeutralButton("MARK VISITED") { _, _ ->
+                markFirstEmergencyAsVisited()
+            }
+            .setNegativeButton("DISMISS", null)
+            .show()
+    }
+    
+    private fun markFirstEmergencyAsVisited() {
+        val firstEmergency = activeEmergencies.firstOrNull()
+        if (firstEmergency == null) {
+            Toast.makeText(this, "No emergency to mark", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        val firestore = com.example.healthsetu.firebase.FirebaseManager.getInstance().firestore
+        val currentUserId = com.example.healthsetu.firebase.FirebaseManager.getInstance().getCurrentUserId()
+        val currentUserName = "Health Worker" // You can get actual name if needed
+        
+        // Update the emergency status
+        firestore.collection("simple_emergencies")
+            .document(firstEmergency.id)
+            .update(
+                mapOf(
+                    "status" to "visited",
+                    "healthWorkerId" to currentUserId,
+                    "healthWorkerName" to currentUserName,
+                    "visitedAt" to com.google.firebase.Timestamp.now()
+                )
+            )
+            .addOnSuccessListener {
+                Toast.makeText(this, "✅ Emergency marked as visited!", Toast.LENGTH_SHORT).show()
+                android.util.Log.d("HealthWorkerDashboard", "Emergency ${firstEmergency.id} marked as visited")
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to update: ${e.message}", Toast.LENGTH_SHORT).show()
+                android.util.Log.e("HealthWorkerDashboard", "Failed to mark emergency as visited", e)
+            }
+    }
+    
+    private fun showEmergencyNotification() {
+        // Play notification sound and vibrate
+        try {
+            // Use a background thread for media operations to prevent ANR
+            Thread {
+                try {
+                    val notification = android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+                    val ringtone = android.media.RingtoneManager.getRingtone(applicationContext, notification)
+                    ringtone?.play()
+                    
+                    // Small delay to let sound start
+                    Thread.sleep(100)
+                } catch (e: Exception) {
+                    android.util.Log.e("HealthWorkerDashboard", "Error playing notification sound", e)
+                }
+            }.start()
+            
+            // Vibrate on main thread (it's quick)
+            try {
+                val vibrator = getSystemService(android.content.Context.VIBRATOR_SERVICE) as android.os.Vibrator
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    vibrator.vibrate(android.os.VibrationEffect.createOneShot(500, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(500)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HealthWorkerDashboard", "Error vibrating", e)
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HealthWorkerDashboard", "Error in notification system", e)
+        }
+    }
+    
+    private fun formatTimestamp(timestamp: com.google.firebase.Timestamp?): String {
+        if (timestamp == null) return "Unknown"
+        val date = timestamp.toDate()
+        val format = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
+        return format.format(date)
     }
 
     companion object {

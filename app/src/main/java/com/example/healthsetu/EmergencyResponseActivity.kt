@@ -181,16 +181,66 @@ class EmergencyResponseActivity : AppCompatActivity() {
 
     private fun getCurrentLocation() {
         try {
+            // First try last location
             fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                currentLocation = location
                 if (location != null) {
+                    currentLocation = location
+                    android.util.Log.d("EmergencyResponse", "Got last location: ${location.latitude}, ${location.longitude}")
                     loadNearbyHealthcareFacilities()
                 } else {
-                    Toast.makeText(this, "Unable to get current location", Toast.LENGTH_SHORT).show()
+                    // Request fresh location
+                    android.util.Log.d("EmergencyResponse", "Last location null, requesting current location")
+                    requestFreshLocation()
                 }
+            }.addOnFailureListener { e ->
+                android.util.Log.e("EmergencyResponse", "Failed to get last location", e)
+                requestFreshLocation()
             }
         } catch (e: SecurityException) {
+            android.util.Log.e("EmergencyResponse", "Security exception", e)
             Toast.makeText(this, "Location permission required", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun requestFreshLocation() {
+        try {
+            val locationRequest = com.google.android.gms.location.LocationRequest.create().apply {
+                priority = com.google.android.gms.location.LocationRequest.PRIORITY_HIGH_ACCURACY
+                numUpdates = 1
+                interval = 0
+                fastestInterval = 0
+            }
+            
+            val locationCallback = object : com.google.android.gms.location.LocationCallback() {
+                override fun onLocationResult(locationResult: com.google.android.gms.location.LocationResult) {
+                    val location = locationResult.lastLocation
+                    if (location != null) {
+                        currentLocation = location
+                        android.util.Log.d("EmergencyResponse", "Got fresh location: ${location.latitude}, ${location.longitude}")
+                        loadNearbyHealthcareFacilities()
+                    } else {
+                        android.util.Log.w("EmergencyResponse", "Fresh location is null, continuing without location")
+                        // Continue without location - facilities can still be loaded
+                        loadNearbyHealthcareFacilities()
+                    }
+                    fusedLocationClient.removeLocationUpdates(this)
+                }
+            }
+            
+            fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, android.os.Looper.getMainLooper())
+            
+            // Timeout after 5 seconds
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                fusedLocationClient.removeLocationUpdates(locationCallback)
+                android.util.Log.w("EmergencyResponse", "Location request timed out, continuing without location")
+                // Continue without location
+                loadNearbyHealthcareFacilities()
+            }, 5000)
+            
+        } catch (e: SecurityException) {
+            android.util.Log.e("EmergencyResponse", "Security exception requesting location", e)
+            // Continue without location
+            loadNearbyHealthcareFacilities()
         }
     }
 
