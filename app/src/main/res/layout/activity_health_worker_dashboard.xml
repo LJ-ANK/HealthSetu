@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/background_light">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
     <!-- Statistics Card -->
     <com.google.android.material.card.MaterialCardView
@@ -239,28 +243,30 @@
             android:visibility="gone"/>
     </FrameLayout>
 
-    <!-- Scan QR FAB -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabScanQR"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="88dp"
-        android:src="@android:drawable/ic_menu_camera"
-        android:contentDescription="Scan QR Code"
-        app:tint="@color/white"
-        app:backgroundTint="@color/health_blue"/>
-
-    <!-- Add Patient FAB -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddPatient"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:src="@android:drawable/ic_menu_add"
-        android:contentDescription="Add new patient"
-        app:tint="@color/white"/>
-
 </LinearLayout>
+
+<!-- Scan QR FAB -->
+<com.google.android.material.floatingactionbutton.FloatingActionButton
+    android:id="@+id/fabScanQR"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|end"
+    android:layout_marginEnd="16dp"
+    android:layout_marginBottom="88dp"
+    android:src="@android:drawable/ic_menu_camera"
+    android:contentDescription="Scan QR Code"
+    app:tint="@color/white"
+    app:backgroundTint="@color/health_blue"/>
+
+<!-- Add Patient FAB -->
+<com.google.android.material.floatingactionbutton.FloatingActionButton
+    android:id="@+id/fabAddPatient"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|end"
+    android:layout_margin="16dp"
+    android:src="@android:drawable/ic_menu_add"
+    android:contentDescription="Add new patient"
+    app:tint="@color/white"/>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

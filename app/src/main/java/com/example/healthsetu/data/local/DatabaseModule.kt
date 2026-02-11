@@ -73,4 +73,12 @@ object DatabaseModule {
     fun provideVaccinationRecordDao(database: HealthSetuDatabase): VaccinationRecordDao {
         return database.vaccinationRecordDao()
     }
+    
+    /**
+     * Provides MedicalHistoryDao
+     */
+    @Provides
+    fun provideMedicalHistoryDao(database: HealthSetuDatabase): MedicalHistoryDao {
+        return database.medicalHistoryDao()
+    }
 }

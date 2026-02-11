@@ -400,22 +400,49 @@ class PatientRegistrationActivity : AppCompatActivity() {
                     villagerId = null
                 )
                 
-                if (healthCardResult is Result.Success) {
-                    android.util.Log.d("PatientRegistration", "Registration successful")
-                    Toast.makeText(this@PatientRegistrationActivity, 
-                        "Patient registered successfully!", Toast.LENGTH_LONG).show()
-                    setResult(RESULT_OK)
-                    finish()
-                } else {
-                    val error = (healthCardResult as Result.Error).message
-                    android.util.Log.e("PatientRegistration", "Registration failed: $error")
-                    Toast.makeText(this@PatientRegistrationActivity, 
-                        "Registration failed: $error", Toast.LENGTH_LONG).show()
+                runOnUiThread {
+                    if (healthCardResult is Result.Success) {
+                        android.util.Log.d("PatientRegistration", "Registration successful")
+                        
+                        // Show success dialog
+                        androidx.appcompat.app.AlertDialog.Builder(this@PatientRegistrationActivity)
+                            .setTitle("Success")
+                            .setMessage("Patient '${villagerProfile.personalInfo.name}' has been registered successfully!")
+                            .setPositiveButton("OK") { _, _ ->
+                                setResult(RESULT_OK)
+                                finish()
+                            }
+                            .setCancelable(false)
+                            .show()
+                    } else {
+                        val error = (healthCardResult as Result.Error).message
+                        android.util.Log.e("PatientRegistration", "Registration failed: $error")
+                        
+                        // Show error dialog with retry option
+                        androidx.appcompat.app.AlertDialog.Builder(this@PatientRegistrationActivity)
+                            .setTitle("Registration Failed")
+                            .setMessage("Failed to register patient: $error\n\nWould you like to retry?")
+                            .setPositiveButton("Retry") { _, _ ->
+                                savePatient()
+                            }
+                            .setNegativeButton("Cancel", null)
+                            .show()
+                    }
                 }
             } catch (e: Exception) {
                 android.util.Log.e("PatientRegistration", "Exception during registration", e)
-                Toast.makeText(this@PatientRegistrationActivity, 
-                    "Registration failed: ${e.message}", Toast.LENGTH_LONG).show()
+                
+                runOnUiThread {
+                    // Show error dialog with retry option
+                    androidx.appcompat.app.AlertDialog.Builder(this@PatientRegistrationActivity)
+                        .setTitle("Registration Error")
+                        .setMessage("An error occurred during registration: ${e.message}\n\nWould you like to retry?")
+                        .setPositiveButton("Retry") { _, _ ->
+                            savePatient()
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
             } finally {
                 showLoading(false)
             }

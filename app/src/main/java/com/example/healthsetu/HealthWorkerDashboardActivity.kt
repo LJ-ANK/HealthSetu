@@ -225,10 +225,32 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
                     is Result.Success -> {
                         allPatients.addAll(profilesResult.data)
                         android.util.Log.d("HealthWorkerDashboard", "Loaded ${allPatients.size} villager profiles")
+                        
+                        // Show success message if profiles loaded
+                        if (allPatients.isNotEmpty()) {
+                            runOnUiThread {
+                                Toast.makeText(this@HealthWorkerDashboardActivity, 
+                                    "Loaded ${allPatients.size} patient(s)", 
+                                    Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                     is Result.Error -> {
                         android.util.Log.e("HealthWorkerDashboard", "Failed to load villager profiles: ${profilesResult.message}")
-                        showError("Failed to load villagers: ${profilesResult.message}")
+                        
+                        // Show retry dialog
+                        runOnUiThread {
+                            androidx.appcompat.app.AlertDialog.Builder(this@HealthWorkerDashboardActivity)
+                                .setTitle("Failed to Load Patients")
+                                .setMessage("Unable to load patient data: ${profilesResult.message}\n\nWould you like to retry?")
+                                .setPositiveButton("Retry") { _, _ ->
+                                    loadDashboardData()
+                                }
+                                .setNegativeButton("Cancel") { _, _ ->
+                                    showError("Failed to load villagers: ${profilesResult.message}")
+                                }
+                                .show()
+                        }
                     }
                 }
 
@@ -239,7 +261,21 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
                 loadStatistics()
             } catch (e: Exception) {
                 android.util.Log.e("HealthWorkerDashboard", "Error loading dashboard data", e)
-                showError("Error loading dashboard data: ${e.message}")
+                
+                // Show retry dialog for exceptions
+                runOnUiThread {
+                    androidx.appcompat.app.AlertDialog.Builder(this@HealthWorkerDashboardActivity)
+                        .setTitle("Error Loading Dashboard")
+                        .setMessage("An error occurred: ${e.message}\n\nWould you like to retry?")
+                        .setPositiveButton("Retry") { _, _ ->
+                            loadDashboardData()
+                        }
+                        .setNegativeButton("Cancel") { _, _ ->
+                            showError("Error loading dashboard data: ${e.message}")
+                        }
+                        .show()
+                }
+                
                 allPatients.clear()
                 applyFilters()
             } finally {

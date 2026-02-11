@@ -214,18 +214,30 @@ class HealthCardActivity : AppCompatActivity() {
         // Fetch VillagerProfile using HealthCardService (offline-first)
         lifecycleScope.launch {
             try {
+                // Show loading state
+                runOnUiThread {
+                    Toast.makeText(this@HealthCardActivity, "Loading health profile...", Toast.LENGTH_SHORT).show()
+                }
+                
                 val result = healthCardService.getVillagerProfile(user.id)
                 if (result is com.example.healthsetu.services.Result.Success && result.data != null) {
                     val profile = result.data
                     currentProfile = profile
-                    updateHealthUI(profile)
-                    generateQRCode(profile.healthCard.generateQRCodeData())
-                    setHealthActionsEnabled(true)
+                    runOnUiThread {
+                        updateHealthUI(profile)
+                        generateQRCode(profile.healthCard.generateQRCodeData())
+                        setHealthActionsEnabled(true)
+                        Toast.makeText(this@HealthCardActivity, "Health card loaded successfully", Toast.LENGTH_SHORT).show()
+                    }
                     return@launch
                 }
 
                 // If profile doesn't exist yet, create a minimal one for this logged-in user
                 android.util.Log.w("HealthCardActivity", "Villager profile not found for user ${user.id}, creating one")
+                runOnUiThread {
+                    Toast.makeText(this@HealthCardActivity, "Creating health profile...", Toast.LENGTH_SHORT).show()
+                }
+                
                 val minimalPersonalInfo = com.example.healthsetu.models.PersonalInfo(
                     name = user.name,
                     age = 0,
@@ -254,65 +266,116 @@ class HealthCardActivity : AppCompatActivity() {
                     villagerId = user.id
                 )
 
-                if (createResult is com.example.healthsetu.services.Result.Success) {
-                    val createdProfile = createResult.data
-                    currentProfile = createdProfile
-                    updateHealthUI(createdProfile)
-                    generateQRCode(createdProfile.healthCard.generateQRCodeData())
-                    setHealthActionsEnabled(true)
-                } else {
-                    android.util.Log.e("HealthCardActivity", "Failed to create villager profile")
-                    setHealthActionsEnabled(false)
-                    Toast.makeText(this@HealthCardActivity, "Failed to load villager profile", Toast.LENGTH_LONG).show()
+                runOnUiThread {
+                    if (createResult is com.example.healthsetu.services.Result.Success && createResult.data != null) {
+                        val createdProfile = createResult.data
+                        currentProfile = createdProfile
+                        updateHealthUI(createdProfile)
+                        generateQRCode(createdProfile.healthCard.generateQRCodeData())
+                        setHealthActionsEnabled(true)
+                        Toast.makeText(this@HealthCardActivity, "Health profile created successfully", Toast.LENGTH_SHORT).show()
+                    } else {
+                        val errorMsg = if (createResult is com.example.healthsetu.services.Result.Error) {
+                            createResult.message
+                        } else {
+                            "Unknown error"
+                        }
+                        android.util.Log.e("HealthCardActivity", "Failed to create villager profile: $errorMsg")
+                        setHealthActionsEnabled(false)
+                        
+                        // Show error dialog with retry option
+                        androidx.appcompat.app.AlertDialog.Builder(this@HealthCardActivity)
+                            .setTitle("Failed to Load Health Profile")
+                            .setMessage("Unable to create your health profile. Error: $errorMsg\n\nWould you like to retry?")
+                            .setPositiveButton("Retry") { _, _ ->
+                                loadOrCreateVillagerProfileForUser(user)
+                            }
+                            .setNegativeButton("Cancel") { _, _ ->
+                                finish()
+                            }
+                            .setCancelable(false)
+                            .show()
+                    }
                 }
             } catch (e: Exception) {
                 android.util.Log.e("HealthCardActivity", "Error loading detailed profile", e)
-                setHealthActionsEnabled(false)
+                runOnUiThread {
+                    setHealthActionsEnabled(false)
+                    
+                    // Show error dialog with retry option
+                    androidx.appcompat.app.AlertDialog.Builder(this@HealthCardActivity)
+                        .setTitle("Error Loading Health Card")
+                        .setMessage("An error occurred while loading your health card: ${e.message}\n\nWould you like to retry?")
+                        .setPositiveButton("Retry") { _, _ ->
+                            loadOrCreateVillagerProfileForUser(user)
+                        }
+                        .setNegativeButton("Cancel") { _, _ ->
+                            finish()
+                        }
+                        .setCancelable(false)
+                        .show()
+                }
             }
         }
     }
     
     private fun updateHealthUI(profile: VillagerProfile) {
-        val healthCard = profile.healthCard
-        val personalInfo = profile.personalInfo
-        
-        bloodGroupText.text = healthCard.bloodGroup.name.replace("_", "")
-        ageText.text = "${personalInfo.age} years"
-        genderText.text = personalInfo.gender.name.lowercase().replaceFirstChar { it.uppercase() }
-        
-        if (profile.emergencyContacts.isNotEmpty()) {
-            emergencyContactText.text = profile.emergencyContacts[0].phoneNumber
-        } else {
-            emergencyContactText.text = "None"
-        }
-        
-        // Clear containers before adding chips
-        allergiesContainer.removeAllViews()
-        conditionsContainer.removeAllViews()
-        medicationsContainer.removeAllViews()
-        
-        // Add allergies
-        healthCard.allergies.forEach { allergy ->
-             addHealthInfoChip(allergiesContainer, allergy.name, "#FFE5E5", "#D32F2F")
-        }
-        if (healthCard.allergies.isEmpty()) {
-             addHealthInfoChip(allergiesContainer, "None", "#F5F5F5", "#9E9E9E")
-        }
-        
-        // Add chronic conditions
-        healthCard.chronicConditions.forEach { condition ->
-            addHealthInfoChip(conditionsContainer, condition.name, "#FFF3E0", "#F57C00")
-        }
-        if (healthCard.chronicConditions.isEmpty()) {
-             addHealthInfoChip(conditionsContainer, "None", "#F5F5F5", "#9E9E9E")
-        }
-        
-        // Add current medications
-        healthCard.currentMedications.forEach { medication ->
-            addHealthInfoChip(medicationsContainer, "${medication.name} ${medication.dosage}", "#E8F5E8", "#388E3C")
-        }
-        if (healthCard.currentMedications.isEmpty()) {
-             addHealthInfoChip(medicationsContainer, "None", "#F5F5F5", "#9E9E9E")
+        try {
+            val healthCard = profile.healthCard
+            val personalInfo = profile.personalInfo
+            
+            // Update blood group with null safety
+            bloodGroupText.text = healthCard.bloodGroup.name.replace("_", "")
+            
+            // Update age with validation
+            val ageValue = if (personalInfo.age > 0) personalInfo.age else 0
+            ageText.text = if (ageValue > 0) "$ageValue years" else "Age not specified"
+            
+            // Update gender
+            genderText.text = personalInfo.gender.name.lowercase().replaceFirstChar { it.uppercase() }
+            
+            // Update emergency contact with null safety
+            if (profile.emergencyContacts.isNotEmpty()) {
+                emergencyContactText.text = profile.emergencyContacts[0].phoneNumber
+            } else {
+                emergencyContactText.text = "None"
+            }
+            
+            // Clear containers before adding chips
+            allergiesContainer.removeAllViews()
+            conditionsContainer.removeAllViews()
+            medicationsContainer.removeAllViews()
+            
+            // Add allergies with null safety
+            if (healthCard.allergies.isNotEmpty()) {
+                healthCard.allergies.forEach { allergy ->
+                    addHealthInfoChip(allergiesContainer, allergy.name, "#FFE5E5", "#D32F2F")
+                }
+            } else {
+                addHealthInfoChip(allergiesContainer, "None", "#F5F5F5", "#9E9E9E")
+            }
+            
+            // Add chronic conditions with null safety
+            if (healthCard.chronicConditions.isNotEmpty()) {
+                healthCard.chronicConditions.forEach { condition ->
+                    addHealthInfoChip(conditionsContainer, condition.name, "#FFF3E0", "#F57C00")
+                }
+            } else {
+                addHealthInfoChip(conditionsContainer, "None", "#F5F5F5", "#9E9E9E")
+            }
+            
+            // Add current medications with null safety
+            if (healthCard.currentMedications.isNotEmpty()) {
+                healthCard.currentMedications.forEach { medication ->
+                    val dosageText = if (medication.dosage.isNotBlank()) " ${medication.dosage}" else ""
+                    addHealthInfoChip(medicationsContainer, "${medication.name}$dosageText", "#E8F5E8", "#388E3C")
+                }
+            } else {
+                addHealthInfoChip(medicationsContainer, "None", "#F5F5F5", "#9E9E9E")
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HealthCardActivity", "Error updating health UI", e)
+            Toast.makeText(this, "Error displaying health information: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -361,28 +424,33 @@ class HealthCardActivity : AppCompatActivity() {
     }
     
     private fun shareHealthCard() {
-        val user = currentUser ?: return
+        val user = currentUser
         val profile = currentProfile
         
+        if (user == null) {
+            Toast.makeText(this, "Health data not loaded yet. Please wait...", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
         val sb = StringBuilder()
-        sb.append("HealthSetu Digital Health Card\n\n")
-        sb.append("Name: ${user.name}\n")
-        sb.append("Role: ${user.role}\n")
-        sb.append("Phone: ${user.phone}\n")
-        sb.append("Health ID: ${user.id}\n")
+        sb.append("HealthSetu Digital Health Card\\n\\n")
+        sb.append("Name: ${user.name}\\n")
+        sb.append("Role: ${user.role}\\n")
+        sb.append("Phone: ${user.phone}\\n")
+        sb.append("Health ID: ${user.id}\\n")
         
         if (profile != null) {
-            sb.append("Age: ${profile.personalInfo.age}\n")
-            sb.append("Blood Group: ${profile.healthCard.bloodGroup.name}\n")
+            sb.append("Age: ${profile.personalInfo.age}\\n")
+            sb.append("Blood Group: ${profile.healthCard.bloodGroup.name}\\n")
             if (profile.healthCard.allergies.isNotEmpty()) {
-                sb.append("Allergies: ${profile.healthCard.allergies.joinToString { it.name }}\n")
+                sb.append("Allergies: ${profile.healthCard.allergies.joinToString { it.name }}\\n")
             }
             if (profile.healthCard.chronicConditions.isNotEmpty()) {
-                sb.append("Conditions: ${profile.healthCard.chronicConditions.joinToString { it.name }}\n")
+                sb.append("Conditions: ${profile.healthCard.chronicConditions.joinToString { it.name }}\\n")
             }
         }
         
-        sb.append("\nDownload HealthSetu app for complete health records.")
+        sb.append("\\nDownload HealthSetu app for complete health records.")
         
         val shareIntent = Intent().apply {
             action = Intent.ACTION_SEND
@@ -391,7 +459,12 @@ class HealthCardActivity : AppCompatActivity() {
             putExtra(Intent.EXTRA_SUBJECT, "HealthSetu Digital Health Card")
         }
         
-        startActivity(Intent.createChooser(shareIntent, "Share Health Card"))
+        try {
+            startActivity(Intent.createChooser(shareIntent, "Share Health Card"))
+        } catch (e: Exception) {
+            android.util.Log.e("HealthCardActivity", "Error sharing health card", e)
+            Toast.makeText(this, "Error sharing health card: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
     
     private fun downloadHealthCardPdf() {
@@ -399,8 +472,12 @@ class HealthCardActivity : AppCompatActivity() {
         val user = currentUser
         
         if (profile == null && user == null) {
-            Toast.makeText(this, "User data not loaded yet", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Health data not loaded yet. Please wait...", Toast.LENGTH_SHORT).show()
             return
+        }
+        
+        if (profile == null) {
+            Toast.makeText(this, "Complete health profile not available. Only basic information will be included.", Toast.LENGTH_LONG).show()
         }
         
         lifecycleScope.launch {
@@ -414,10 +491,10 @@ class HealthCardActivity : AppCompatActivity() {
                          generateBasicPdf(user!!)
                      }
                 }
-                Toast.makeText(this@HealthCardActivity, "PDF saved to Downloads", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@HealthCardActivity, "PDF saved to Downloads folder", Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 android.util.Log.e("HealthCardActivity", "Error generating PDF", e)
-                Toast.makeText(this@HealthCardActivity, "Failed to generate PDF: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HealthCardActivity, "Failed to generate PDF: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }

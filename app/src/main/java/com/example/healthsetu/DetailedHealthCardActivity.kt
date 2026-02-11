@@ -354,11 +354,12 @@ class DetailedHealthCardActivity : AppCompatActivity(), TextToSpeech.OnInitListe
     }
 
     private fun setHealthActionsEnabled(enabled: Boolean) {
-        btnPlayEmergencyAlert.isEnabled = enabled
-        btnPlayCardInfo.isEnabled = enabled
+        btnPlayEmergencyAlert.isEnabled = enabled && isTtsInitialized
+        btnPlayCardInfo.isEnabled = enabled && isTtsInitialized
         btnShareCard.isEnabled = enabled
         btnDownloadPdf.isEnabled = enabled
         btnReadAloud.isEnabled = enabled && isTtsInitialized
+        btnLargeText.isEnabled = enabled
     }
 
     private fun updateAllergiesSection(allergies: List<Allergy>) {

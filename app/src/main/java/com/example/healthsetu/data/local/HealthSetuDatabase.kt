@@ -116,75 +116,88 @@ abstract class HealthSetuDatabase : RoomDatabase() {
             super.onOpen(db)
             // Database opened - can perform maintenance tasks here
             
-            // Enable foreign key constraints
-            db.execSQL("PRAGMA foreign_keys=ON")
-            
-            // Optimize database performance
-            db.execSQL("PRAGMA journal_mode=WAL")
-            db.execSQL("PRAGMA synchronous=NORMAL")
-            db.execSQL("PRAGMA cache_size=10000")
-            db.execSQL("PRAGMA temp_store=MEMORY")
+            try {
+                // Enable foreign key constraints
+                // Note: PRAGMA statements are configuration commands, not queries
+                db.execSQL("PRAGMA foreign_keys=ON")
+                
+                // Optimize database performance
+                db.execSQL("PRAGMA journal_mode=WAL")
+                db.execSQL("PRAGMA synchronous=NORMAL")
+                db.execSQL("PRAGMA cache_size=10000")
+                db.execSQL("PRAGMA temp_store=MEMORY")
+            } catch (e: Exception) {
+                // Log error but don't crash - PRAGMA statements are optional optimizations
+                android.util.Log.w("HealthSetuDatabase", "Failed to set PRAGMA statements: ${e.message}")
+            }
         }
         
         /**
          * Create additional custom indexes for performance optimization
          */
         private fun createCustomIndexes(db: SupportSQLiteDatabase) {
-            // Composite indexes for common query patterns
-            
-            // Villager search optimization
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_villagers_search 
-                ON villagers(name, phone_number, health_card_id, is_deleted)
-            """)
-            
-            // Health records by patient and date
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_health_records_patient_date 
-                ON health_records(patient_id, visit_date, is_deleted)
-            """)
-            
-            // Health records by risk level and follow-up
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_health_records_risk_followup 
-                ON health_records(risk_level, follow_up_required, follow_up_date, is_deleted)
-            """)
-            
-            // Medical history by patient and condition
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_medical_history_patient_condition 
-                ON medical_history(patient_id, condition, entry_date, is_deleted)
-            """)
-            
-            // Medical history chronic conditions
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_medical_history_chronic 
-                ON medical_history(is_chronic_condition, outcome, entry_date, is_deleted)
-            """)
-            
-            // Emergency alerts by status and time
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_emergency_alerts_status_time 
-                ON emergency_alerts(status, triggered_at)
-            """)
-            
-            // Vaccination records by patient and due date
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_vaccination_patient_due 
-                ON vaccination_records(patient_id, due_date, status, is_deleted)
-            """)
-            
-            // Sync queue priority and timestamp
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_sync_queue_priority_time 
-                ON sync_queue(priority, timestamp, retry_count)
-            """)
-            
-            // High-risk patients index
-            db.execSQL("""
-                CREATE INDEX IF NOT EXISTS idx_villagers_high_risk 
-                ON villagers(is_high_risk, updated_at, is_deleted)
-            """)
+            try {
+                // Composite indexes for common query patterns
+                
+                // Villager search optimization
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_villagers_search 
+                    ON villagers(name, phone_number, health_card_id, is_deleted)
+                """)
+                
+                // Health records by patient and date
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_health_records_patient_date 
+                    ON health_records(patient_id, visit_date, is_deleted)
+                """)
+                
+                // Health records by risk level and follow-up
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_health_records_risk_followup 
+                    ON health_records(risk_level, follow_up_required, follow_up_date, is_deleted)
+                """)
+                
+                // Medical history by patient and condition
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_medical_history_patient_condition 
+                    ON medical_history(patient_id, condition, entry_date, is_deleted)
+                """)
+                
+                // Medical history chronic conditions
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_medical_history_chronic 
+                    ON medical_history(is_chronic_condition, outcome, entry_date, is_deleted)
+                """)
+                
+                // Emergency alerts by status and time
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_emergency_alerts_status_time 
+                    ON emergency_alerts(status, triggered_at)
+                """)
+                
+                // Vaccination records by patient and due date
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_vaccination_patient_due 
+                    ON vaccination_records(patient_id, due_date, status, is_deleted)
+                """)
+                
+                // Sync queue priority and timestamp
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_sync_queue_priority_time 
+                    ON sync_queue(priority, timestamp, retry_count)
+                """)
+                
+                // High-risk patients index
+                db.execSQL("""
+                    CREATE INDEX IF NOT EXISTS idx_villagers_high_risk 
+                    ON villagers(is_high_risk, updated_at, is_deleted)
+                """)
+                
+                android.util.Log.d("HealthSetuDatabase", "Custom indexes created successfully")
+            } catch (e: Exception) {
+                // Log error but don't crash - indexes are performance optimizations
+                android.util.Log.e("HealthSetuDatabase", "Failed to create custom indexes: ${e.message}", e)
+            }
         }
     }
 }
