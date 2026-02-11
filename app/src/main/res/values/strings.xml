@@ -19,6 +19,8 @@
     <string name="join_healthsetu">Join HealthSetu Community</string>
     <string name="full_name">Full Name</string>
     <string name="village_city">Village / City</string>
+    <string name="state">State</string>
+    <string name="district">District</string>
     <string name="confirm_password">Confirm Password</string>
     <string name="password_hint">At least 6 characters</string>
     <string name="agree_terms">I agree to Terms and Conditions</string>
@@ -42,6 +44,7 @@
     <string name="error_village_required">Village/City is required</string>
     <string name="error_password_mismatch">Passwords do not match</string>
     <string name="error_terms_required">Please accept terms and conditions</string>
+    <string name="error_phone_exists">This phone number is already registered</string>
     
     <!-- Toast Messages -->
     <string name="toast_forgot_password">Forgot Password clicked</string>
@@ -86,4 +89,314 @@
     <string name="stat_patients_today">Patients Today</string>
     <string name="stat_pending_visits">Pending Visits</string>
     <string name="stat_completed_tasks">Completed</string>
+    
+    <!-- QR Code Scanner -->
+    <string name="scan_qr_code_title">Scan Health Card</string>
+    <string name="scan_qr_code_instruction">Position the QR code within the frame to scan</string>
+    <string name="toggle_flashlight">Toggle Flashlight</string>
+    <string name="qr_scan_success">Health card scanned successfully</string>
+    <string name="qr_scan_error">Error scanning QR code</string>
+    <string name="invalid_qr_code">Invalid QR code format</string>
+    <string name="health_card_not_found">Health card not found</string>
+    <string name="camera_permission_required">Camera permission is required to scan QR codes</string>
+    <string name="qr_code_description">QR Code for Health Card</string>
+    <string name="hear_instructions">🔊 Hear Instructions</string>
+    <string name="play_scanning_instructions">Play scanning instructions</string>
+    <string name="scanner_corner">Scanner corner indicator</string>
+    <string name="scanning_status_ready">Ready to scan</string>
+    <string name="go_back">Go back</string>
+    <string name="manual_entry">Manual Entry</string>
+    <string name="enter_health_card_id_manually">Enter health card ID manually</string>
+    
+    <!-- Health Card Display -->
+    <string name="digital_health_card">Digital Health Card</string>
+    <string name="back_to_previous_screen">Back to previous screen</string>
+    <string name="emergency_alert_title">⚠ MEDICAL ALERT</string>
+    <string name="emergency_alert_description">This patient has critical medical conditions</string>
+    <string name="emergency_alert_icon">Emergency alert icon</string>
+    <string name="play_emergency_alert_audio">Play emergency alert audio</string>
+    <string name="healthsetu_logo">HealthSetu logo</string>
+    <string name="healthsetu_digital_id">HealthSetu Digital ID</string>
+    <string name="play_health_card_audio">Play health card information</string>
+    <string name="profile_picture">Profile picture</string>
+    <string name="critical_information">🚨 Critical Information</string>
+    <string name="blood_group_icon">Blood group icon</string>
+    <string name="blood_group_label">Blood Group</string>
+    <string name="allergies_icon">Allergies icon</string>
+    <string name="allergies_label">⚠ Allergies</string>
+    <string name="conditions_icon">Conditions icon</string>
+    <string name="chronic_conditions_label">📋 Chronic Conditions</string>
+    <string name="medications_icon">Medications icon</string>
+    <string name="emergency_medications_label">💊 Emergency Medications</string>
+    <string name="contact_information">📞 Contact Information</string>
+    <string name="address_label">Address</string>
+    <string name="share_card">Share Card</string>
+    <string name="download_pdf">Download PDF</string>
+    <string name="share_health_card">Share health card</string>
+    <string name="download_health_card_pdf">Download health card PDF</string>
+    <string name="read_aloud">🔊 Read Aloud</string>
+    <string name="large_text">🔍 Large Text</string>
+    <string name="read_health_card_aloud">Read health card information aloud</string>
+    <string name="toggle_large_text">Toggle large text mode</string>
+    
+    <!-- Health Profile -->
+    <string name="health_profile">Health Profile</string>
+    <string name="health_status_good">✅ Good Health</string>
+    <string name="read_profile_aloud">Read profile aloud</string>
+    <string name="quick_actions">Quick Actions</string>
+    <string name="emergency_call">Emergency Call</string>
+    <string name="view_qr_code">View QR Code</string>
+    <string name="call_emergency_contact">Call emergency contact</string>
+    <string name="show_qr_code">Show QR code</string>
+    <string name="critical_medical_information">🚨 Critical Medical Information</string>
+    <string name="critical_info_icon">Critical information icon</string>
+    <string name="play_critical_info_audio">Play critical information audio</string>
+    <string name="personal_information">Personal Information</string>
+    <string name="age_label">Age</string>
+    <string name="gender_label">Gender</string>
+    <string name="emergency_contacts">Emergency Contacts</string>
+    <string name="recent_medical_history">Recent Medical History</string>
+    <string name="view_all">View All</string>
+    <string name="view_complete_medical_history">View complete medical history</string>
+    <string name="emergency_sos">🚨 EMERGENCY SOS</string>
+    <string name="trigger_emergency_alert">Trigger emergency alert</string>
+    
+    <!-- Item Labels -->
+    <string name="allergy_icon">Allergy icon</string>
+    <string name="play_allergy_info">Play allergy information</string>
+    <string name="condition_icon">Condition icon</string>
+    <string name="play_condition_info">Play condition information</string>
+    <string name="medication_icon">Medication icon</string>
+    <string name="play_medication_info">Play medication information</string>
+    <string name="emergency">EMERGENCY</string>
+    <string name="contact_icon">Contact icon</string>
+    <string name="current_medications_label">💊 Current Medications</string>
+    
+    <!-- Health Worker Dashboard -->
+    <string name="dashboard_overview">Dashboard Overview</string>
+    <string name="total_patients">Total Patients</string>
+    <string name="pending_visits">Pending Visits</string>
+    <string name="high_risk">High Risk</string>
+    <string name="search_patients">Search patients...</string>
+    <string name="all">All</string>
+    <string name="high_risk_only">High Risk</string>
+    <string name="pending">Pending</string>
+    <string name="no_patients_found">No patients found</string>
+    <string name="try_adjusting_search">Try adjusting your search or add a new patient</string>
+    <string name="add_new_patient">Add new patient</string>
+    <string name="record_vitals">Record Vitals</string>
+    <string name="schedule_visit">Schedule Visit</string>
+    <string name="vitals">Vitals</string>
+    <string name="schedule">Schedule</string>
+    <string name="has_allergies">Has allergies</string>
+    <string name="record_vital_signs_for">Record vital signs for %1$s</string>
+    <string name="schedule_visit_for">Schedule visit for %1$s</string>
+    
+    <!-- Patient Registration -->
+    <string name="register_new_patient">Register New Patient</string>
+    <string name="health_information">Health Information</string>
+    <string name="emergency_contact">Emergency Contact</string>
+    <string name="full_name_required">Full Name *</string>
+    <string name="age_required">Age *</string>
+    <string name="gender_required">Gender *</string>
+    <string name="phone_number_required">Phone Number *</string>
+    <string name="village_required">Village *</string>
+    <string name="contact_name_required">Contact Name *</string>
+    <string name="contact_phone_required">Contact Phone *</string>
+    <string name="relationship_required">Relationship *</string>
+    <string name="select_gender">Select Gender</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="other">Other</string>
+    <string name="select_blood_group">Select Blood Group</string>
+    <string name="select_relationship">Select Relationship</string>
+    <string name="spouse">Spouse</string>
+    <string name="parent">Parent</string>
+    <string name="child">Child</string>
+    <string name="sibling">Sibling</string>
+    <string name="relative">Relative</string>
+    <string name="friend">Friend</string>
+    <string name="neighbor">Neighbor</string>
+    <string name="allergies">Allergies</string>
+    <string name="chronic_conditions">Chronic Conditions</string>
+    <string name="current_medications">Current Medications</string>
+    <string name="enter_allergy">Enter allergy</string>
+    <string name="enter_condition">Enter condition</string>
+    <string name="enter_medication">Enter medication</string>
+    <string name="add">Add</string>
+    <string name="cancel">Cancel</string>
+    <string name="register_patient">Register Patient</string>
+    <string name="patient_registered_successfully">Patient registered successfully!</string>
+    <string name="registration_failed">Registration failed: %1$s</string>
+    
+    <!-- Vital Signs Form -->
+    <string name="record_vital_signs">Record Vital Signs</string>
+    <string name="patient_information">Patient Information</string>
+    <string name="vital_signs">Vital Signs</string>
+    <string name="blood_pressure_mmhg">Blood Pressure (mmHg)</string>
+    <string name="systolic">Systolic</string>
+    <string name="diastolic">Diastolic</string>
+    <string name="heart_rate_bpm">Heart Rate (bpm)</string>
+    <string name="temperature_celsius">Temperature (°C)</string>
+    <string name="weight_kg">Weight (kg)</string>
+    <string name="height_cm">Height (cm)</string>
+    <string name="blood_sugar_mgdl">Blood Sugar (mg/dL)</string>
+    <string name="oxygen_sat_percent">Oxygen Sat (%)</string>
+    <string name="respiratory_rate_breaths">Respiratory Rate (breaths/min)</string>
+    <string name="overall_assessment">Overall Assessment</string>
+    <string name="save_vital_signs">Save Vital Signs</string>
+    <string name="vital_signs_recorded_successfully">Vital signs recorded successfully!</string>
+    <string name="failed_to_save_vital_signs">Failed to save vital signs: %1$s</string>
+    <string name="invalid_vital_signs_data">Invalid vital signs data</string>
+    <string name="error_saving_vital_signs">Error saving vital signs: %1$s</string>
+    <string name="please_enter_basic_vitals">Please enter at least basic vital signs (BP, heart rate, or temperature)</string>
+    
+    <!-- Visit Scheduler -->
+    <string name="schedule_visit_title">Schedule Visit</string>
+    <string name="quick_schedule">Quick Schedule</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="next_week">Next Week</string>
+    <string name="schedule_new_visit">Schedule New Visit</string>
+    <string name="visit_type_required">Visit Type *</string>
+    <string name="visit_date_required">Visit Date *</string>
+    <string name="visit_time_required">Visit Time *</string>
+    <string name="visit_purpose_required">Visit Purpose *</string>
+    <string name="additional_notes">Additional Notes</string>
+    <string name="priority">Priority</string>
+    <string name="set_reminder">Set reminder</string>
+    <string name="scheduled_visits">Scheduled Visits</string>
+    <string name="no_scheduled_visits">No scheduled visits</string>
+    <string name="visit_scheduled_successfully">Visit scheduled successfully!</string>
+    <string name="failed_to_schedule_visit">Failed to schedule visit: %1$s</string>
+    <string name="please_select_visit_type">Please select a visit type</string>
+    <string name="visit_purpose_is_required">Visit purpose is required</string>
+    <string name="please_select_future_date_time">Please select a future date and time</string>
+    <string name="please_select_emergency_contact_relationship">Please select emergency contact relationship</string>
+    <string name="select_visit_type">Select Visit Type</string>
+    <string name="routine_checkup">Routine Checkup</string>
+    <string name="followup_visit">Follow-up Visit</string>
+    <string name="medication_review">Medication Review</string>
+    <string name="vital_signs_check">Vital Signs Check</string>
+    <string name="health_education">Health Education</string>
+    <string name="vaccination">Vaccination</string>
+    <string name="emergency_visit">Emergency Visit</string>
+    <string name="home_visit">Home Visit</string>
+    <string name="consultation">Consultation</string>
+    <string name="normal">Normal</string>
+    <string name="high">High</string>
+    <string name="urgent">Urgent</string>
+    <string name="minutes_before">%1$d minutes before</string>
+    <string name="hour_before">1 hour before</string>
+    <string name="hours_before">%1$d hours before</string>
+    <string name="day_before">1 day before</string>
+    <string name="edit">Edit</string>
+    <string name="complete">Complete</string>
+    <string name="delete">Delete</string>
+    <string name="delete_visit">Delete Visit</string>
+    <string name="are_you_sure_delete_visit">Are you sure you want to delete this scheduled visit?</string>
+    <string name="complete_visit">Complete Visit</string>
+    <string name="mark_visit_completed">Mark this visit as completed?</string>
+    <string name="visit_deleted">Visit deleted</string>
+    <string name="visit_marked_completed">Visit marked as completed</string>
+    <string name="visit_loaded_for_editing">Visit loaded for editing</string>
+    <string name="reminder_set">Reminder set</string>
+    <string name="edit_visit">Edit %1$s visit</string>
+    <string name="delete_visit_action">Delete %1$s visit</string>
+    <string name="complete_visit_action">Complete %1$s visit</string>
+    
+    <!-- Sync Status -->
+    <string name="sync_status_icon">Sync status icon</string>
+    <string name="sync_status_synced">Synced</string>
+    <string name="sync_status_syncing">Syncing...</string>
+    <string name="sync_status_pending">Pending sync</string>
+    <string name="sync_status_error">Sync error</string>
+    <string name="sync_status_offline">Offline</string>
+    <string name="sync_now">Sync Now</string>
+    <string name="force_sync">Force Sync</string>
+    <string name="retry">Retry</string>
+    
+    <!-- Offline Mode -->
+    <string name="offline_mode_icon">Offline mode icon</string>
+    <string name="offline_mode_message">Working offline - Changes will sync when connected</string>
+    <string name="offline_mode_title">Offline Mode</string>
+    <string name="offline_data_saved">Data saved locally - will sync when online</string>
+    <string name="connection_restored">Connection restored - syncing data</string>
+    <string name="sync_failed">Sync failed - will retry automatically</string>
+    
+    <!-- Data Conflict Resolution -->
+    <string name="data_conflict_title">Data Conflict Detected</string>
+    <string name="data_conflict_description">This record was modified both locally and remotely. Please choose which version to keep:</string>
+    <string name="local_version">Local Version (Your Device)</string>
+    <string name="remote_version">Remote Version (Cloud)</string>
+    <string name="use_local">Use Local</string>
+    <string name="use_remote">Use Remote</string>
+    <string name="merge_data">Merge Data</string>
+    <string name="conflict_resolved">Conflict resolved successfully</string>
+    <string name="conflict_resolution_failed">Failed to resolve conflict</string>
+    
+    <!-- Sync Statistics -->
+    <string name="sync_statistics">Sync Statistics</string>
+    <string name="pending_operations">Pending: %1$d</string>
+    <string name="failed_operations">Failed: %1$d</string>
+    <string name="last_sync">Last sync: %1$s</string>
+    <string name="never_synced">Never synced</string>
+    <string name="sync_in_progress">Sync in progress...</string>
+    <string name="sync_completed">Sync completed successfully</string>
+    <string name="sync_completed_with_errors">Sync completed with %1$d errors</string>
+    
+    <!-- Emergency Response -->
+    <string name="emergency_response">Emergency Response</string>
+    <string name="send_emergency_sos">🚨 SEND EMERGENCY SOS</string>
+    <string name="emergency_type">Emergency Type</string>
+    <string name="additional_notes_optional">Additional Notes (Optional)</string>
+    <string name="describe_emergency">Describe the emergency...</string>
+    <string name="sos_confirmation_title">🚨 SEND EMERGENCY SOS?</string>
+    <string name="sos_confirmation_message">This will immediately alert:\n\n• Your emergency contacts\n• Nearby health workers\n• Nearest healthcare facilities\n\nYour location and critical medical information will be shared.</string>
+    <string name="yes_send_sos">YES, SEND SOS</string>
+    <string name="sos_sent_success">🚨 SOS SENT! Help is on the way.</string>
+    <string name="sos_sent_failed">Failed to send SOS: %1$s</string>
+    <string name="emergency_alert_active">✓ Emergency Alert Active</string>
+    <string name="emergency_status">Emergency Status: %1$s</string>
+    <string name="triggered_at">Triggered at: %1$s</string>
+    <string name="contacts_notified">✓ %1$d contacts notified</string>
+    <string name="health_workers_alerted">✓ %1$d health workers alerted</string>
+    <string name="emergency_contacts_title">📞 Emergency Contacts</string>
+    <string name="add_contact">+ Add</string>
+    <string name="no_emergency_contacts">No emergency contacts added yet.\nAdd contacts to notify them during emergencies.</string>
+    <string name="nearby_healthcare_title">🏥 Nearby Healthcare</string>
+    <string name="refresh_facilities">🔄 Refresh</string>
+    <string name="no_healthcare_facilities">No healthcare facilities found nearby.\nEnable location to find facilities.</string>
+    <string name="call_facility">📞 Call</string>
+    <string name="get_directions">🗺️ Directions</string>
+    <string name="facility_distance">%1$.1f km away • ~%2$d min</string>
+    <string name="facility_services">Services: %1$s</string>
+    <string name="general_healthcare">General healthcare</string>
+    <string name="location_permission_required_emergency">Location permission required for emergency services</string>
+    <string name="unable_to_get_location">Unable to get current location</string>
+    <string name="location_not_available">Location not available</string>
+    <string name="current_location_not_available">Current location not available</string>
+    <string name="delete_contact_title">Delete Contact</string>
+    <string name="delete_contact_message">Remove %1$s from emergency contacts?</string>
+    <string name="contact_deleted">Contact deleted</string>
+    <string name="add_new_emergency_contact">Add new emergency contact</string>
+    <string name="edit_contact">Edit contact: %1$s</string>
+    
+    <!-- Analytics Dashboard -->
+    <string name="analytics_dashboard">Analytics Dashboard</string>
+    <string name="filter_data">Filter Data</string>
+    <string name="start_date">Start Date</string>
+    <string name="end_date">End Date</string>
+    <string name="select_area">Select Area</string>
+    <string name="apply_filter">Apply Filter</string>
+    <string name="disease_prevalence">Disease Prevalence</string>
+    <string name="vaccination_coverage">Vaccination Coverage</string>
+    <string name="health_trends">Health Trends</string>
+    <string name="summary_statistics">Summary Statistics</string>
+    <string name="total_visits">Total Visits</string>
+    <string name="vaccination_rate">Vaccination Rate</string>
+    <string name="high_risk_patients">High Risk</string>
+    <string name="export_pdf">Export PDF</string>
+    <string name="share_report">Share Report</string>
+    <string name="invalid_date_range">Start date must be before end date</string>
 </resources>

@@ -3,14 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/light_background"
+    android:background="@color/background_secondary"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="@dimen/screen_padding">
 
         <!-- Top Bar with Language Selection -->
         <RelativeLayout
@@ -25,7 +25,7 @@
                 android:layout_height="48dp"
                 android:layout_alignParentStart="true"
                 android:src="@android:drawable/ic_menu_revert"
-                android:tint="@color/health_green"
+                android:tint="@color/primary"
                 android:padding="12dp"
                 android:background="@drawable/bg_language_selector"
                 android:clickable="true"
@@ -110,7 +110,7 @@
                 android:text="@string/create_account"
                 android:textSize="28sp"
                 android:textStyle="bold"
-                android:textColor="@color/health_green" />
+                android:textColor="@color/primary" />
 
             <TextView
                 android:id="@+id/registerSubtitle"
@@ -127,17 +127,17 @@
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/card_elevation"
             app:cardBackgroundColor="@color/white"
-            app:strokeColor="@color/light_surface_variant"
-            app:strokeWidth="1dp">
+            app:strokeColor="@color/border"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="24dp">
+                android:padding="@dimen/card_padding">
 
                 <!-- Role Selection -->
                 <TextView
@@ -156,31 +156,29 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:orientation="horizontal"
-                    android:checkedButton="@id/roleVillager">
+                    android:checkedButton="@id/roleVillager"
+                    android:baselineAligned="false">
 
                     <RadioButton
                         android:id="@+id/roleVillager"
                         android:layout_width="0dp"
-                        android:layout_height="80dp"
+                        android:layout_height="70dp"
                         android:layout_weight="1"
-                        android:layout_marginEnd="6dp"
+                        android:layout_marginEnd="4dp"
                         android:button="@null"
                         android:background="@drawable/bg_role_chip"
                         android:text="@string/role_villager"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
-                        android:drawableTop="@android:drawable/ic_menu_myplaces"
-                        android:drawableTint="@color/role_chip_text"
-                        android:drawablePadding="6dp" 
+                        android:textColor="@color/selector_role_text"
                         android:elevation="2dp"
                         android:stateListAnimator="@null"/>
 
                     <RadioButton
                         android:id="@+id/roleHealthWorker"
                         android:layout_width="0dp"
-                        android:layout_height="80dp"
+                        android:layout_height="70dp"
                         android:layout_weight="1"
                         android:layout_marginStart="4dp"
                         android:layout_marginEnd="4dp"
@@ -190,29 +188,23 @@
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
-                        android:drawableTop="@android:drawable/ic_menu_compass"
-                        android:drawableTint="@color/role_chip_text"
-                        android:drawablePadding="6dp"
+                        android:textColor="@color/selector_role_text"
                         android:elevation="2dp"
                         android:stateListAnimator="@null"/>
 
                     <RadioButton
                         android:id="@+id/roleDoctor"
                         android:layout_width="0dp"
-                        android:layout_height="80dp"
+                        android:layout_height="70dp"
                         android:layout_weight="1"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="4dp"
                         android:button="@null"
                         android:background="@drawable/bg_role_chip"
                         android:text="@string/role_doctor"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
-                        android:drawableTop="@android:drawable/ic_menu_agenda"
-                        android:drawableTint="@color/role_chip_text"
-                        android:drawablePadding="6dp"
+                        android:textColor="@color/selector_role_text"
                         android:elevation="2dp"
                         android:stateListAnimator="@null"/>
                 </RadioGroup>
@@ -226,13 +218,13 @@
                     android:layout_marginTop="24dp"
                     android:hint="@string/full_name"
                     app:startIconDrawable="@android:drawable/ic_menu_myplaces"
-                    app:startIconTint="@color/health_green"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:startIconTint="@color/primary"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="2dp">
 
@@ -243,8 +235,8 @@
                         android:inputType="textPersonName|textCapWords"
                         android:maxLines="1"
                         android:textSize="16sp"
-                        android:paddingTop="16dp"
-                        android:paddingBottom="16dp"/>
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Phone Number -->
@@ -256,13 +248,13 @@
                     android:layout_marginTop="16dp"
                     android:hint="@string/phone_number"
                     app:startIconDrawable="@android:drawable/ic_menu_call"
-                    app:startIconTint="@color/health_green"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:startIconTint="@color/primary"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="2dp"
                     app:prefixText="+91 ">
@@ -288,15 +280,16 @@
                     android:layout_marginTop="16dp"
                     android:hint="@string/village_city"
                     app:startIconDrawable="@android:drawable/ic_dialog_map"
-                    app:startIconTint="@color/health_green"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:startIconTint="@color/primary"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
                     app:boxStrokeWidth="1dp"
-                    app:boxStrokeWidthFocused="2dp">
+                    app:boxStrokeWidthFocused="2dp"
+                    app:boxBackgroundColor="@color/input_background">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/villageInput"
@@ -305,8 +298,66 @@
                         android:inputType="textCapWords"
                         android:maxLines="1"
                         android:textSize="16sp"
-                        android:paddingTop="16dp"
-                        android:paddingBottom="16dp"/>
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp"/>
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- District (NEW) -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/districtInputLayout"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:hint="@string/district"
+                    app:startIconDrawable="@android:drawable/ic_menu_myplaces"
+                    app:startIconTint="@color/health_green"
+                    app:boxStrokeColor="@color/health_green"
+                    app:hintTextColor="@color/health_green"
+                    app:boxCornerRadiusTopStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxBackgroundColor="@color/input_background">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/districtInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
+                        android:maxLines="1"
+                        android:textSize="16sp"
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp"/>
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- State (NEW) -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/stateInputLayout"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:hint="@string/state"
+                    app:startIconDrawable="@android:drawable/ic_menu_mapmode"
+                    app:startIconTint="@color/primary"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="12dp"
+                    app:boxCornerRadiusTopEnd="12dp"
+                    app:boxCornerRadiusBottomStart="12dp"
+                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxBackgroundColor="@color/input_background">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/stateInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
+                        android:maxLines="1"
+                        android:textSize="16sp"
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Additional Fields for Doctor -->
@@ -438,17 +489,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:hint="@string/password"
+                    android:hint="Create Secure PIN (6 digits)"
                     app:startIconDrawable="@android:drawable/ic_lock_lock"
-                    app:startIconTint="@color/health_green"
+                    app:startIconTint="@color/primary"
                     app:endIconMode="password_toggle"
                     app:endIconTint="@color/text_secondary"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="2dp"
                     app:helperText="@string/password_hint"
@@ -458,7 +509,8 @@
                         android:id="@+id/passwordInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textPassword"
+                        android:inputType="numberPassword"
+                        android:maxLength="6"
                         android:maxLines="1"
                         android:textSize="16sp"
                         android:paddingTop="16dp"
@@ -472,17 +524,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:hint="@string/confirm_password"
+                    android:hint="Confirm PIN"
                     app:startIconDrawable="@android:drawable/ic_lock_lock"
-                    app:startIconTint="@color/health_green"
+                    app:startIconTint="@color/primary"
                     app:endIconMode="password_toggle"
                     app:endIconTint="@color/text_secondary"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
                     app:boxStrokeWidth="1dp"
                     app:boxStrokeWidthFocused="2dp">
 
@@ -490,7 +542,8 @@
                         android:id="@+id/confirmPasswordInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textPassword"
+                        android:inputType="numberPassword"
+                        android:maxLength="6"
                         android:maxLines="1"
                         android:textSize="16sp"
                         android:paddingTop="16dp"
@@ -506,21 +559,21 @@
                     android:text="@string/agree_terms"
                     android:textSize="14sp"
                     android:textColor="@color/text_secondary"
-                    android:buttonTint="@color/health_green" 
+                    android:buttonTint="@color/primary" 
                     android:paddingStart="8dp"/>
 
                 <!-- Register Button -->
                 <Button
                     android:id="@+id/registerButton"
                     android:layout_width="match_parent"
-                    android:layout_height="64dp"
-                    android:layout_marginTop="24dp"
+                    android:layout_height="@dimen/button_height_large"
+                    android:layout_marginTop="32dp"
                     android:background="@drawable/bg_button_primary"
                     android:text="@string/create_account"
-                    android:textSize="16sp"
+                    android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@android:color/white"
-                    android:elevation="4dp"
+                    android:elevation="6dp"
                     android:stateListAnimator="@null"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
@@ -550,7 +603,7 @@
                 android:text="@string/sign_in"
                 android:textSize="15sp"
                 android:textStyle="bold"
-                android:textColor="@color/health_green"
+                android:textColor="@color/primary"
                 android:clickable="true"
                 android:focusable="true"
                 android:padding="8dp" />

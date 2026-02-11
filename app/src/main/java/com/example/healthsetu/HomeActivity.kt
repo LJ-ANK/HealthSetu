@@ -8,13 +8,26 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.User
+import com.example.healthsetu.models.GeoLocation
+import com.example.healthsetu.models.Emergency
+import com.google.firebase.Timestamp
 import java.util.Calendar
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class HomeActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_USER_ID = "extra_user_id"
+        const val EXTRA_USER_NAME = "extra_user_name"
+        const val EXTRA_USER_ROLE = "extra_user_role"
+        const val EXTRA_USER_PHONE = "extra_user_phone"
+    }
     
     private lateinit var profileImage: ImageView
     private lateinit var greetingText: TextView
@@ -24,6 +37,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var homeContentContainer: LinearLayout
     
     private var currentUser: User? = null
+    private var isNavigating = false // Flag to prevent multiple navigation attempts
     
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -31,19 +45,70 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_home)
         
-        // Check if user is logged in
-        if (!FirebaseManager.isUserLoggedIn()) {
-            navigateToLogin()
+        // Check if user is logged in first
+        if (!FirebaseManager.getInstance().isUserLoggedIn()) {
+            signOutAndNavigateToLogin()
             return
         }
+        
+        setContentView(R.layout.activity_home)
         
         // Initialize common views
         initializeCommonViews()
         
-        // Load user data
+        // If user data was passed from MainActivity (e.g. after login), show UI immediately
+        val userId = intent.getStringExtra(EXTRA_USER_ID)
+        val userName = intent.getStringExtra(EXTRA_USER_NAME)
+        val userRole = intent.getStringExtra(EXTRA_USER_ROLE)
+        val userPhone = intent.getStringExtra(EXTRA_USER_PHONE)
+        if (!userId.isNullOrBlank() && !userName.isNullOrBlank() && !userRole.isNullOrBlank()) {
+            currentUser = User(
+                id = userId,
+                role = userRole,
+                name = userName,
+                phone = userPhone.orEmpty(),
+                email = null,
+                language = "en",
+                village = null,
+                hospital = null,
+                specialization = null,
+                medicalLicense = null,
+                organization = null,
+                designation = null,
+                district = null,
+                state = null,
+                profilePictureUrl = null,
+                createdAt = null,
+                lastLogin = null,
+                isActive = true
+            )
+            updateUI()
+            setupBackPressHandling()
+            return
+        }
+        
+        // No intent extras (e.g. app reopened while already logged in) – load from Firestore
         loadUserData()
+        
+        // Setup back press handling
+        setupBackPressHandling()
+    }
+    
+    private fun setupBackPressHandling() {
+        val callback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                androidx.appcompat.app.AlertDialog.Builder(this@HomeActivity)
+                    .setTitle("Exit App")
+                    .setMessage("Do you want to exit HealthSetu?")
+                    .setPositiveButton("Yes") { _, _ ->
+                        finish()
+                    }
+                    .setNegativeButton("No", null)
+                    .show()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, callback)
         
         // Set up common click listeners
         setupCommonClickListeners()
@@ -59,27 +124,95 @@ class HomeActivity : AppCompatActivity() {
     }
     
     private fun loadUserData() {
-        val userId = FirebaseManager.getCurrentUserId() ?: return
+        val userId = FirebaseManager.getInstance().getCurrentUserId()
         
-        FirebaseManager.getCollection(FirebaseManager.Collections.REGISTERED_USERS)
+        android.util.Log.d("HomeActivity", "Loading user data for userId: $userId")
+        
+        if (userId == null) {
+            android.util.Log.e("HomeActivity", "User ID is null - signing out")
+            Toast.makeText(this, "User session expired", Toast.LENGTH_SHORT).show()
+            signOutAndNavigateToLogin()
+            return
+        }
+        
+        // Try registeredUsers collection first
+        val registeredUsersRef = FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
-            .get()
+        
+        registeredUsersRef.get()
             .addOnSuccessListener { document ->
+                android.util.Log.d("HomeActivity", "Firestore query successful. Document exists: ${document.exists()}")
+                
                 if (document.exists()) {
                     currentUser = document.toObject(User::class.java)
-                    updateUI()
+                    
+                    android.util.Log.d("HomeActivity", "User object parsed: ${currentUser != null}, name: ${currentUser?.name}")
+                    
+                    if (currentUser != null) {
+                        updateUI()
+                    } else {
+                        android.util.Log.e("HomeActivity", "Failed to parse user object from document")
+                        showUserDataError()
+                    }
                 } else {
-                    Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
-                    navigateToLogin()
+                    // Try fallback to users collection
+                    android.util.Log.d("HomeActivity", "Document not found in registeredUsers, trying users collection")
+                    tryLoadFromUsersCollection(userId)
                 }
             }
             .addOnFailureListener { exception ->
-                Toast.makeText(
-                    this,
-                    "Error loading data: ${exception.message}",
-                    Toast.LENGTH_SHORT
-                ).show()
+                android.util.Log.e("HomeActivity", "Firestore query failed", exception)
+                // Try fallback to users collection
+                android.util.Log.d("HomeActivity", "Firestore query failed, trying users collection as fallback")
+                tryLoadFromUsersCollection(userId)
             }
+    }
+    
+    private fun tryLoadFromUsersCollection(userId: String) {
+        val usersRef = FirebaseManager.getInstance().firestore.collection("users")
+            .document(userId)
+        
+        usersRef.get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    currentUser = document.toObject(User::class.java)
+                    
+                    android.util.Log.d("HomeActivity", "User found in users collection: ${currentUser != null}")
+                    
+                    if (currentUser != null) {
+                        updateUI()
+                    } else {
+                        android.util.Log.e("HomeActivity", "Failed to parse user object from users collection")
+                        showUserDataError()
+                    }
+                } else {
+                    android.util.Log.e("HomeActivity", "User document does not exist in any collection")
+                    showUserDataError()
+                }
+            }
+            .addOnFailureListener { exception ->
+                android.util.Log.e("HomeActivity", "Failed to load from users collection", exception)
+                showUserDataError()
+            }
+    }
+    
+    private fun showUserDataError() {
+        // Show error dialog instead of immediately signing out
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Profile Not Found")
+            .setMessage("Your user profile could not be loaded. This may be because:\n\n" +
+                    "1. Your registration is incomplete\n" +
+                    "2. There's a network issue\n" +
+                    "3. Your profile hasn't synced yet\n\n" +
+                    "Would you like to try again or sign out?")
+            .setPositiveButton("Try Again") { _, _ ->
+                loadUserData()
+            }
+            .setNegativeButton("Sign Out") { _, _ ->
+                signOutAndNavigateToLogin()
+            }
+            .setCancelable(false)
+            .show()
     }
     
     private fun updateUI() {
@@ -107,69 +240,69 @@ class HomeActivity : AppCompatActivity() {
                 "health_worker" -> setupHealthWorkerHome()
                 else -> setupVillagerHome()
             }
+        } ?: run {
+            Toast.makeText(this, "User data is missing", Toast.LENGTH_SHORT).show()
+            signOutAndNavigateToLogin()
         }
     }
 
     private fun setupVillagerHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_villager, homeContentContainer, true)
-        
-        val cardHealthCard = view.findViewById<CardView>(R.id.cardHealthCard)
-        val cardBookCheckup = view.findViewById<CardView>(R.id.cardBookCheckup)
-        val cardMedicalRecords = view.findViewById<CardView>(R.id.cardMedicalRecords)
-        val cardAlerts = view.findViewById<CardView>(R.id.cardAlerts)
-        val emergencySOS = view.findViewById<Button>(R.id.emergencySOS)
 
-        cardHealthCard.setOnClickListener {
-            Toast.makeText(this, "Opening Health Card...", Toast.LENGTH_SHORT).show()
+        view.findViewById<CardView>(R.id.cardHealthCard)?.setOnClickListener {
+            startActivity(Intent(this, HealthCardActivity::class.java))
         }
-        cardBookCheckup.setOnClickListener {
+        view.findViewById<CardView>(R.id.cardBookCheckup)?.setOnClickListener {
             startActivity(Intent(this, BookCheckupActivity::class.java))
         }
-        cardMedicalRecords.setOnClickListener {
-            Toast.makeText(this, "Medical Records", Toast.LENGTH_SHORT).show()
+        view.findViewById<CardView>(R.id.cardMedicalRecords)?.setOnClickListener {
+            Toast.makeText(this, "Medical Records feature coming soon", Toast.LENGTH_SHORT).show()
         }
-        cardAlerts.setOnClickListener {
-            Toast.makeText(this, "Health Alerts", Toast.LENGTH_SHORT).show()
+        view.findViewById<CardView>(R.id.cardAlerts)?.setOnClickListener {
+            Toast.makeText(this, "Health Alerts feature coming soon", Toast.LENGTH_SHORT).show()
         }
-        emergencySOS.setOnClickListener {
-            handleEmergencySOS()
+        view.findViewById<CardView>(R.id.cardEmergency)?.setOnClickListener {
+            startActivity(Intent(this, EmergencyResponseActivity::class.java))
+        }
+        view.findViewById<ImageView>(R.id.emergencySOS)?.setOnClickListener {
+            startActivity(Intent(this, EmergencyResponseActivity::class.java))
         }
     }
 
     private fun setupDoctorHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_doctor, homeContentContainer, true)
-        
-        view.findViewById<CardView>(R.id.cardAppointments).setOnClickListener {
+
+        view.findViewById<CardView>(R.id.cardAppointments)?.setOnClickListener {
             Toast.makeText(this, "My Appointments", Toast.LENGTH_SHORT).show()
         }
-        view.findViewById<CardView>(R.id.cardConsultations).setOnClickListener {
+        view.findViewById<CardView>(R.id.cardConsultations)?.setOnClickListener {
             Toast.makeText(this, "Video Consultations", Toast.LENGTH_SHORT).show()
         }
-        view.findViewById<CardView>(R.id.cardPatientRecords).setOnClickListener {
+        view.findViewById<CardView>(R.id.cardPatientRecords)?.setOnClickListener {
             Toast.makeText(this, "Accessing Patient Records", Toast.LENGTH_SHORT).show()
         }
-        view.findViewById<CardView>(R.id.cardSchedule).setOnClickListener {
+        view.findViewById<CardView>(R.id.cardSchedule)?.setOnClickListener {
             Toast.makeText(this, "My Schedule", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun setupHealthWorkerHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
-        
-        view.findViewById<CardView>(R.id.cardHouseholdVisits).setOnClickListener {
-            Toast.makeText(this, "Household Visits", Toast.LENGTH_SHORT).show()
+
+        view.findViewById<CardView>(R.id.cardHouseholdVisits)?.setOnClickListener {
+            startActivity(Intent(this, HealthWorkerDashboardActivity::class.java))
         }
-        view.findViewById<CardView>(R.id.cardScreening).setOnClickListener {
-            Toast.makeText(this, "Community Screening", Toast.LENGTH_SHORT).show()
+        view.findViewById<CardView>(R.id.cardScreening)?.setOnClickListener {
+            Toast.makeText(this, "Community Screening feature coming soon", Toast.LENGTH_SHORT).show()
         }
-        view.findViewById<CardView>(R.id.cardMedicineDelivery).setOnClickListener {
-            Toast.makeText(this, "Medicine Delivery", Toast.LENGTH_SHORT).show()
+        view.findViewById<CardView>(R.id.cardMedicineDelivery)?.setOnClickListener {
+            Toast.makeText(this, "Medicine Delivery feature coming soon", Toast.LENGTH_SHORT).show()
         }
-        view.findViewById<CardView>(R.id.cardVaccination).setOnClickListener {
-            Toast.makeText(this, "Vaccination Drive", Toast.LENGTH_SHORT).show()
+        view.findViewById<CardView>(R.id.cardVaccination)?.setOnClickListener {
+            startActivity(Intent(this, VaccinationScheduleActivity::class.java))
         }
     }
-    
+
     private fun getGreeting(): String {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         return when (hour) {
@@ -184,57 +317,188 @@ class HomeActivity : AppCompatActivity() {
         profileImage.setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Profile Options")
-                .setItems(arrayOf("View Profile", "Logout")) { _, which ->
+                .setItems(arrayOf("View Profile", "Sync Status", "Logout")) { _, which ->
                     when (which) {
                         0 -> Toast.makeText(this, "Profile feature coming soon", Toast.LENGTH_SHORT).show()
-                        1 -> {
-                            FirebaseManager.signOut()
+                        1 -> startActivity(Intent(this, com.example.healthsetu.sync.SyncStatusActivity::class.java))
+                        2 -> {
+                            FirebaseManager.getInstance().signOut()
                             navigateToLogin()
                         }
                     }
                 }
                 .show()
         }
-        
+
         notificationIcon.setOnClickListener {
             Toast.makeText(this, "Notifications", Toast.LENGTH_SHORT).show()
+            // TODO: Navigate to notifications
+        }
+        
+        // Setup bottom navigation
+        setupBottomNavigation()
+    }
+    
+    private fun setupBottomNavigation() {
+        try {
+            val navHome = findViewById<LinearLayout>(R.id.navHome)
+            val navHealthCard = findViewById<LinearLayout>(R.id.navHealthCard)
+            val navAppointments = findViewById<LinearLayout>(R.id.navAppointments)
+            val navProfile = findViewById<LinearLayout>(R.id.navProfile)
+            
+            // Home is already selected (current screen)
+            navHome.setOnClickListener {
+                // Already on home, do nothing or scroll to top
+                homeContentContainer.scrollTo(0, 0)
+            }
+            
+            navHealthCard.setOnClickListener {
+                startActivity(Intent(this, HealthCardActivity::class.java))
+            }
+            
+            navAppointments.setOnClickListener {
+                // Navigate based on user role
+                currentUser?.let { user ->
+                    when (user.role) {
+                        "health_worker" -> startActivity(Intent(this, HealthWorkerDashboardActivity::class.java))
+                        "villager" -> startActivity(Intent(this, BookCheckupActivity::class.java))
+                        else -> Toast.makeText(this, "Appointments feature coming soon", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            
+            navProfile.setOnClickListener {
+                startActivity(Intent(this, com.example.healthsetu.sync.SyncStatusActivity::class.java))
+            }
+            
+            android.util.Log.d("HomeActivity", "Bottom navigation setup complete")
+        } catch (e: Exception) {
+            android.util.Log.e("HomeActivity", "Error setting up bottom navigation", e)
         }
     }
     
     private fun handleEmergencySOS() {
+        // Check permissions first
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                this,
+                android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            androidx.core.app.ActivityCompat.requestPermissions(
+                this,
+                arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                1001
+            )
+            return
+        }
+
+        // Show confirmation dialog
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Emergency SOS")
-            .setMessage("This will alert nearby health workers and emergency contacts. Continue?")
+            .setTitle("SEND EMERGENCY SOS?")
+            .setMessage("This will alert nearby health workers and your emergency contacts with your current location.")
             .setPositiveButton("YES, SEND SOS") { _, _ ->
                 sendEmergencySOS()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
-    
+
     private fun sendEmergencySOS() {
         Toast.makeText(
             this,
             "🚨 Emergency SOS sent! Help is on the way.",
             Toast.LENGTH_LONG
         ).show()
+        Toast.makeText(this, "Getting location...", Toast.LENGTH_SHORT).show()
+
+        val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(this)
+
+        try {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                createEmergencyAlert(location)
+            }.addOnFailureListener {
+                // Failed to get location, send alert anyway with null location
+                createEmergencyAlert(null)
+            }
+        } catch (e: SecurityException) {
+            Toast.makeText(this, "Location permission required", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun createEmergencyAlert(location: android.location.Location?) {
+        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
+        val userName = currentUser?.name ?: "Unknown"
+        val userPhone = currentUser?.phone ?: ""
+
+        val geoLocation = if (location != null) {
+            GeoLocation(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                accuracy = location.accuracy
+            )
+        } else null
+
+        val emergency = Emergency(
+            userId = userId,
+            userName = userName,
+            userPhone = userPhone,
+            location = geoLocation,
+            timestamp = Timestamp.now(),
+            status = "active"
+        )
+
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.EMERGENCIES)
+            .add(emergency)
+            .addOnSuccessListener {
+                Toast.makeText(this, "🚨 SOS SENT SUCCESSFULLY! 🚨\nHelp is being notified.", Toast.LENGTH_LONG).show()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to send SOS: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001) {
+            if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                handleEmergencySOS()
+            } else {
+                Toast.makeText(this, "Location permission needed for SOS", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     
     private fun navigateToLogin() {
+        if (isNavigating) {
+            android.util.Log.d("HomeActivity", "Already navigating, skipping duplicate navigation")
+            return
+        }
+        
+        isNavigating = true
+        android.util.Log.d("HomeActivity", "Navigating to login screen")
+        
         val intent = Intent(this, MainActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         startActivity(intent)
         finish()
     }
     
-    override fun onBackPressed() {
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Exit App")
-            .setMessage("Do you want to exit HealthSetu?")
-            .setPositiveButton("Yes") { _, _ ->
-                super.onBackPressed()
-            }
-            .setNegativeButton("No", null)
-            .show()
+    /**
+     * Signs out the user and navigates to login screen
+     * This prevents infinite loop when user data is not found but auth session exists
+     */
+    private fun signOutAndNavigateToLogin() {
+        if (isNavigating) {
+            android.util.Log.d("HomeActivity", "Already navigating, skipping sign out")
+            return
+        }
+        
+        android.util.Log.d("HomeActivity", "Signing out and navigating to login")
+        FirebaseManager.getInstance().signOut()
+        
+        // Navigate immediately; navigateToLogin() sets isNavigating to prevent double navigation
+        if (!isFinishing) {
+            navigateToLogin()
+        }
     }
 }

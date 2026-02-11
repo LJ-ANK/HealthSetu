@@ -9,7 +9,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
+import com.example.healthsetu.models.User
+import com.example.healthsetu.firebase.FirebaseManager
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     
     private lateinit var langEnglish: TextView
@@ -34,11 +38,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         
         // Check if user is already logged in
-        if (com.example.healthsetu.firebase.FirebaseManager.isUserLoggedIn()) {
-            val intent = Intent(this, HomeActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
+        if (FirebaseManager.getInstance().isUserLoggedIn()) {
+            // Simply navigate to home - let HomeActivity handle user data loading
+            navigateToHome()
             return
         }
         
@@ -56,7 +58,14 @@ class MainActivity : AppCompatActivity() {
         // Sync language selection UI with current locale
         syncLanguageUI()
     }
-
+    
+    private fun navigateToHome() {
+        val intent = Intent(this, HomeActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
+    }
+    
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
     }
@@ -120,7 +129,12 @@ class MainActivity : AppCompatActivity() {
         if (LocaleHelper.getLanguage(this) == language) return
         
         LocaleHelper.setLocale(this, language)
-        recreate()
+        
+        // Safely restart activity instead of recreate()
+        val intent = intent
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        finish()
+        startActivity(intent)
     }
     
     private fun resetLanguageChip(chip: TextView) {
@@ -153,6 +167,13 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(this, RegisterActivity::class.java)
             startActivity(intent)
         }
+        
+        // Emergency Button
+        val emergencyButton = findViewById<Button>(R.id.emergencyButton)
+        emergencyButton.setOnClickListener {
+            Toast.makeText(this, getString(R.string.emergency_access), Toast.LENGTH_SHORT).show()
+            // TODO: Implement emergency access functionality
+        }
     }
     
     private fun handleSignIn() {
@@ -180,9 +201,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         
-        // Validate password
+        // Validate PIN
         if (password.isEmpty()) {
-            passwordInput.error = getString(R.string.error_password_required)
+            passwordInput.error = "PIN is required"
             passwordInput.requestFocus()
             return
         }
@@ -194,48 +215,141 @@ class MainActivity : AppCompatActivity() {
         // Authenticate with Firebase
         val email = "$phone@healthsetu.app"
         
-        com.example.healthsetu.firebase.FirebaseManager.auth.signInWithEmailAndPassword(email, password)
+        FirebaseManager.getInstance().auth.signInWithEmailAndPassword(email, password)
             .addOnSuccessListener { authResult ->
-                val userId = authResult.user?.uid ?: return@addOnSuccessListener
+                val userId = authResult.user?.uid
                 
-                com.example.healthsetu.firebase.FirebaseManager.getCollection(
-                    com.example.healthsetu.firebase.FirebaseManager.Collections.REGISTERED_USERS
-                )
+                if (userId == null) {
+                    signInButton.isEnabled = true
+                    signInButton.text = getString(R.string.sign_in)
+                    Toast.makeText(this, "Authentication error: User ID not found", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
+                
+                // Fetch user data from Firestore - try both collections
+                android.util.Log.d("MainActivity", "User authenticated successfully. UID: $userId")
+                
+                val registeredUsersRef = FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
                     .document(userId)
-                    .get()
+                
+                val usersRef = FirebaseManager.getInstance().firestore.collection("users")
+                    .document(userId)
+                
+                android.util.Log.d("MainActivity", "Attempting to fetch user document from registeredUsers collection")
+                
+                // Try registeredUsers collection first
+                registeredUsersRef.get()
                     .addOnSuccessListener { document ->
+                        android.util.Log.d("MainActivity", "registeredUsers query successful. Document exists: ${document.exists()}")
+                        
                         if (document.exists()) {
-                            val user = document.toObject(com.example.healthsetu.models.User::class.java)
-                            
-                            if (user?.role == selectedRole) {
-                                Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
-                                
-                                val intent = Intent(this, HomeActivity::class.java)
-                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                startActivity(intent)
-                                finish()
-                            } else {
-                                signInButton.isEnabled = true
-                                signInButton.text = getString(R.string.sign_in)
-                                Toast.makeText(this, "Wrong role selected", Toast.LENGTH_LONG).show()
-                            }
+                            handleUserDocument(document, selectedRole, userId)
                         } else {
-                            signInButton.isEnabled = true
-                            signInButton.text = getString(R.string.sign_in)
-                            Toast.makeText(this, "User data not found", Toast.LENGTH_SHORT).show()
+                            // Try users collection as fallback
+                            android.util.Log.d("MainActivity", "Document not found in registeredUsers, trying users collection")
+                            usersRef.get()
+                                .addOnSuccessListener { userDoc ->
+                                    android.util.Log.d("MainActivity", "users query successful. Document exists: ${userDoc.exists()}")
+                                    
+                                    if (userDoc.exists()) {
+                                        handleUserDocument(userDoc, selectedRole, userId)
+                                    } else {
+                                        // User authenticated but no profile found in either collection
+                                        FirebaseManager.getInstance().auth.signOut()
+                                        signInButton.isEnabled = true
+                                        signInButton.text = getString(R.string.sign_in)
+                                        Toast.makeText(this, "User profile not found. Please register first.", Toast.LENGTH_LONG).show()
+                                        
+                                        android.util.Log.e("MainActivity", "User authenticated (UID: $userId) but no Firestore document found in any collection")
+                                    }
+                                }
+                                .addOnFailureListener { exception ->
+                                    android.util.Log.e("MainActivity", "Failed to query users collection", exception)
+                                    handleLoginError(exception)
+                                }
                         }
                     }
                     .addOnFailureListener { exception ->
-                        signInButton.isEnabled = true
-                        signInButton.text = getString(R.string.sign_in)
-                        Toast.makeText(this, "Error: ${exception.message}", Toast.LENGTH_SHORT).show()
+                        android.util.Log.e("MainActivity", "Failed to query registeredUsers collection", exception)
+                        handleLoginError(exception)
                     }
             }
             .addOnFailureListener { exception ->
                 signInButton.isEnabled = true
                 signInButton.text = getString(R.string.sign_in)
-                Toast.makeText(this, "Login failed: ${exception.message}", Toast.LENGTH_LONG).show()
+                
+                val errorMessage = when {
+                    exception.message?.contains("password") == true -> "Incorrect password"
+                    exception.message?.contains("user") == true || 
+            exception.message?.contains("no user record") == true -> "User not found. Please register first."
+                    exception.message?.contains("network") == true -> "Network error. Please check your connection."
+                    else -> "Login failed: ${exception.message}"
+                }
+                
+                Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
+                android.util.Log.e("MainActivity", "Authentication failed", exception)
             }
+    }
+    
+    private fun handleUserDocument(document: com.google.firebase.firestore.DocumentSnapshot, selectedRole: String, userId: String) {
+        val user = document.toObject(User::class.java)
+        
+        if (user == null) {
+            // Document exists but couldn't parse user data
+            FirebaseManager.getInstance().auth.signOut()
+            signInButton.isEnabled = true
+            signInButton.text = getString(R.string.sign_in)
+            Toast.makeText(this, "Error loading user profile. Please contact support.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("MainActivity", "Failed to parse user object from document")
+            return
+        }
+        
+        android.util.Log.d("MainActivity", "User loaded successfully: ${user.name}, role: ${user.role}")
+        
+        if (user.role == selectedRole) {
+            // Update last login timestamp
+            document.reference.update("lastLogin", com.google.firebase.Timestamp.now())
+                .addOnSuccessListener {
+                    android.util.Log.d("MainActivity", "Last login timestamp updated")
+                }
+                .addOnFailureListener { e ->
+                    android.util.Log.w("MainActivity", "Failed to update last login", e)
+                }
+            
+            Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
+            
+            // Pass user data to Home so it can show UI immediately without a second Firestore fetch
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            intent.putExtra(HomeActivity.EXTRA_USER_ID, userId)
+            intent.putExtra(HomeActivity.EXTRA_USER_NAME, user.name)
+            intent.putExtra(HomeActivity.EXTRA_USER_ROLE, user.role)
+            intent.putExtra(HomeActivity.EXTRA_USER_PHONE, user.phone)
+            startActivity(intent)
+            finish()
+        } else {
+            // Sign out the user since role doesn't match
+            FirebaseManager.getInstance().auth.signOut()
+            signInButton.isEnabled = true
+            signInButton.text = getString(R.string.sign_in)
+            
+            val userRoleText = when (user.role) {
+                "villager" -> getString(R.string.role_villager)
+                "health_worker" -> getString(R.string.role_health_worker)
+                "doctor" -> getString(R.string.role_doctor)
+                else -> user.role
+            }
+            
+            Toast.makeText(this, "Wrong role selected. Your role is: $userRoleText", Toast.LENGTH_LONG).show()
+            android.util.Log.w("MainActivity", "Role mismatch: selected=$selectedRole, actual=${user.role}")
+        }
+    }
+    
+    private fun handleLoginError(exception: Exception) {
+        signInButton.isEnabled = true
+        signInButton.text = getString(R.string.sign_in)
+        Toast.makeText(this, "Error loading profile: ${exception.message}", Toast.LENGTH_LONG).show()
+        android.util.Log.e("MainActivity", "Error fetching user document", exception)
     }
     
     private fun getRoleText(role: String): String {

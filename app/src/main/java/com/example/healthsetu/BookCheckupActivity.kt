@@ -16,7 +16,9 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.*
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class BookCheckupActivity : AppCompatActivity() {
 
     private lateinit var symptomChipGroup: ChipGroup
@@ -25,6 +27,7 @@ class BookCheckupActivity : AppCompatActivity() {
     private lateinit var btnSelectTime: Button
     private lateinit var tvSelectedDateTime: TextView
     private lateinit var btnSubmitBooking: Button
+    private lateinit var backButton: android.widget.ImageView
 
     private var selectedCalendar = Calendar.getInstance()
     private var dateSelected = false
@@ -37,14 +40,30 @@ class BookCheckupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_book_checkup)
+        android.util.Log.d("BookCheckupActivity", "onCreate started")
+        
+        try {
+            setContentView(R.layout.activity_book_checkup)
+            android.util.Log.d("BookCheckupActivity", "Layout set successfully")
 
-        initializeViews()
-        loadUserData()
-        setupClickListeners()
+            initializeViews()
+            android.util.Log.d("BookCheckupActivity", "Views initialized")
+            
+            loadUserData()
+            android.util.Log.d("BookCheckupActivity", "Loading user data")
+            
+            setupClickListeners()
+            android.util.Log.d("BookCheckupActivity", "Click listeners setup complete")
+            
+        } catch (e: Exception) {
+            android.util.Log.e("BookCheckupActivity", "Error in onCreate", e)
+            Toast.makeText(this, "Error initializing book checkup: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
     private fun initializeViews() {
+        backButton = findViewById(R.id.backButton)
         symptomChipGroup = findViewById(R.id.symptomChipGroup)
         etNotes = findViewById(R.id.etNotes)
         btnSelectDate = findViewById(R.id.btnSelectDate)
@@ -54,8 +73,8 @@ class BookCheckupActivity : AppCompatActivity() {
     }
 
     private fun loadUserData() {
-        val userId = FirebaseManager.getCurrentUserId() ?: return
-        FirebaseManager.getCollection(FirebaseManager.Collections.REGISTERED_USERS)
+        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(userId)
             .get()
             .addOnSuccessListener { document ->
@@ -66,6 +85,10 @@ class BookCheckupActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
+        backButton.setOnClickListener {
+            finish()
+        }
+        
         btnSelectDate.setOnClickListener {
             showDatePicker()
         }
@@ -164,7 +187,7 @@ class BookCheckupActivity : AppCompatActivity() {
         btnSubmitBooking.isEnabled = false
         btnSubmitBooking.text = "Booking..."
 
-        FirebaseManager.getCollection(FirebaseManager.Collections.VISITS)
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.VISITS)
             .add(visit)
             .addOnSuccessListener {
                 Toast.makeText(this, "Checkup booked successfully!", Toast.LENGTH_LONG).show()

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="@color/accent_orange"
+    android:padding="12dp"
+    android:gravity="center_vertical"
+    android:visibility="gone"
+    android:id="@+id/offlineBanner">
+
+    <!-- Offline Icon -->
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="8dp"
+        android:src="@drawable/ic_offline"
+        android:contentDescription="@string/offline_mode_icon" />
+
+    <!-- Offline Message -->
+    <TextView
+        android:id="@+id/tvOfflineMessage"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/offline_mode_message"
+        android:textColor="@color/white"
+        android:textSize="14sp"
+        android:fontFamily="sans-serif-medium" />
+
+    <!-- Retry Button -->
+    <Button
+        android:id="@+id/btnRetrySync"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/retry"
+        android:textColor="@color/white"
+        android:textSize="12sp"
+        android:minHeight="32dp"
+        android:paddingHorizontal="12dp" />
+
+</LinearLayout>
