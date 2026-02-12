@@ -3,6 +3,7 @@ package com.example.healthsetu
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -11,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
+import androidx.lifecycle.lifecycleScope
 import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.User
 import com.example.healthsetu.models.GeoLocation
@@ -18,6 +20,8 @@ import com.example.healthsetu.models.Emergency
 import com.google.firebase.Timestamp
 import java.util.Calendar
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @AndroidEntryPoint
 class HomeActivity : AppCompatActivity() {
@@ -289,17 +293,66 @@ class HomeActivity : AppCompatActivity() {
     private fun setupHealthWorkerHome() {
         val view = LayoutInflater.from(this).inflate(R.layout.layout_home_health_worker, homeContentContainer, true)
 
+        // Load dynamic statistics
+        loadHealthWorkerStatistics(view)
+
+        // Setup click listeners for field actions
         view.findViewById<CardView>(R.id.cardHouseholdVisits)?.setOnClickListener {
             startActivity(Intent(this, HealthWorkerDashboardActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardScreening)?.setOnClickListener {
-            Toast.makeText(this, "Community Screening feature coming soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, CommunityScreeningActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardMedicineDelivery)?.setOnClickListener {
-            Toast.makeText(this, "Medicine Delivery feature coming soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, MedicineDeliveryActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardVaccination)?.setOnClickListener {
             startActivity(Intent(this, VaccinationScheduleActivity::class.java))
+        }
+    }
+
+    private fun loadHealthWorkerStatistics(view: View) {
+        lifecycleScope.launch {
+            try {
+                val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return@launch
+                
+                // Load pending visits count
+                val pendingVisitsSnapshot = FirebaseManager.getInstance().firestore
+                    .collection("scheduled_visits")
+                    .whereEqualTo("healthWorkerId", userId)
+                    .whereEqualTo("status", "pending")
+                    .get()
+                    .await()
+                
+                val pendingCount = pendingVisitsSnapshot.size()
+                
+                // Load completed tasks count (today)
+                val todayStart = com.google.firebase.Timestamp(
+                    java.util.Date().apply {
+                        hours = 0
+                        minutes = 0
+                        seconds = 0
+                    }
+                )
+                
+                val completedSnapshot = FirebaseManager.getInstance().firestore
+                    .collection("scheduled_visits")
+                    .whereEqualTo("healthWorkerId", userId)
+                    .whereEqualTo("status", "completed")
+                    .whereGreaterThanOrEqualTo("completedAt", todayStart)
+                    .get()
+                    .await()
+                
+                val completedCount = completedSnapshot.size()
+                
+                // Update UI
+                view.findViewById<TextView>(R.id.pendingVisitsCount)?.text = pendingCount.toString()
+                view.findViewById<TextView>(R.id.completedTasksCount)?.text = completedCount.toString()
+                
+            } catch (e: Exception) {
+                android.util.Log.e("HomeActivity", "Error loading health worker statistics", e)
+                // Keep default values (0) on error
+            }
         }
     }
 
@@ -367,7 +420,7 @@ class HomeActivity : AppCompatActivity() {
             }
             
             navProfile.setOnClickListener {
-                startActivity(Intent(this, com.example.healthsetu.sync.SyncStatusActivity::class.java))
+                startActivity(Intent(this, ProfileActivity::class.java))
             }
             
             android.util.Log.d("HomeActivity", "Bottom navigation setup complete")

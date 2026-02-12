@@ -77,6 +77,24 @@ service cloud.firestore {
       allow delete: if false; // Health records cannot be deleted for audit purposes
     }
     
+    // Health records collection (using underscore naming convention)
+    match /health_records/{recordId} {
+      // Patients can read their own records. Medical professionals can read all.
+      allow read: if isAuthenticated() && (resource.data.patientId == request.auth.uid || isMedicalProfessional());
+      // Only Medical Professionals can create/update health records.
+      allow create, update: if isMedicalProfessional();
+      allow delete: if false; // Health records cannot be deleted for audit purposes
+    }
+    
+    // Health alerts collection - notifications and health warnings
+    match /health_alerts/{alertId} {
+      // Users can read their own alerts. Medical professionals can read all.
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isMedicalProfessional());
+      // Medical professionals and authenticated users can create/update alerts
+      allow create, update: if isAuthenticated();
+      allow delete: if false; // Alerts cannot be deleted for audit purposes
+    }
+    
     // Visits collection - appointment and checkup records
     match /visits/{visitId} {
       // Patients can read/write their own visits (booking). Medical professionals can read/write all.

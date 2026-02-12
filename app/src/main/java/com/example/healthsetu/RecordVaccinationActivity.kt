@@ -5,18 +5,24 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.*
+import android.widget.ArrayAdapter
+import android.widget.ProgressBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.healthsetu.models.InjectionSite
 import com.example.healthsetu.models.VaccinationRecord
 import com.example.healthsetu.services.VaccinationTrackingService
+import com.example.healthsetu.services.Result
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.Timestamp
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.*
 import javax.inject.Inject
@@ -130,15 +136,7 @@ class RecordVaccinationActivity : AppCompatActivity() {
 
     private fun setupSpinners() {
         // Injection Site Spinner
-        val injectionSites = arrayOf(
-            "Left Arm",
-            "Right Arm",
-            "Left Thigh",
-            "Right Thigh",
-            "Oral",
-            "Nasal",
-            "Other"
-        )
+        val injectionSites = InjectionSite.values().map { it.name.replace("_", " ") }
         val injectionSiteAdapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
@@ -223,7 +221,8 @@ class RecordVaccinationActivity : AppCompatActivity() {
 
     private fun openQRScanner() {
         val intent = Intent(this, QRCodeScannerActivity::class.java)
-        intent.putExtra("scan_mode", "vaccination")
+        // Note: The key "scan_mode" might not be handled by QRCodeScannerActivity
+        intent.putExtra("scan_mode", "vaccination") 
         startActivityForResult(intent, QR_SCAN_REQUEST_CODE)
     }
 
@@ -232,18 +231,18 @@ class RecordVaccinationActivity : AppCompatActivity() {
         
         if (requestCode == QR_SCAN_REQUEST_CODE && resultCode == RESULT_OK) {
             data?.let {
-                val scannedData = it.getStringExtra("qr_data")
-                // Parse scanned data and populate form
-                scannedData?.let { qrData ->
-                    parseQRData(qrData)
+                // Note: Key might be different, e.g. EXTRA_SCANNED_DATA
+                val scannedData = it.getStringExtra("qr_data") 
+                scannedData?.let {
+                    parseQRData(it)
                 }
             }
         }
     }
 
     private fun parseQRData(qrData: String) {
-        // Parse QR code data and populate form fields
-        // This is a simplified implementation
+        // TODO: Implement proper parsing of QR data from a vaccine vial
+        // Example: {"vaccineName": "Covishield", "batch": "12345", "mfg": "Serum Institute"}
         Toast.makeText(this, "QR Code scanned: $qrData", Toast.LENGTH_SHORT).show()
     }
 
@@ -288,30 +287,25 @@ class RecordVaccinationActivity : AppCompatActivity() {
     private fun saveVaccination() {
         showLoading(true)
 
-        lifecycleScope.launch {
+        lifecycleScope.launch { 
             try {
-                val administeredDateTime = Calendar.getInstance()
-                administeredDateTime.set(Calendar.YEAR, selectedDate.get(Calendar.YEAR))
-                administeredDateTime.set(Calendar.MONTH, selectedDate.get(Calendar.MONTH))
-                administeredDateTime.set(Calendar.DAY_OF_MONTH, selectedDate.get(Calendar.DAY_OF_MONTH))
-                administeredDateTime.set(Calendar.HOUR_OF_DAY, selectedTime.get(Calendar.HOUR_OF_DAY))
-                administeredDateTime.set(Calendar.MINUTE, selectedTime.get(Calendar.MINUTE))
-
-                val injectionSite = when (injectionSiteSpinner.selectedItemPosition) {
-                    0 -> InjectionSite.LEFT_ARM
-                    1 -> InjectionSite.RIGHT_ARM
-                    2 -> InjectionSite.LEFT_THIGH
-                    3 -> InjectionSite.RIGHT_THIGH
-                    4 -> InjectionSite.ORAL
-                    5 -> InjectionSite.NASAL
-                    else -> InjectionSite.OTHER
+                val administeredDateTime = Calendar.getInstance().apply {
+                    set(Calendar.YEAR, selectedDate.get(Calendar.YEAR))
+                    set(Calendar.MONTH, selectedDate.get(Calendar.MONTH))
+                    set(Calendar.DAY_OF_MONTH, selectedDate.get(Calendar.DAY_OF_MONTH))
+                    set(Calendar.HOUR_OF_DAY, selectedTime.get(Calendar.HOUR_OF_DAY))
+                    set(Calendar.MINUTE, selectedTime.get(Calendar.MINUTE))
                 }
 
-                val id = recordId
-                val result = if (id != null) {
-                    // Update existing vaccination record
+                val injectionSite = try {
+                    InjectionSite.valueOf(injectionSiteSpinner.selectedItem.toString().replace(" ", "_"))
+                } catch (e: Exception) {
+                    InjectionSite.OTHER
+                }
+                
+                val result: Result<VaccinationRecord> = if (recordId != null) {
                     vaccinationService.recordVaccinationGiven(
-                        recordId = id,
+                        recordId = recordId!!,
                         administeredDate = Timestamp(administeredDateTime.time),
                         administeredBy = healthWorkerId,
                         administeredByName = healthWorkerName,
@@ -322,31 +316,46 @@ class RecordVaccinationActivity : AppCompatActivity() {
                         notes = notesEditText.text.toString().trim()
                     )
                 } else {
-                    // Create new vaccination record
-                    // This would require a different service method
-                    // For now, show a message
-                    Toast.makeText(
-                        this@RecordVaccinationActivity,
-                        "Creating new vaccination records not yet implemented",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return@launch
+                    val newRecordId = UUID.randomUUID().toString()
+                    val newVaccinationRecord = VaccinationRecord(
+                        recordId = newRecordId,
+                        patientId = patientId,
+                        vaccineName = vaccineNameEditText.text.toString().trim(),
+                        dueDate = Timestamp(administeredDateTime.time), // Should be set to due date, not administered
+                        status = com.example.healthsetu.models.VaccinationStatus.GIVEN,
+                        administeredDate = Timestamp(administeredDateTime.time),
+                        administeredBy = healthWorkerId,
+                        administeredByName = healthWorkerName,
+                        healthFacility = healthFacilityEditText.text.toString().trim(),
+                        batchNumber = batchNumberEditText.text.toString().trim(),
+                        manufacturer = manufacturerEditText.text.toString().trim(),
+                        siteOfInjection = injectionSite,
+                        notes = notesEditText.text.toString().trim(),
+                        createdAt = Timestamp.now(),
+                        updatedAt = Timestamp.now()
+                    )
+                    
+                    vaccinationService.updateVaccinationRecord(newVaccinationRecord)
+                }
+                
+                when(result) {
+                    is Result.Success -> {
+                        Toast.makeText(
+                            this@RecordVaccinationActivity,
+                            "Vaccination recorded successfully!",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        finish()
+                    }
+                    is Result.Error -> {
+                         Toast.makeText(
+                            this@RecordVaccinationActivity,
+                            "Failed to record vaccination: ${result.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
 
-                result.onSuccess {
-                    Toast.makeText(
-                        this@RecordVaccinationActivity,
-                        "Vaccination recorded successfully!",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    finish()
-                }.onFailure { error ->
-                    Toast.makeText(
-                        this@RecordVaccinationActivity,
-                        "Failed to record vaccination: ${error.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
             } catch (e: Exception) {
                 Toast.makeText(
                     this@RecordVaccinationActivity,

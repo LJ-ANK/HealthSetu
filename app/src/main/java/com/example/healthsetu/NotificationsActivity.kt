@@ -127,17 +127,35 @@ class NotificationsActivity : AppCompatActivity() {
                 android.util.Log.d("Notifications", "Loaded ${allNotifications.size} notifications")
                 
                 filterNotifications()
+            } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+                android.util.Log.e("Notifications", "Firestore error loading notifications", e)
+                showErrorDialog(
+                    "Failed to load notifications",
+                    "Firestore error: ${e.message}\n\nPlease check your internet connection and try again."
+                )
             } catch (e: Exception) {
                 android.util.Log.e("Notifications", "Error loading notifications", e)
-                Toast.makeText(
-                    this@NotificationsActivity,
-                    "Error loading notifications: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                showErrorDialog(
+                    "Failed to load notifications",
+                    "Error: ${e.message ?: "Unknown error occurred"}\n\nPlease try again."
+                )
             } finally {
                 showLoading(false)
             }
         }
+    }
+    
+    private fun showErrorDialog(title: String, message: String) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Retry") { _, _ ->
+                loadNotifications()
+            }
+            .setNegativeButton("Close") { _, _ ->
+                finish()
+            }
+            .show()
     }
 
     private fun filterNotifications() {
