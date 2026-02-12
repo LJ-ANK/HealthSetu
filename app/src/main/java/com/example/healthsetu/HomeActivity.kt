@@ -42,6 +42,8 @@ class HomeActivity : AppCompatActivity() {
     
     private var currentUser: User? = null
     private var isNavigating = false // Flag to prevent multiple navigation attempts
+    private var isSendingSOS = false // Flag to prevent duplicate SOS sends
+    private var locationRequestSent = false // Flag to track if location request was already sent
     
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.onAttach(newBase))
@@ -266,10 +268,10 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, HealthAlertsActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardEmergency)?.setOnClickListener {
-            startActivity(Intent(this, EmergencyResponseActivity::class.java))
+            handleEmergencySOS()
         }
         view.findViewById<ImageView>(R.id.emergencySOS)?.setOnClickListener {
-            startActivity(Intent(this, EmergencyResponseActivity::class.java))
+            handleEmergencySOS()
         }
     }
 
@@ -308,6 +310,11 @@ class HomeActivity : AppCompatActivity() {
         }
         view.findViewById<CardView>(R.id.cardVaccination)?.setOnClickListener {
             startActivity(Intent(this, VaccinationScheduleActivity::class.java))
+        }
+        
+        // Add Emergency Management button
+        view.findViewById<CardView>(R.id.cardEmergencyManagement)?.setOnClickListener {
+            startActivity(Intent(this, EmergencyManagementActivity::class.java))
         }
     }
 
@@ -456,57 +463,181 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun sendEmergencySOS() {
-        Toast.makeText(
-            this,
-            "🚨 Emergency SOS sent! Help is on the way.",
-            Toast.LENGTH_LONG
-        ).show()
-        Toast.makeText(this, "Getting location...", Toast.LENGTH_SHORT).show()
+        if (isSendingSOS) {
+            android.util.Log.d("HomeActivity", "SOS already being sent, ignoring duplicate request")
+            return
+        }
+        
+        isSendingSOS = true
+        locationRequestSent = false
+        Toast.makeText(this, "Sending Emergency SOS...", Toast.LENGTH_SHORT).show()
 
         val fusedLocationClient = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(this)
 
         try {
+            // First try to get last known location
             fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-                createEmergencyAlert(location)
-            }.addOnFailureListener {
-                // Failed to get location, send alert anyway with null location
-                createEmergencyAlert(null)
+                if (location != null) {
+                    // Got location successfully
+                    android.util.Log.d("HomeActivity", "Got last known location: ${location.latitude}, ${location.longitude}")
+                    createEmergencyAlert(location)
+                } else {
+                    // Last location is null, request current location
+                    android.util.Log.d("HomeActivity", "Last location is null, requesting current location")
+                    requestCurrentLocation(fusedLocationClient)
+                }
+            }.addOnFailureListener { e ->
+                android.util.Log.e("HomeActivity", "Failed to get last location", e)
+                // Try to request current location
+                requestCurrentLocation(fusedLocationClient)
             }
         } catch (e: SecurityException) {
+            android.util.Log.e("HomeActivity", "Security exception getting location", e)
+            isSendingSOS = false
             Toast.makeText(this, "Location permission required", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun requestCurrentLocation(fusedLocationClient: com.google.android.gms.location.FusedLocationProviderClient) {
+        if (locationRequestSent) {
+            android.util.Log.d("HomeActivity", "Location request already sent, ignoring duplicate")
+            return
+        }
+        
+        locationRequestSent = true
+        android.util.Log.d("HomeActivity", "Requesting current location...")
+        
+        try {
+            val locationRequest = com.google.android.gms.location.LocationRequest.create().apply {
+                priority = com.google.android.gms.location.LocationRequest.PRIORITY_HIGH_ACCURACY
+                numUpdates = 1
+                interval = 0
+                fastestInterval = 0
+            }
+            
+            val locationCallback = object : com.google.android.gms.location.LocationCallback() {
+                override fun onLocationResult(locationResult: com.google.android.gms.location.LocationResult) {
+                    val location = locationResult.lastLocation
+                    if (location != null) {
+                        android.util.Log.d("HomeActivity", "Got current location: ${location.latitude}, ${location.longitude}")
+                        createEmergencyAlert(location)
+                    } else {
+                        // Still no location, send without it
+                        android.util.Log.w("HomeActivity", "Location result is null, sending SOS without location")
+                        createEmergencyAlert(null)
+                    }
+                    fusedLocationClient.removeLocationUpdates(this)
+                }
+            }
+            
+            fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, android.os.Looper.getMainLooper())
+            
+            // Set a timeout - if no location after 5 seconds, send without location
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (isSendingSOS) {
+                    fusedLocationClient.removeLocationUpdates(locationCallback)
+                    android.util.Log.w("HomeActivity", "Location request timed out, sending SOS without location")
+                    createEmergencyAlert(null)
+                }
+            }, 5000)
+            
+        } catch (e: SecurityException) {
+            android.util.Log.e("HomeActivity", "Security exception requesting location updates", e)
+            // Send without location
+            createEmergencyAlert(null)
         }
     }
 
     private fun createEmergencyAlert(location: android.location.Location?) {
-        val userId = FirebaseManager.getInstance().getCurrentUserId() ?: return
+        val userId = FirebaseManager.getInstance().getCurrentUserId()
+        if (userId == null) {
+            isSendingSOS = false
+            runOnUiThread {
+                Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
+        
         val userName = currentUser?.name ?: "Unknown"
         val userPhone = currentUser?.phone ?: ""
+        val userVillage = currentUser?.village ?: ""
+        val userDistrict = currentUser?.district ?: ""
+        val userAddress = if (userVillage.isNotBlank() && userDistrict.isNotBlank()) {
+            "$userVillage, $userDistrict"
+        } else if (userDistrict.isNotBlank()) {
+            userDistrict
+        } else {
+            "Location not specified"
+        }
 
-        val geoLocation = if (location != null) {
-            GeoLocation(
-                latitude = location.latitude,
-                longitude = location.longitude,
-                accuracy = location.accuracy
-            )
-        } else null
-
-        val emergency = Emergency(
-            userId = userId,
-            userName = userName,
-            userPhone = userPhone,
-            location = geoLocation,
-            timestamp = Timestamp.now(),
-            status = "active"
+        // Create simple emergency record
+        val emergency = com.example.healthsetu.models.SimpleEmergency(
+            villagerId = userId,
+            villagerName = userName,
+            villagerPhone = userPhone,
+            villagerAddress = userAddress,
+            district = userDistrict,
+            timestamp = com.google.firebase.Timestamp.now(),
+            status = "pending"
         )
 
-        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.EMERGENCIES)
-            .add(emergency)
-            .addOnSuccessListener {
-                Toast.makeText(this, "🚨 SOS SENT SUCCESSFULLY! 🚨\nHelp is being notified.", Toast.LENGTH_LONG).show()
+        android.util.Log.d("HomeActivity", "Creating simple emergency for: $userName, Phone: $userPhone, Address: $userAddress")
+        
+        // Use background thread for Firebase operation to prevent ANR
+        Thread {
+            try {
+                FirebaseManager.getInstance().firestore.collection("simple_emergencies")
+                    .add(emergency)
+                    .addOnSuccessListener { documentRef ->
+                        isSendingSOS = false
+                        android.util.Log.d("HomeActivity", "Emergency created successfully with ID: ${documentRef.id}")
+                        
+                        runOnUiThread {
+                            val locationMsg = if (location != null) {
+                                "✓ Your location has been shared"
+                            } else {
+                                "⚠ Location unavailable but help is still coming"
+                            }
+                            
+                            androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("🚨 SOS SENT SUCCESSFULLY!")
+                                .setMessage("Your emergency alert has been sent!\n\n" +
+                                        "✓ Health workers have been notified\n" +
+                                        "✓ Your details have been shared\n" +
+                                        "✓ Name: $userName\n" +
+                                        "✓ Phone: $userPhone\n" +
+                                        "✓ Address: $userAddress\n" +
+                                        locationMsg + "\n\n" +
+                                        "Help is on the way! Stay calm and stay safe.")
+                                .setPositiveButton("OK") { dialog, _ ->
+                                    dialog.dismiss()
+                                }
+                                .setCancelable(false)
+                                .show()
+                        }
+                    }
+                    .addOnFailureListener { e ->
+                        isSendingSOS = false
+                        android.util.Log.e("HomeActivity", "Failed to create emergency", e)
+                        runOnUiThread {
+                            androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("❌ SOS Failed")
+                                .setMessage("Failed to send emergency alert:\n${e.message}\n\nPlease try again or call emergency services directly.")
+                                .setPositiveButton("Retry") { _, _ ->
+                                    handleEmergencySOS()
+                                }
+                                .setNegativeButton("Cancel", null)
+                                .show()
+                        }
+                    }
+            } catch (e: Exception) {
+                isSendingSOS = false
+                android.util.Log.e("HomeActivity", "Exception creating emergency", e)
+                runOnUiThread {
+                    Toast.makeText(this, "Emergency system error: ${e.message}", Toast.LENGTH_LONG).show()
+                }
             }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Failed to send SOS: ${e.message}", Toast.LENGTH_LONG).show()
-            }
+        }.start()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

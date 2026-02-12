@@ -16,6 +16,9 @@
     <!-- SMS permissions for Emergency fallback (Requirement 4.5) -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    
+    <!-- Vibrate permission for emergency notifications -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".HealthSetuApplication"
@@ -141,6 +144,14 @@
             android:exported="false"
             android:theme="@style/Theme.HealthSetu"
             android:label="Emergency Response"
+            android:parentActivityName=".HomeActivity" />
+
+        <!-- Emergency Management Activity -->
+        <activity
+            android:name=".EmergencyManagementActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Emergency Management"
             android:parentActivityName=".HomeActivity" />
 
         <!-- Vaccination Schedule Activity -->

@@ -399,4 +399,35 @@
     <string name="export_pdf">Export PDF</string>
     <string name="share_report">Share Report</string>
     <string name="invalid_date_range">Start date must be before end date</string>
+
+    <!-- Home Visit Request -->
+    <string name="request_home_visit">Request Home Visit</string>
+    <string name="request_home_visit_subtitle">Schedule a health worker visit to your home</string>
+    <string name="select_health_worker">Select Health Worker</string>
+    <string name="no_health_workers_found">No health workers available</string>
+    <string name="reason_for_visit">Reason for Visit</string>
+    <string name="submit_request">Submit Request</string>
+    
+    <!-- Doctor Selection -->
+    <string name="select_doctor">Select Doctor</string>
+    <string name="search_doctor">Search doctor by name or specialization</string>
+    <string name="no_doctors_found">No doctors found</string>
+    <string name="search_health_worker">Search health worker by name</string>
+
+    <!-- Home Visit Request Reasons -->
+    <string name="select_reason">Select reason for visit</string>
+    <string name="reason_general_checkup">General Health Checkup</string>
+    <string name="reason_fever_illness">Fever / Illness</string>
+    <string name="reason_bp_sugar_check">BP / Sugar Check</string>
+    <string name="reason_vaccination">Vaccination</string>
+    <string name="reason_elderly_care">Elderly Care</string>
+    <string name="reason_pregnancy_care">Pregnancy Care</string>
+    <string name="reason_child_health">Child Health</string>
+    <string name="reason_other">Other</string>
+    
+    <!-- Home Visit Request Messages -->
+    <string name="selected_hw_label">Selected: %1$s</string>
+    <string name="request_sent_success">Home visit request sent successfully!</string>
+    <string name="request_sent_failed">Failed to send request: %1$s</string>
+
 </resources>

@@ -157,6 +157,7 @@ class FirebaseManager private constructor() {
         const val DATA_CONFLICTS = "dataConflicts"
         const val HEALTHCARE_FACILITIES = "healthcareFacilities"
         const val APPOINTMENTS = "appointments"
+        const val HOME_VISIT_REQUESTS = "homeVisitRequests"
         
         // Legacy support
         const val REGISTERED_USERS = "registeredUsers" // Main collection for user profiles

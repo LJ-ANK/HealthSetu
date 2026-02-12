@@ -111,6 +111,14 @@ service cloud.firestore {
       allow delete: if false; // Emergency records cannot be deleted
     }
     
+    // Simple emergencies collection - simplified emergency system
+    match /simple_emergencies/{emergencyId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated(); // Anyone can create emergency alerts
+      allow update: if isAuthenticated() && isMedicalProfessional(); // Only medical staff can update status
+      allow delete: if false; // Emergency records cannot be deleted
+    }
+    
     // Outbreak alerts collection - disease surveillance and early warnings
     match /outbreakAlerts/{alertId} {
       allow read: if isAuthenticated();

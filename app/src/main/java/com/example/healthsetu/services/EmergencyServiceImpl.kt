@@ -21,6 +21,8 @@ import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -64,15 +66,16 @@ class EmergencyServiceImpl @Inject constructor(
         additionalNotes: String?
     ): Result<EmergencyResponse> {
         return try {
-            // Get current location
+            android.util.Log.d("EmergencyService", "Triggering SOS for patient: $patientId")
+            
+            // Get current location (can be null)
             val locationResult = getCurrentLocation()
-            if (locationResult is Result.Error) {
-                return Result.Error(
-                    locationResult.exception,
-                    "Failed to get location: ${locationResult.message}"
-                )
+            val location = if (locationResult is Result.Success) {
+                locationResult.data
+            } else {
+                android.util.Log.w("EmergencyService", "Location unavailable, continuing without it")
+                null
             }
-            val location = (locationResult as Result.Success).data
             
             // Get emergency medical information
             val medicalInfoResult = getEmergencyMedicalInfo(patientId)
@@ -109,20 +112,40 @@ class EmergencyServiceImpl @Inject constructor(
             // Save to Firestore
             saveEmergencyToFirestore(emergencyAlert)
             
-            // Notify emergency contacts
-            val contactNotificationResult = notifyEmergencyContacts(alertId, patientId, location)
+            // Notify emergency contacts (location optional)
+            val contactNotificationResult = if (location != null) {
+                notifyEmergencyContacts(alertId, patientId, location)
+            } else {
+                android.util.Log.w("EmergencyService", "Skipping contact notification due to no location")
+                Result.Success(NotificationResult(
+                    totalContacts = 0,
+                    successfulNotifications = 0,
+                    failedNotifications = 0,
+                    notificationIds = emptyList()
+                ))
+            }
             val notifiedContacts = if (contactNotificationResult is Result.Success) {
                 contactNotificationResult.data.successfulNotifications
             } else 0
             
-            // Notify nearby health workers
-            val healthWorkerNotificationResult = notifyNearbyHealthWorkers(alertId, location)
+            // Notify nearby health workers (location optional)
+            val healthWorkerNotificationResult = if (location != null) {
+                notifyNearbyHealthWorkers(alertId, location)
+            } else {
+                android.util.Log.w("EmergencyService", "Skipping health worker notification due to no location")
+                Result.Success(emptyList())
+            }
             val notifiedHealthWorkers = if (healthWorkerNotificationResult is Result.Success) {
                 healthWorkerNotificationResult.data.size
             } else 0
             
-            // Find nearest facility
-            val facilitiesResult = findNearestHealthcareFacilities(location, 1)
+            // Find nearest facility (location optional)
+            val facilitiesResult = if (location != null) {
+                findNearestHealthcareFacilities(location, 1)
+            } else {
+                android.util.Log.w("EmergencyService", "Skipping facility search due to no location")
+                Result.Success(emptyList())
+            }
             val nearestFacility = if (facilitiesResult is Result.Success && facilitiesResult.data.isNotEmpty()) {
                 facilitiesResult.data.first()
             } else null
@@ -133,6 +156,8 @@ class EmergencyServiceImpl @Inject constructor(
                 val phoneNumbers = emergencyContacts.map { it.phoneNumber }
                 sendEmergencySMS(alertId, phoneNumbers)
             }
+            
+            android.util.Log.d("EmergencyService", "SOS triggered successfully! Alert ID: $alertId")
             
             val response = EmergencyResponse(
                 alertId = alertId,
@@ -146,6 +171,7 @@ class EmergencyServiceImpl @Inject constructor(
             
             Result.Success(response)
         } catch (e: Exception) {
+            android.util.Log.e("EmergencyService", "Failed to trigger SOS", e)
             Result.Error(e, "Failed to trigger SOS: ${e.message}")
         }
     }
@@ -154,7 +180,7 @@ class EmergencyServiceImpl @Inject constructor(
      * Gets the current GPS location
      * Requirement 4.1: GPS location capture
      */
-    override suspend fun getCurrentLocation(): Result<Location> {
+    override suspend fun getCurrentLocation(): Result<Location?> {
         return try {
             // Check location permission
             if (ContextCompat.checkSelfPermission(
@@ -162,35 +188,53 @@ class EmergencyServiceImpl @Inject constructor(
                     Manifest.permission.ACCESS_FINE_LOCATION
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
-                return Result.Error(
-                    SecurityException("Location permission not granted"),
-                    "Location permission is required for emergency services"
-                )
+                android.util.Log.w("EmergencyService", "Location permission not granted, returning null location")
+                // Return null location instead of error - location is optional
+                return Result.Success(null)
             }
             
-            // Get current location with high accuracy
-            val cancellationTokenSource = CancellationTokenSource()
-            val location = fusedLocationClient.getCurrentLocation(
-                Priority.PRIORITY_HIGH_ACCURACY,
-                cancellationTokenSource.token
-            ).await()
-            
-            if (location != null) {
-                Result.Success(location)
-            } else {
-                // Fallback to last known location
-                val lastLocation = fusedLocationClient.lastLocation.await()
-                if (lastLocation != null) {
-                    Result.Success(lastLocation)
-                } else {
-                    Result.Error(
-                        Exception("Location unavailable"),
-                        "Unable to determine current location"
-                    )
+            try {
+                // Get current location with high accuracy
+                val cancellationTokenSource = CancellationTokenSource()
+                val location = withTimeout(5000) {
+                    fusedLocationClient.getCurrentLocation(
+                        Priority.PRIORITY_HIGH_ACCURACY,
+                        cancellationTokenSource.token
+                    ).await()
                 }
+                
+                if (location != null) {
+                    android.util.Log.d("EmergencyService", "Got current location: ${location.latitude}, ${location.longitude}")
+                    return Result.Success(location)
+                }
+            } catch (e: TimeoutCancellationException) {
+                android.util.Log.w("EmergencyService", "Location request timed out, trying last location")
+            } catch (e: Exception) {
+                android.util.Log.w("EmergencyService", "Failed to get current location: ${e.message}, trying last location")
             }
+            
+            // Fallback to last known location
+            try {
+                val lastLocation = withTimeout(2000) {
+                    fusedLocationClient.lastLocation.await()
+                }
+                if (lastLocation != null) {
+                    android.util.Log.d("EmergencyService", "Got last known location: ${lastLocation.latitude}, ${lastLocation.longitude}")
+                    return Result.Success(lastLocation)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("EmergencyService", "Failed to get last location: ${e.message}")
+            }
+            
+            // No location available - return null instead of error
+            // Emergency can still be sent without location
+            android.util.Log.w("EmergencyService", "No location available, continuing without location")
+            Result.Success(null)
+            
         } catch (e: Exception) {
-            Result.Error(e, "Failed to get location: ${e.message}")
+            android.util.Log.e("EmergencyService", "Exception in getCurrentLocation", e)
+            // Return null location instead of error - location is optional
+            Result.Success(null)
         }
     }
     
@@ -526,12 +570,17 @@ class EmergencyServiceImpl @Inject constructor(
             val activeAlerts = emergencyAlertDao.getActiveAlerts()
             
             val alertsInArea = activeAlerts.filter { entity ->
-                val alertLocation = Location("").apply {
-                    latitude = entity.latitude
-                    longitude = entity.longitude
+                // Skip if location is not available
+                if (entity.latitude == null || entity.longitude == null) {
+                    false
+                } else {
+                    val alertLocation = Location("").apply {
+                        latitude = entity.latitude
+                        longitude = entity.longitude
+                    }
+                    val distance = location.distanceTo(alertLocation) / 1000.0
+                    distance <= radius
                 }
-                val distance = location.distanceTo(alertLocation) / 1000.0
-                distance <= radius
             }
             
             Result.Success(alertsInArea.map { it.toEmergencyAlert() })
@@ -650,16 +699,23 @@ class EmergencyServiceImpl @Inject constructor(
     
     private suspend fun saveEmergencyToFirestore(alert: EmergencyAlert) {
         try {
-            val data = mapOf(
+            val data = mutableMapOf<String, Any?>(
                 "alertId" to alert.alertId,
-                "patientId" to alert.patientId,
-                "location" to GeoPoint(alert.location.latitude, alert.location.longitude),
+                "patientId" to alert.patientId
+            )
+            
+            // Only add location if available
+            if (alert.location != null) {
+                data["location"] = GeoPoint(alert.location.latitude, alert.location.longitude)
+            }
+            
+            data.putAll(mapOf(
                 "emergencyType" to alert.emergencyType.name,
                 "medicalSummary" to gson.toJson(alert.medicalSummary),
                 "triggeredAt" to alert.triggeredAt,
                 "status" to alert.status.name,
                 "notes" to alert.notes
-            )
+            ))
             
             firestore.collection(COLLECTION_EMERGENCIES)
                 .document(alert.alertId)
@@ -744,10 +800,15 @@ class EmergencyServiceImpl @Inject constructor(
             )
         }
         
-        val location = Location("").apply {
-            latitude = this@toEmergencyAlert.latitude
-            longitude = this@toEmergencyAlert.longitude
-            accuracy = this@toEmergencyAlert.locationAccuracy ?: 0f
+        // Create location only if lat/long are available
+        val location = if (this@toEmergencyAlert.latitude != null && this@toEmergencyAlert.longitude != null) {
+            Location("").apply {
+                latitude = this@toEmergencyAlert.latitude
+                longitude = this@toEmergencyAlert.longitude
+                accuracy = this@toEmergencyAlert.locationAccuracy ?: 0f
+            }
+        } else {
+            null
         }
         
         return EmergencyAlert(
@@ -769,9 +830,9 @@ class EmergencyServiceImpl @Inject constructor(
         return EmergencyAlertEntity(
             alertId = alertId,
             patientId = patientId,
-            latitude = location.latitude,
-            longitude = location.longitude,
-            locationAccuracy = location.accuracy,
+            latitude = location?.latitude,
+            longitude = location?.longitude,
+            locationAccuracy = location?.accuracy,
             emergencyType = emergencyType.name,
             medicalSummary = gson.toJson(medicalSummary),
             triggeredAt = triggeredAt,

@@ -35,10 +35,10 @@ data class EmergencyAlertEntity(
     val patientId: String,
     
     @ColumnInfo(name = "latitude")
-    val latitude: Double,
+    val latitude: Double?,  // Nullable - location is optional
     
     @ColumnInfo(name = "longitude")
-    val longitude: Double,
+    val longitude: Double?,  // Nullable - location is optional
     
     @ColumnInfo(name = "location_accuracy")
     val locationAccuracy: Float?,

@@ -107,7 +107,7 @@ class SMSServiceImpl @Inject constructor(
     override suspend fun sendEmergencyAlert(
         emergencyAlertId: String,
         medicalInfo: EmergencyMedicalInfo,
-        location: Location,
+        location: Location?,  // Nullable - location is optional
         phoneNumbers: List<String>
     ): Result<SMSDeliveryResult> {
         return try {
@@ -271,7 +271,7 @@ class SMSServiceImpl @Inject constructor(
      */
     override fun compressEmergencyData(
         medicalInfo: EmergencyMedicalInfo,
-        location: Location,
+        location: Location?,  // Nullable - location is optional
         emergencyType: String
     ): String {
         val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -309,11 +309,14 @@ class SMSServiceImpl @Inject constructor(
             parts.add("Meds:$medsStr")
         }
         
-        // Location (GPS coordinates)
-        parts.add("Loc:${String.format("%.4f", location.latitude)},${String.format("%.4f", location.longitude)}")
-        
-        // Google Maps link (shortened)
-        parts.add("Map:maps.google.com/?q=${location.latitude},${location.longitude}")
+        // Location (GPS coordinates) - only if available
+        if (location != null) {
+            parts.add("Loc:${String.format("%.4f", location.latitude)},${String.format("%.4f", location.longitude)}")
+            // Google Maps link (shortened)
+            parts.add("Map:maps.google.com/?q=${location.latitude},${location.longitude}")
+        } else {
+            parts.add("Loc:UNAVAILABLE")
+        }
         
         // Time
         parts.add("Time:$time")
