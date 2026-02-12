@@ -491,11 +491,69 @@ class HealthCardActivity : AppCompatActivity() {
                          generateBasicPdf(user!!)
                      }
                 }
-                Toast.makeText(this@HealthCardActivity, "PDF saved to Downloads folder", Toast.LENGTH_LONG).show()
+                
+                // Show success dialog with option to view PDF
+                runOnUiThread {
+                    androidx.appcompat.app.AlertDialog.Builder(this@HealthCardActivity)
+                        .setTitle("PDF Generated Successfully")
+                        .setMessage("Health card PDF has been saved to:\n\n${pdfFile.absolutePath}")
+                        .setPositiveButton("Open PDF") { _, _ ->
+                            openPdfFile(pdfFile)
+                        }
+                        .setNegativeButton("Close", null)
+                        .show()
+                }
             } catch (e: Exception) {
                 android.util.Log.e("HealthCardActivity", "Error generating PDF", e)
                 Toast.makeText(this@HealthCardActivity, "Failed to generate PDF: ${e.message}", Toast.LENGTH_LONG).show()
             }
+        }
+    }
+    
+    private fun openPdfFile(file: java.io.File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "${packageName}.fileprovider",
+                file
+            )
+            
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            
+            try {
+                startActivity(intent)
+            } catch (e: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, "No PDF viewer app found. Please install a PDF reader.", Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("HealthCardActivity", "Error opening PDF", e)
+            Toast.makeText(this, "Error opening PDF: ${e.message}\n\nFile location: ${file.absolutePath}", Toast.LENGTH_LONG).show()
+        }
+    }
+    
+    private fun sharePdfFile(file: java.io.File) {
+        try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this,
+                "${packageName}.fileprovider",
+                file
+            )
+            
+            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                putExtra(android.content.Intent.EXTRA_SUBJECT, "HealthSetu Digital Health Card")
+                putExtra(android.content.Intent.EXTRA_TEXT, "Sharing my digital health card")
+                flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
+            
+            startActivity(android.content.Intent.createChooser(intent, "Share Health Card PDF"))
+        } catch (e: Exception) {
+            android.util.Log.e("HealthCardActivity", "Error sharing PDF", e)
+            Toast.makeText(this, "Error sharing PDF: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -540,28 +598,78 @@ class HealthCardActivity : AppCompatActivity() {
         val canvas = page.canvas
         val paint = android.graphics.Paint()
         
-        // Simple PDF generation logic matching DetailedHealthCardActivity style roughly
+        // Header
         paint.textSize = 24f
         paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
         canvas.drawText("HealthSetu Digital Health Card", 50f, 50f, paint)
         
-        paint.textSize = 16f
-        paint.typeface = android.graphics.Typeface.DEFAULT
+        // Personal Information
+        paint.textSize = 18f
+        paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
         var y = 100f
+        canvas.drawText("Personal Information", 50f, y, paint); y += 35f
         
-        canvas.drawText("Name: ${profile.personalInfo.name}", 50f, y, paint); y += 30f
-        canvas.drawText("ID: ${profile.id}", 50f, y, paint); y += 30f
-        canvas.drawText("Phone: ${profile.personalInfo.phoneNumber}", 50f, y, paint); y += 30f
-        canvas.drawText("Blood Group: ${profile.healthCard.bloodGroup.name}", 50f, y, paint); y += 30f
+        paint.textSize = 14f
+        paint.typeface = android.graphics.Typeface.DEFAULT
+        canvas.drawText("Name: ${profile.personalInfo.name}", 50f, y, paint); y += 25f
+        canvas.drawText("Age: ${profile.personalInfo.age} years", 50f, y, paint); y += 25f
+        canvas.drawText("Gender: ${profile.personalInfo.gender.name}", 50f, y, paint); y += 25f
+        canvas.drawText("Phone: ${profile.personalInfo.phoneNumber}", 50f, y, paint); y += 25f
+        canvas.drawText("Address: ${profile.personalInfo.address}", 50f, y, paint); y += 25f
+        canvas.drawText("Village: ${profile.personalInfo.village}", 50f, y, paint); y += 25f
+        canvas.drawText("District: ${profile.personalInfo.district}", 50f, y, paint); y += 25f
+        canvas.drawText("Blood Group: ${profile.healthCard.bloodGroup.name}", 50f, y, paint); y += 35f
         
+        // Allergies
         if (profile.healthCard.allergies.isNotEmpty()) {
-             y += 20f
+             paint.textSize = 18f
              paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
-             canvas.drawText("Allergies:", 50f, y, paint); y += 30f
+             canvas.drawText("Allergies", 50f, y, paint); y += 30f
+             paint.textSize = 14f
              paint.typeface = android.graphics.Typeface.DEFAULT
              profile.healthCard.allergies.forEach { 
-                 canvas.drawText("- ${it.name}", 70f, y, paint); y += 25f
+                 canvas.drawText("• ${it.name} (${it.severity.name})", 70f, y, paint); y += 22f
              }
+             y += 15f
+        }
+        
+        // Chronic Conditions
+        if (profile.healthCard.chronicConditions.isNotEmpty()) {
+             paint.textSize = 18f
+             paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+             canvas.drawText("Chronic Conditions", 50f, y, paint); y += 30f
+             paint.textSize = 14f
+             paint.typeface = android.graphics.Typeface.DEFAULT
+             profile.healthCard.chronicConditions.forEach { 
+                 canvas.drawText("• ${it.name} (${it.severity.name})", 70f, y, paint); y += 22f
+             }
+             y += 15f
+        }
+        
+        // Current Medications
+        if (profile.healthCard.currentMedications.isNotEmpty()) {
+             paint.textSize = 18f
+             paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+             canvas.drawText("Current Medications", 50f, y, paint); y += 30f
+             paint.textSize = 14f
+             paint.typeface = android.graphics.Typeface.DEFAULT
+             profile.healthCard.currentMedications.take(5).forEach { 
+                 canvas.drawText("• ${it.name} - ${it.dosage}", 70f, y, paint); y += 22f
+             }
+             y += 15f
+        }
+        
+        // Emergency Contact
+        if (profile.emergencyContacts.isNotEmpty()) {
+             val contact = profile.emergencyContacts.first()
+             paint.textSize = 18f
+             paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+             canvas.drawText("Emergency Contact", 50f, y, paint); y += 30f
+             paint.textSize = 14f
+             paint.typeface = android.graphics.Typeface.DEFAULT
+             canvas.drawText("Name: ${contact.name}", 50f, y, paint); y += 22f
+             canvas.drawText("Relationship: ${contact.relationship.name}", 50f, y, paint); y += 22f
+             canvas.drawText("Phone: ${contact.phoneNumber}", 50f, y, paint); y += 22f
         }
         
         pdfDocument.finishPage(page)

@@ -121,6 +121,27 @@ class SyncManagerImpl @Inject constructor(
     override suspend fun syncAllPendingChanges(): SyncResult {
         return withContext(Dispatchers.IO) {
             val startTime = System.currentTimeMillis()
+            
+            // Check connectivity first
+            val isConnected = try {
+                connectivityMonitor.isConnected()
+            } catch (e: Exception) {
+                android.util.Log.e("SyncManagerImpl", "Error checking connectivity", e)
+                false
+            }
+            
+            if (!isConnected) {
+                android.util.Log.w("SyncManagerImpl", "Cannot sync: device is offline")
+                return@withContext SyncResult(
+                    success = false,
+                    syncedOperations = 0,
+                    failedOperations = 0,
+                    errors = listOf(SyncError("", "ALL", SyncOperation.UPDATE, "Device is offline", null, 0, System.currentTimeMillis())),
+                    duration = System.currentTimeMillis() - startTime,
+                    timestamp = System.currentTimeMillis()
+                )
+            }
+            
             updateSyncStatus { it.copy(isSyncing = true) }
             
             try {
@@ -155,6 +176,7 @@ class SyncManagerImpl @Inject constructor(
                 
                 combinedResult
             } catch (e: Exception) {
+                android.util.Log.e("SyncManagerImpl", "Error during sync", e)
                 updateSyncStatus { it.copy(isSyncing = false) }
                 SyncResult(
                     success = false,
@@ -197,13 +219,33 @@ class SyncManagerImpl @Inject constructor(
     }
     
     override suspend fun getSyncStatus(): SyncStatus {
-        val pendingCount = syncQueueDao.getTotalSyncOperationCount()
-        val failedCount = syncQueueDao.getFailedSyncOperationCount()
-        return _syncStatus.value.copy(
-            isConnected = connectivityMonitor.isConnected(),
-            pendingOperations = pendingCount,
-            failedOperations = failedCount
-        )
+        return try {
+            val pendingCount = syncQueueDao.getTotalSyncOperationCount()
+            val failedCount = syncQueueDao.getFailedSyncOperationCount()
+            val isConnected = try {
+                connectivityMonitor.isConnected()
+            } catch (e: Exception) {
+                android.util.Log.e("SyncManagerImpl", "Error checking connectivity", e)
+                false
+            }
+            
+            _syncStatus.value.copy(
+                isConnected = isConnected,
+                pendingOperations = pendingCount,
+                failedOperations = failedCount
+            )
+        } catch (e: Exception) {
+            android.util.Log.e("SyncManagerImpl", "Error getting sync status from database", e)
+            // Return current status without database updates
+            val isConnected = try {
+                connectivityMonitor.isConnected()
+            } catch (ex: Exception) {
+                android.util.Log.e("SyncManagerImpl", "Error checking connectivity in fallback", ex)
+                false
+            }
+            
+            _syncStatus.value.copy(isConnected = isConnected)
+        }
     }
     
     override fun observeConnectivityChanges(): Flow<ConnectivityStatus> {

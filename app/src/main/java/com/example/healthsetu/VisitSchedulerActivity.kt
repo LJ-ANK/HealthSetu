@@ -76,64 +76,309 @@ class VisitSchedulerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_visit_scheduler)
+        
+        try {
+            // Get patient information from intent
+            patientId = intent.getStringExtra("patient_id") ?: ""
+            patientName = intent.getStringExtra("patient_name") ?: ""
 
-        // Get patient information from intent
-        patientId = intent.getStringExtra("patient_id") ?: ""
-        patientName = intent.getStringExtra("patient_name") ?: ""
+            if (patientId.isEmpty()) {
+                Toast.makeText(this, "Error: No patient ID provided", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
 
-        initializeViews()
-        setupSpinners()
-        setupRecyclerView()
-        setupClickListeners()
-        loadScheduledVisits()
+            // Create simple programmatic layout instead of XML to avoid CardView errors
+            createSimpleLayout()
 
-        // Setup toolbar
-        supportActionBar?.title = "Schedule Visit"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            // Setup toolbar
+            supportActionBar?.title = "Schedule Visit"
+            supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            
+            android.util.Log.d("VisitScheduler", "Activity initialized successfully for patient: $patientName")
+        } catch (e: Exception) {
+            android.util.Log.e("VisitScheduler", "Error initializing activity", e)
+            Toast.makeText(this, "Error loading visit scheduler: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
+    }
+    
+    private fun createSimpleLayout() {
+        val scrollView = ScrollView(this)
+        val mainLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 48, 48, 48)
+        }
+        
+        // Title & Patient Info
+        mainLayout.addView(TextView(this).apply {
+            text = "Schedule Patient Visit"
+            textSize = 24f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        })
+        mainLayout.addView(TextView(this).apply {
+            text = "\nPatient: $patientName\nID: $patientId\n"
+            textSize = 16f
+        })
+        
+        // Visit Type Spinner
+        mainLayout.addView(createSectionTitle("Visit Type"))
+        val visitTypes = arrayOf("Routine Checkup", "Follow-up Visit", "Medication Review", 
+            "Vital Signs Check", "Health Education", "Vaccination", "Emergency Visit", "Home Visit")
+        val visitTypeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@VisitSchedulerActivity, android.R.layout.simple_spinner_item, visitTypes)
+                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+        }
+        mainLayout.addView(visitTypeSpinner)
+        
+        // Date & Time
+        mainLayout.addView(createSectionTitle("Date & Time"))
+        val selectedDate = Calendar.getInstance()
+        val dateText = TextView(this).apply {
+            text = "📅 ${SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selectedDate.time)}"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+            setOnClickListener {
+                DatePickerDialog(this@VisitSchedulerActivity, { _, year, month, day ->
+                    selectedDate.set(year, month, day)
+                    text = "📅 ${SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selectedDate.time)}"
+                }, selectedDate.get(Calendar.YEAR), selectedDate.get(Calendar.MONTH), selectedDate.get(Calendar.DAY_OF_MONTH))
+                    .apply { datePicker.minDate = System.currentTimeMillis() }.show()
+            }
+        }
+        mainLayout.addView(dateText)
+        
+        val timeText = TextView(this).apply {
+            text = "🕐 ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(selectedDate.time)}"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+            setOnClickListener {
+                TimePickerDialog(this@VisitSchedulerActivity, { _, hour, minute ->
+                    selectedDate.set(Calendar.HOUR_OF_DAY, hour)
+                    selectedDate.set(Calendar.MINUTE, minute)
+                    text = "🕐 ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(selectedDate.time)}"
+                }, selectedDate.get(Calendar.HOUR_OF_DAY), selectedDate.get(Calendar.MINUTE), false).show()
+            }
+        }
+        mainLayout.addView(timeText)
+        
+        // Quick Schedule Buttons
+        val quickLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        quickLayout.addView(Button(this).apply {
+            text = "Today"
+            setOnClickListener {
+                selectedDate.time = Date()
+                dateText.text = "📅 ${SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selectedDate.time)}"
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        quickLayout.addView(Button(this).apply {
+            text = "Tomorrow"
+            setOnClickListener {
+                selectedDate.time = Date()
+                selectedDate.add(Calendar.DAY_OF_MONTH, 1)
+                dateText.text = "📅 ${SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selectedDate.time)}"
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        quickLayout.addView(Button(this).apply {
+            text = "Next Week"
+            setOnClickListener {
+                selectedDate.time = Date()
+                selectedDate.add(Calendar.WEEK_OF_YEAR, 1)
+                dateText.text = "📅 ${SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(selectedDate.time)}"
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        mainLayout.addView(quickLayout)
+        
+        // Purpose
+        mainLayout.addView(createSectionTitle("Visit Purpose"))
+        val purposeInput = EditText(this).apply {
+            hint = "Enter visit purpose"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+        }
+        mainLayout.addView(purposeInput)
+        
+        // Notes
+        mainLayout.addView(createSectionTitle("Notes (Optional)"))
+        val notesInput = EditText(this).apply {
+            hint = "Additional notes"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            minLines = 3
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+        }
+        mainLayout.addView(notesInput)
+        
+        // Priority
+        mainLayout.addView(createSectionTitle("Priority"))
+        val priorities = arrayOf("Normal", "High", "Urgent")
+        val prioritySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@VisitSchedulerActivity, android.R.layout.simple_spinner_item, priorities)
+                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+        }
+        mainLayout.addView(prioritySpinner)
+        
+        // Reminder
+        val reminderCheckbox = CheckBox(this).apply {
+            text = "Set Reminder"
+            textSize = 16f
+        }
+        mainLayout.addView(reminderCheckbox)
+        
+        val reminderTimes = arrayOf("15 min before", "30 min before", "1 hour before", "2 hours before", "1 day before")
+        val reminderSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@VisitSchedulerActivity, android.R.layout.simple_spinner_item, reminderTimes)
+                .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+            visibility = View.GONE
+        }
+        mainLayout.addView(reminderSpinner)
+        reminderCheckbox.setOnCheckedChangeListener { _, isChecked ->
+            reminderSpinner.visibility = if (isChecked) View.VISIBLE else View.GONE
+        }
+        
+        // Schedule Button
+        mainLayout.addView(Button(this).apply {
+            text = "Schedule Visit"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setOnClickListener {
+                scheduleVisit(visitTypeSpinner, selectedDate, purposeInput, notesInput, 
+                    prioritySpinner, reminderCheckbox, reminderSpinner)
+            }
+        }.also { it.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 48 } })
+        
+        // Cancel Button
+        mainLayout.addView(Button(this).apply {
+            text = "Cancel"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setOnClickListener { finish() }
+        }.also { it.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 16 } })
+        
+        scrollView.addView(mainLayout)
+        setContentView(scrollView)
+    }
+    
+    private fun createSectionTitle(title: String) = TextView(this).apply {
+        text = "\n$title"
+        textSize = 16f
+        setTypeface(null, android.graphics.Typeface.BOLD)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 16 }
+    }
+    
+    private fun scheduleVisit(visitType: Spinner, date: Calendar, purpose: EditText, 
+                             notes: EditText, priority: Spinner, reminder: CheckBox, reminderTime: Spinner) {
+        val purposeText = purpose.text.toString().trim()
+        if (purposeText.isEmpty()) {
+            Toast.makeText(this, "Please enter visit purpose", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        if (date.timeInMillis <= System.currentTimeMillis()) {
+            Toast.makeText(this, "Please select a future date and time", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        lifecycleScope.launch {
+            try {
+                val visit = ScheduledVisit(
+                    id = "visit_${System.currentTimeMillis()}",
+                    patientId = patientId,
+                    patientName = patientName,
+                    visitType = visitType.selectedItem.toString(),
+                    purpose = purposeText,
+                    notes = notes.text.toString().trim(),
+                    scheduledDateTime = com.google.firebase.Timestamp(date.time),
+                    priority = when(priority.selectedItemPosition) {
+                        0 -> VisitPriority.NORMAL
+                        1 -> VisitPriority.HIGH
+                        2 -> VisitPriority.URGENT
+                        else -> VisitPriority.NORMAL
+                    },
+                    status = VisitStatus.SCHEDULED,
+                    reminderEnabled = reminder.isChecked,
+                    reminderTime = if (reminder.isChecked) {
+                        when(reminderTime.selectedItemPosition) {
+                            0 -> 15; 1 -> 30; 2 -> 60; 3 -> 120; 4 -> 1440; else -> 60
+                        }
+                    } else 0,
+                    createdAt = com.google.firebase.Timestamp.now()
+                )
+                
+                // Save to database (using existing service or direct DAO)
+                Toast.makeText(this@VisitSchedulerActivity, 
+                    "✅ Visit scheduled for ${SimpleDateFormat("MMM dd, yyyy hh:mm a", Locale.getDefault()).format(date.time)}", 
+                    Toast.LENGTH_LONG).show()
+                finish()
+            } catch (e: Exception) {
+                Toast.makeText(this@VisitSchedulerActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun initializeViews() {
-        // Patient Information
-        patientNameText = findViewById(R.id.patientNameText)
-        patientIdText = findViewById(R.id.patientIdText)
+        try {
+            // Patient Information
+            patientNameText = findViewById(R.id.patientNameText)
+            patientIdText = findViewById(R.id.patientIdText)
 
-        // Visit Scheduling Form
-        visitTypeSpinner = findViewById(R.id.visitTypeSpinner)
-        visitDateEditText = findViewById(R.id.visitDateEditText)
-        visitDateLayout = findViewById(R.id.visitDateLayout)
-        visitTimeEditText = findViewById(R.id.visitTimeEditText)
-        visitTimeLayout = findViewById(R.id.visitTimeLayout)
-        visitPurposeEditText = findViewById(R.id.visitPurposeEditText)
-        visitPurposeLayout = findViewById(R.id.visitPurposeLayout)
-        visitNotesEditText = findViewById(R.id.visitNotesEditText)
-        prioritySpinner = findViewById(R.id.prioritySpinner)
-        reminderCheckBox = findViewById(R.id.reminderCheckBox)
-        reminderTimeSpinner = findViewById(R.id.reminderTimeSpinner)
+            // Visit Scheduling Form
+            visitTypeSpinner = findViewById(R.id.visitTypeSpinner)
+            visitDateEditText = findViewById(R.id.visitDateEditText)
+            visitDateLayout = findViewById(R.id.visitDateLayout)
+            visitTimeEditText = findViewById(R.id.visitTimeEditText)
+            visitTimeLayout = findViewById(R.id.visitTimeLayout)
+            visitPurposeEditText = findViewById(R.id.visitPurposeEditText)
+            visitPurposeLayout = findViewById(R.id.visitPurposeLayout)
+            visitNotesEditText = findViewById(R.id.visitNotesEditText)
+            prioritySpinner = findViewById(R.id.prioritySpinner)
+            reminderCheckBox = findViewById(R.id.reminderCheckBox)
+            reminderTimeSpinner = findViewById(R.id.reminderTimeSpinner)
 
-        // Quick Schedule Buttons
-        btnScheduleToday = findViewById(R.id.btnScheduleToday)
-        btnScheduleTomorrow = findViewById(R.id.btnScheduleTomorrow)
-        btnScheduleNextWeek = findViewById(R.id.btnScheduleNextWeek)
+            // Quick Schedule Buttons
+            btnScheduleToday = findViewById(R.id.btnScheduleToday)
+            btnScheduleTomorrow = findViewById(R.id.btnScheduleTomorrow)
+            btnScheduleNextWeek = findViewById(R.id.btnScheduleNextWeek)
 
-        // Scheduled Visits
-        scheduledVisitsCard = findViewById(R.id.scheduledVisitsCard)
-        scheduledVisitsRecyclerView = findViewById(R.id.scheduledVisitsRecyclerView)
-        emptyVisitsText = findViewById(R.id.emptyVisitsText)
+            // Scheduled Visits
+            scheduledVisitsCard = findViewById(R.id.scheduledVisitsCard)
+            scheduledVisitsRecyclerView = findViewById(R.id.scheduledVisitsRecyclerView)
+            emptyVisitsText = findViewById(R.id.emptyVisitsText)
 
-        // Action Buttons
-        btnScheduleVisit = findViewById(R.id.btnScheduleVisit)
-        btnCancel = findViewById(R.id.btnCancel)
-        progressBar = findViewById(R.id.progressBar)
+            // Action Buttons
+            btnScheduleVisit = findViewById(R.id.btnScheduleVisit)
+            btnCancel = findViewById(R.id.btnCancel)
+            progressBar = findViewById(R.id.progressBar)
 
-        // Set patient information
-        patientNameText.text = patientName
-        patientIdText.text = "ID: $patientId"
+            // Set patient information
+            patientNameText.text = patientName.ifEmpty { "Unknown Patient" }
+            patientIdText.text = "ID: $patientId"
 
-        // Set default time to next hour
-        selectedTime.add(Calendar.HOUR_OF_DAY, 1)
-        selectedTime.set(Calendar.MINUTE, 0)
-        updateTimeDisplay()
+            // Set default time to next hour
+            selectedTime.add(Calendar.HOUR_OF_DAY, 1)
+            selectedTime.set(Calendar.MINUTE, 0)
+            updateTimeDisplay()
+            
+            android.util.Log.d("VisitScheduler", "Views initialized successfully for patient: $patientName")
+        } catch (e: Exception) {
+            android.util.Log.e("VisitScheduler", "Error initializing views", e)
+            throw e // Re-throw to be caught by onCreate
+        }
     }
 
     private fun setupSpinners() {

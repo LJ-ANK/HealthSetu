@@ -256,10 +256,10 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, BookCheckupActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardMedicalRecords)?.setOnClickListener {
-            Toast.makeText(this, "Medical Records feature coming soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, MedicalRecordsActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardAlerts)?.setOnClickListener {
-            Toast.makeText(this, "Health Alerts feature coming soon", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, HealthAlertsActivity::class.java))
         }
         view.findViewById<CardView>(R.id.cardEmergency)?.setOnClickListener {
             startActivity(Intent(this, EmergencyResponseActivity::class.java))
@@ -319,7 +319,7 @@ class HomeActivity : AppCompatActivity() {
                 .setTitle("Profile Options")
                 .setItems(arrayOf("View Profile", "Sync Status", "Logout")) { _, which ->
                     when (which) {
-                        0 -> Toast.makeText(this, "Profile feature coming soon", Toast.LENGTH_SHORT).show()
+                        0 -> startActivity(Intent(this, ProfileActivity::class.java))
                         1 -> startActivity(Intent(this, com.example.healthsetu.sync.SyncStatusActivity::class.java))
                         2 -> {
                             FirebaseManager.getInstance().signOut()

@@ -86,77 +86,280 @@ class VitalSignsFormActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_vital_signs_form)
+        
+        try {
+            // Get patient information from intent
+            patientId = intent.getStringExtra("patient_id") ?: ""
+            patientName = intent.getStringExtra("patient_name") ?: ""
 
-        // Get patient information from intent
-        patientId = intent.getStringExtra("patient_id") ?: ""
-        patientName = intent.getStringExtra("patient_name") ?: ""
+            if (patientId.isEmpty()) {
+                Toast.makeText(this, "Error: No patient ID provided", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
 
-        initializeViews()
-        setupValidation()
-        setupClickListeners()
-
-        // Setup toolbar
-        supportActionBar?.title = "Record Vital Signs"
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            // Create simple programmatic layout instead of XML to avoid CardView errors
+            createSimpleLayout()
+            
+            // Setup toolbar
+            supportActionBar?.title = "Record Vital Signs"
+            supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            
+            android.util.Log.d("VitalSignsForm", "Activity initialized successfully for patient: $patientName")
+        } catch (e: Exception) {
+            android.util.Log.e("VitalSignsForm", "Error initializing activity", e)
+            Toast.makeText(this, "Error loading vital signs form: ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
+    }
+    
+    private fun createSimpleLayout() {
+        val scrollView = ScrollView(this)
+        val mainLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 48, 48, 48)
+        }
+        
+        // Title & Patient Info
+        mainLayout.addView(TextView(this).apply {
+            text = "Record Vital Signs"
+            textSize = 24f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        })
+        mainLayout.addView(TextView(this).apply {
+            text = "\nPatient: $patientName\nID: $patientId\n"
+            textSize = 16f
+        })
+        
+        // Blood Pressure
+        mainLayout.addView(createSectionTitle("Blood Pressure (mmHg)"))
+        val bpLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val systolicInput = createNumberInput("Systolic", "120")
+        val diastolicInput = createNumberInput("Diastolic", "80")
+        bpLayout.addView(systolicInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        bpLayout.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(16, 1) })
+        bpLayout.addView(diastolicInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        mainLayout.addView(bpLayout)
+        
+        // Heart Rate
+        mainLayout.addView(createSectionTitle("Heart Rate (BPM)"))
+        val heartRateInput = createNumberInput("Heart Rate", "72")
+        mainLayout.addView(heartRateInput)
+        
+        // Temperature
+        mainLayout.addView(createSectionTitle("Temperature (°F)"))
+        val temperatureInput = createNumberInput("Temperature", "98.6")
+        mainLayout.addView(temperatureInput)
+        
+        // Weight & Height
+        mainLayout.addView(createSectionTitle("Weight & Height"))
+        val whLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val weightInput = createNumberInput("Weight (kg)", "70")
+        val heightInput = createNumberInput("Height (cm)", "170")
+        whLayout.addView(weightInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        whLayout.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(16, 1) })
+        whLayout.addView(heightInput, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        mainLayout.addView(whLayout)
+        
+        // Blood Sugar
+        mainLayout.addView(createSectionTitle("Blood Sugar (mg/dL)"))
+        val bloodSugarInput = createNumberInput("Blood Sugar", "100")
+        mainLayout.addView(bloodSugarInput)
+        
+        // Oxygen Saturation
+        mainLayout.addView(createSectionTitle("Oxygen Saturation (%)"))
+        val oxygenInput = createNumberInput("Oxygen", "98")
+        mainLayout.addView(oxygenInput)
+        
+        // Respiratory Rate
+        mainLayout.addView(createSectionTitle("Respiratory Rate (breaths/min)"))
+        val respiratoryInput = createNumberInput("Respiratory Rate", "16")
+        mainLayout.addView(respiratoryInput)
+        
+        // Risk Assessment
+        val riskText = TextView(this).apply {
+            text = "\n📊 Risk will be assessed after entering vitals"
+            textSize = 14f
+            setTextColor(android.graphics.Color.GRAY)
+        }
+        mainLayout.addView(riskText)
+        
+        // Save Button
+        mainLayout.addView(Button(this).apply {
+            text = "Save Vitals"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setOnClickListener {
+                saveVitals(systolicInput, diastolicInput, heartRateInput, temperatureInput,
+                    weightInput, heightInput, bloodSugarInput, oxygenInput, respiratoryInput, riskText)
+            }
+        }.also { it.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 48 } })
+        
+        // Cancel Button
+        mainLayout.addView(Button(this).apply {
+            text = "Cancel"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setOnClickListener { finish() }
+        }.also { it.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 16 } })
+        
+        scrollView.addView(mainLayout)
+        setContentView(scrollView)
+    }
+    
+    private fun createSectionTitle(title: String) = TextView(this).apply {
+        text = "\n$title"
+        textSize = 16f
+        setTypeface(null, android.graphics.Typeface.BOLD)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 16 }
+    }
+    
+    private fun createNumberInput(hint: String, defaultValue: String) = EditText(this).apply {
+        this.hint = hint
+        setText(defaultValue)
+        inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+        textSize = 16f
+        setPadding(24, 24, 24, 24)
+        setBackgroundColor(android.graphics.Color.parseColor("#F5F5F5"))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 8 }
+    }
+    
+    private fun saveVitals(systolic: EditText, diastolic: EditText, heartRate: EditText, 
+                          temperature: EditText, weight: EditText, height: EditText,
+                          bloodSugar: EditText, oxygen: EditText, respiratory: EditText, riskText: TextView) {
+        try {
+            val sys = systolic.text.toString().toIntOrNull() ?: 0
+            val dia = diastolic.text.toString().toIntOrNull() ?: 0
+            val hr = heartRate.text.toString().toIntOrNull() ?: 0
+            val temp = temperature.text.toString().toDoubleOrNull() ?: 0.0
+            val wt = weight.text.toString().toDoubleOrNull() ?: 0.0
+            val ht = height.text.toString().toDoubleOrNull() ?: 0.0
+            val bs = bloodSugar.text.toString().toIntOrNull() ?: 0
+            val ox = oxygen.text.toString().toIntOrNull() ?: 0
+            val rr = respiratory.text.toString().toIntOrNull() ?: 0
+            
+            if (sys < 50 || sys > 250 || dia < 30 || dia > 150) {
+                Toast.makeText(this, "Invalid blood pressure values", Toast.LENGTH_SHORT).show()
+                return
+            }
+            if (hr < 30 || hr > 200) {
+                Toast.makeText(this, "Invalid heart rate (30-200 BPM)", Toast.LENGTH_SHORT).show()
+                return
+            }
+            
+            val risk = assessVitalsRisk(sys, dia, hr, temp, bs, ox, rr)
+            riskText.text = "\n📊 Risk Assessment: $risk"
+            riskText.setTextColor(when(risk) {
+                "CRITICAL" -> android.graphics.Color.RED
+                "HIGH" -> android.graphics.Color.parseColor("#FF6B00")
+                "MEDIUM" -> android.graphics.Color.parseColor("#FFA500")
+                else -> android.graphics.Color.GREEN
+            })
+            
+            lifecycleScope.launch {
+                try {
+                    val vitalSigns = VitalSigns(
+                        bloodPressure = BloodPressure(systolic = sys, diastolic = dia),
+                        heartRate = hr, temperature = temp, weight = wt, height = ht,
+                        bloodSugar = bs.toDouble(), oxygenSaturation = ox, respiratoryRate = rr,
+                        recordedAt = com.google.firebase.Timestamp.now()
+                    )
+                    val result = healthRecordsService.updateVitalSigns(patientId, vitalSigns)
+                    if (result is Result.Success) {
+                        Toast.makeText(this@VitalSignsFormActivity, 
+                            "✅ Vitals saved successfully! Risk: $risk", Toast.LENGTH_LONG).show()
+                        finish()
+                    } else {
+                        Toast.makeText(this@VitalSignsFormActivity, 
+                            "Failed: ${(result as Result.Error).message}", Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this@VitalSignsFormActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+    
+    private fun assessVitalsRisk(sys: Int, dia: Int, hr: Int, temp: Double, bs: Int, ox: Int, rr: Int): String {
+        if (sys > 180 || dia > 120 || hr > 120 || hr < 40 || temp > 103 || ox < 90 || bs > 300) return "CRITICAL"
+        if (sys > 140 || dia > 90 || hr > 100 || temp > 100.4 || ox < 94 || bs > 200 || rr > 24) return "HIGH"
+        if (sys > 130 || dia > 85 || hr > 90 || temp > 99.5 || ox < 96 || bs > 140 || rr > 20) return "MEDIUM"
+        return "LOW"
     }
 
     private fun initializeViews() {
-        // Patient Information
-        patientNameText = findViewById(R.id.patientNameText)
-        patientIdText = findViewById(R.id.patientIdText)
+        try {
+            // Patient Information
+            patientNameText = findViewById(R.id.patientNameText)
+            patientIdText = findViewById(R.id.patientIdText)
 
-        // Vital Signs Fields
-        systolicEditText = findViewById(R.id.systolicEditText)
-        systolicLayout = findViewById(R.id.systolicLayout)
-        diastolicEditText = findViewById(R.id.diastolicEditText)
-        diastolicLayout = findViewById(R.id.diastolicLayout)
-        heartRateEditText = findViewById(R.id.heartRateEditText)
-        heartRateLayout = findViewById(R.id.heartRateLayout)
-        temperatureEditText = findViewById(R.id.temperatureEditText)
-        temperatureLayout = findViewById(R.id.temperatureLayout)
-        weightEditText = findViewById(R.id.weightEditText)
-        weightLayout = findViewById(R.id.weightLayout)
-        heightEditText = findViewById(R.id.heightEditText)
-        heightLayout = findViewById(R.id.heightLayout)
-        bloodSugarEditText = findViewById(R.id.bloodSugarEditText)
-        bloodSugarLayout = findViewById(R.id.bloodSugarLayout)
-        oxygenSatEditText = findViewById(R.id.oxygenSatEditText)
-        oxygenSatLayout = findViewById(R.id.oxygenSatLayout)
-        respiratoryRateEditText = findViewById(R.id.respiratoryRateEditText)
-        respiratoryRateLayout = findViewById(R.id.respiratoryRateLayout)
+            // Vital Signs Fields
+            systolicEditText = findViewById(R.id.systolicEditText)
+            systolicLayout = findViewById(R.id.systolicLayout)
+            diastolicEditText = findViewById(R.id.diastolicEditText)
+            diastolicLayout = findViewById(R.id.diastolicLayout)
+            heartRateEditText = findViewById(R.id.heartRateEditText)
+            heartRateLayout = findViewById(R.id.heartRateLayout)
+            temperatureEditText = findViewById(R.id.temperatureEditText)
+            temperatureLayout = findViewById(R.id.temperatureLayout)
+            weightEditText = findViewById(R.id.weightEditText)
+            weightLayout = findViewById(R.id.weightLayout)
+            heightEditText = findViewById(R.id.heightEditText)
+            heightLayout = findViewById(R.id.heightLayout)
+            bloodSugarEditText = findViewById(R.id.bloodSugarEditText)
+            bloodSugarLayout = findViewById(R.id.bloodSugarLayout)
+            oxygenSatEditText = findViewById(R.id.oxygenSatEditText)
+            oxygenSatLayout = findViewById(R.id.oxygenSatLayout)
+            respiratoryRateEditText = findViewById(R.id.respiratoryRateEditText)
+            respiratoryRateLayout = findViewById(R.id.respiratoryRateLayout)
 
-        // Validation Cards
-        bpValidationCard = findViewById(R.id.bpValidationCard)
-        bpValidationText = findViewById(R.id.bpValidationText)
-        bpValidationIcon = findViewById(R.id.bpValidationIcon)
-        heartRateValidationCard = findViewById(R.id.heartRateValidationCard)
-        heartRateValidationText = findViewById(R.id.heartRateValidationText)
-        heartRateValidationIcon = findViewById(R.id.heartRateValidationIcon)
-        temperatureValidationCard = findViewById(R.id.temperatureValidationCard)
-        temperatureValidationText = findViewById(R.id.temperatureValidationText)
-        temperatureValidationIcon = findViewById(R.id.temperatureValidationIcon)
-        bloodSugarValidationCard = findViewById(R.id.bloodSugarValidationCard)
-        bloodSugarValidationText = findViewById(R.id.bloodSugarValidationText)
-        bloodSugarValidationIcon = findViewById(R.id.bloodSugarValidationIcon)
+            // Validation Cards
+            bpValidationCard = findViewById(R.id.bpValidationCard)
+            bpValidationText = findViewById(R.id.bpValidationText)
+            bpValidationIcon = findViewById(R.id.bpValidationIcon)
+            heartRateValidationCard = findViewById(R.id.heartRateValidationCard)
+            heartRateValidationText = findViewById(R.id.heartRateValidationText)
+            heartRateValidationIcon = findViewById(R.id.heartRateValidationIcon)
+            temperatureValidationCard = findViewById(R.id.temperatureValidationCard)
+            temperatureValidationText = findViewById(R.id.temperatureValidationText)
+            temperatureValidationIcon = findViewById(R.id.temperatureValidationIcon)
+            bloodSugarValidationCard = findViewById(R.id.bloodSugarValidationCard)
+            bloodSugarValidationText = findViewById(R.id.bloodSugarValidationText)
+            bloodSugarValidationIcon = findViewById(R.id.bloodSugarValidationIcon)
 
-        // Overall Assessment
-        overallAssessmentCard = findViewById(R.id.overallAssessmentCard)
-        riskLevelText = findViewById(R.id.riskLevelText)
-        riskLevelIcon = findViewById(R.id.riskLevelIcon)
-        recommendationsText = findViewById(R.id.recommendationsText)
+            // Overall Assessment
+            overallAssessmentCard = findViewById(R.id.overallAssessmentCard)
+            riskLevelText = findViewById(R.id.riskLevelText)
+            riskLevelIcon = findViewById(R.id.riskLevelIcon)
+            recommendationsText = findViewById(R.id.recommendationsText)
 
-        // Action Buttons
-        btnSaveVitals = findViewById(R.id.btnSaveVitals)
-        btnCancel = findViewById(R.id.btnCancel)
-        progressBar = findViewById(R.id.progressBar)
+            // Action Buttons
+            btnSaveVitals = findViewById(R.id.btnSaveVitals)
+            btnCancel = findViewById(R.id.btnCancel)
+            progressBar = findViewById(R.id.progressBar)
 
-        // Set patient information
-        patientNameText.text = patientName
-        patientIdText.text = "ID: $patientId"
+            // Set patient information
+            patientNameText.text = patientName.ifEmpty { "Unknown Patient" }
+            patientIdText.text = "ID: $patientId"
 
-        // Initially hide validation cards
-        hideAllValidationCards()
+            // Initially hide validation cards
+            hideAllValidationCards()
+            
+            android.util.Log.d("VitalSignsForm", "Views initialized successfully for patient: $patientName")
+        } catch (e: Exception) {
+            android.util.Log.e("VitalSignsForm", "Error initializing views", e)
+            throw e // Re-throw to be caught by onCreate
+        }
     }
 
     private fun setupValidation() {

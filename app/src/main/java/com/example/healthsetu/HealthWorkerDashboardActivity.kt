@@ -209,6 +209,28 @@ class HealthWorkerDashboardActivity : AppCompatActivity() {
             currentFilterMode = FilterMode.PENDING
             applyFilters()
         }
+
+        // Community Screening button
+        findViewById<MaterialButton>(R.id.btnCommunityScreening).setOnClickListener {
+            try {
+                val intent = Intent(this, CommunityScreeningActivity::class.java)
+                startActivity(intent)
+            } catch (e: Exception) {
+                android.util.Log.e("HealthWorkerDashboard", "Error opening Community Screening", e)
+                Toast.makeText(this, "Error opening screening: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // Medicine Delivery button
+        findViewById<MaterialButton>(R.id.btnMedicineDelivery).setOnClickListener {
+            try {
+                val intent = Intent(this, MedicineDeliveryActivity::class.java)
+                startActivity(intent)
+            } catch (e: Exception) {
+                android.util.Log.e("HealthWorkerDashboard", "Error opening Medicine Delivery", e)
+                Toast.makeText(this, "Error opening medicine delivery: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun loadDashboardData() {

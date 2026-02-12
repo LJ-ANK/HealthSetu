@@ -10,6 +10,7 @@ import com.example.healthsetu.components.SyncStatusView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -34,6 +35,21 @@ class SyncStatusActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         
         try {
+            // Check if dependencies are injected properly
+            if (!::syncStatusManager.isInitialized) {
+                android.util.Log.e("SyncStatusActivity", "SyncStatusManager not injected")
+                Toast.makeText(this, "Error: Sync manager not available", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+            
+            if (!::syncManager.isInitialized) {
+                android.util.Log.e("SyncStatusActivity", "SyncManager not injected")
+                Toast.makeText(this, "Error: Sync service not available", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+            
             setContentView(R.layout.activity_sync_status_demo)
 
             initializeViews()
@@ -55,6 +71,17 @@ class SyncStatusActivity : AppCompatActivity() {
             syncStatusView = findViewById(R.id.syncStatusView)
             offlineBannerView = findViewById(R.id.offlineBannerView)
             fabSyncTrigger = findViewById(R.id.fabSyncTrigger)
+            
+            // Verify views are not null
+            if (syncStatusView == null) {
+                throw IllegalStateException("syncStatusView not found in layout")
+            }
+            if (offlineBannerView == null) {
+                throw IllegalStateException("offlineBannerView not found in layout")
+            }
+            if (fabSyncTrigger == null) {
+                throw IllegalStateException("fabSyncTrigger not found in layout")
+            }
         } catch (e: Exception) {
             android.util.Log.e("SyncStatusActivity", "Error initializing views", e)
             throw e
@@ -87,25 +114,42 @@ class SyncStatusActivity : AppCompatActivity() {
                 // Show sync in progress
                 fabSyncTrigger.isEnabled = false
                 
-                // Trigger sync
-                val result = syncManager.syncAllPendingChanges()
+                // Add timeout to prevent indefinite waiting
+                val result = withTimeoutOrNull(60000) { // 60 second timeout
+                    syncManager.syncAllPendingChanges()
+                }
                 
                 // Handle result
-                if (result.success) {
+                if (result == null) {
+                    // Timeout occurred
+                    syncStatusManager.showSyncSnackbar(
+                        fabSyncTrigger,
+                        "Sync timeout - please try again"
+                    )
+                } else if (result.success) {
                     syncStatusManager.showSyncSnackbar(
                         fabSyncTrigger,
                         getString(R.string.sync_completed)
                     )
                 } else {
+                    // Check if offline
+                    val errorMsg = result.errors.firstOrNull()?.errorMessage
+                    val message = if (errorMsg?.contains("offline", ignoreCase = true) == true) {
+                        "Cannot sync: device is offline"
+                    } else {
+                        getString(R.string.sync_failed)
+                    }
+                    
                     syncStatusManager.showSyncSnackbar(
                         fabSyncTrigger,
-                        getString(R.string.sync_failed)
+                        message
                     )
                 }
             } catch (e: Exception) {
+                android.util.Log.e("SyncStatusActivity", "Error during manual sync", e)
                 syncStatusManager.showSyncSnackbar(
                     fabSyncTrigger,
-                    "Sync failed: ${e.message}"
+                    "Sync failed: ${e.message ?: "Unknown error"}"
                 )
             } finally {
                 fabSyncTrigger.isEnabled = true

@@ -63,6 +63,9 @@ class PatientRegistrationActivity : AppCompatActivity() {
     private lateinit var emergencyPhoneEditText: TextInputEditText
     private lateinit var emergencyPhoneLayout: TextInputLayout
     private lateinit var emergencyRelationshipSpinner: Spinner
+    
+    // Risk Assignment Field (currently not used as VillagerProfile doesn't support riskLevel)
+    // private lateinit var riskLevelSpinner: Spinner
 
     // Action Buttons
     private lateinit var btnSavePatient: MaterialButton
@@ -122,6 +125,15 @@ class PatientRegistrationActivity : AppCompatActivity() {
         emergencyPhoneEditText = findViewById(R.id.emergencyPhoneEditText)
         emergencyPhoneLayout = findViewById(R.id.emergencyPhoneLayout)
         emergencyRelationshipSpinner = findViewById(R.id.emergencyRelationshipSpinner)
+        
+        // Risk Assignment - Currently disabled as VillagerProfile doesn't support riskLevel
+        // try {
+        //     riskLevelSpinner = findViewById(R.id.riskLevelSpinner)
+        // } catch (e: Exception) {
+        //     // If not in XML, create programmatically and add to layout
+        //     riskLevelSpinner = Spinner(this)
+        //     android.util.Log.d("PatientRegistration", "Risk spinner not in XML, created programmatically")
+        // }
 
         // Action Buttons
         btnSavePatient = findViewById(R.id.btnSavePatient)
@@ -155,6 +167,14 @@ class PatientRegistrationActivity : AppCompatActivity() {
         val relationshipAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, relationshipOptions)
         relationshipAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         emergencyRelationshipSpinner.adapter = relationshipAdapter
+        
+        // Risk Level Spinner - Currently disabled
+        // val riskLevelOptions = arrayOf(
+        //     "Auto-Calculate (Recommended)", "Low Risk", "Medium Risk", "High Risk", "Critical"
+        // )
+        // val riskLevelAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, riskLevelOptions)
+        // riskLevelAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        // riskLevelSpinner.adapter = riskLevelAdapter
     }
 
     private fun setupChipGroups() {
@@ -529,6 +549,16 @@ class PatientRegistrationActivity : AppCompatActivity() {
             },
             phoneNumber = emergencyPhoneEditText.text.toString().trim()
         )
+        
+        // Get health worker assigned risk level (currently disabled)
+        // val assignedRiskLevel = when (riskLevelSpinner.selectedItemPosition) {
+        //     0 -> null // Auto-Calculate
+        //     1 -> RiskLevel.LOW
+        //     2 -> RiskLevel.MEDIUM
+        //     3 -> RiskLevel.HIGH
+        //     4 -> RiskLevel.CRITICAL
+        //     else -> null
+        // }
 
         return VillagerProfile(
             personalInfo = personalInfo,

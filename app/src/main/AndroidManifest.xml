@@ -175,6 +175,46 @@
             android:label="Vaccination Drive"
             android:parentActivityName=".HomeActivity" />
 
+        <!-- Profile Activity -->
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="My Profile"
+            android:parentActivityName=".HomeActivity" />
+
+        <!-- Community Screening Activity -->
+        <activity
+            android:name=".CommunityScreeningActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Community Screening"
+            android:parentActivityName=".HealthWorkerDashboardActivity" />
+
+        <!-- Medicine Delivery Activity -->
+        <activity
+            android:name=".MedicineDeliveryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Medicine Delivery"
+            android:parentActivityName=".HealthWorkerDashboardActivity" />
+
+        <!-- Medical Records Activity -->
+        <activity
+            android:name=".MedicalRecordsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Medical Records"
+            android:parentActivityName=".HomeActivity" />
+
+        <!-- Health Alerts Activity -->
+        <activity
+            android:name=".HealthAlertsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Health Alerts"
+            android:parentActivityName=".HomeActivity" />
+
         <!-- Sync Status Activity -->
         <activity
             android:name=".sync.SyncStatusActivity"

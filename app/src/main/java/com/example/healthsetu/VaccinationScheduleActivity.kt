@@ -165,28 +165,35 @@ class VaccinationScheduleActivity : AppCompatActivity() {
 
     private fun loadVaccinationSchedule() {
         showLoading(true)
-
         lifecycleScope.launch {
             try {
                 val result = vaccinationService.getVaccinationRecordsForPatient(patientId)
-                
                 result.onSuccess { records ->
                     allVaccinations = records
-                    updateCoverageDisplay(records)
-                    applyFilter(currentFilter)
+
+                    // Show empty state if no records
+                    if (allVaccinations.isEmpty()) {
+                        showEmptyState(true)
+                        showRecyclerView(false)
+                        emptyStateText.text = "No vaccinations scheduled for this patient."
+                    } else {
+                        showEmptyState(false)
+                        showRecyclerView(true)
+                        applyFilter(currentFilter)
+                        updateCoverageDisplay(allVaccinations)
+                    }
                 }.onFailure { error ->
-                    Toast.makeText(
-                        this@VaccinationScheduleActivity,
-                        "Failed to load vaccination schedule: ${error.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    showError("Failed to load vaccination schedule: ${error.message}")
+                    showEmptyState(true)
+                    showRecyclerView(false)
+                    emptyStateText.text = "Failed to load schedule. Please try again."
                 }
             } catch (e: Exception) {
-                Toast.makeText(
-                    this@VaccinationScheduleActivity,
-                    "Error loading vaccination schedule: ${e.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                android.util.Log.e("VaccinationSchedule", "Error loading schedule", e)
+                showError("Error loading schedule: ${e.message}")
+                showEmptyState(true)
+                showRecyclerView(false)
+                emptyStateText.text = "An unexpected error occurred."
             } finally {
                 showLoading(false)
             }
@@ -216,21 +223,21 @@ class VaccinationScheduleActivity : AppCompatActivity() {
         btnFilterCompleted.isSelected = filter == VaccinationFilter.COMPLETED
 
         // Filter vaccinations
-        val filteredVaccinations = when (filter) {
+        val filteredRecords = when (filter) {
             VaccinationFilter.ALL -> allVaccinations
-            VaccinationFilter.SCHEDULED -> allVaccinations.filter { 
-                it.status == VaccinationStatus.SCHEDULED 
+            VaccinationFilter.SCHEDULED -> allVaccinations.filter {
+                it.status == VaccinationStatus.SCHEDULED
             }
             VaccinationFilter.OVERDUE -> allVaccinations.filter { it.isOverdue() }
-            VaccinationFilter.COMPLETED -> allVaccinations.filter { 
-                it.status == VaccinationStatus.GIVEN 
+            VaccinationFilter.COMPLETED -> allVaccinations.filter {
+                it.status == VaccinationStatus.GIVEN
             }
         }
 
-        // Update RecyclerView
-        if (filteredVaccinations.isEmpty()) {
-            vaccinationRecyclerView.visibility = View.GONE
-            emptyStateText.visibility = View.VISIBLE
+        // Handle empty filter results
+        if (filteredRecords.isEmpty()) {
+            showRecyclerView(false)
+            showEmptyState(true)
             emptyStateText.text = when (filter) {
                 VaccinationFilter.ALL -> "No vaccinations scheduled"
                 VaccinationFilter.SCHEDULED -> "No scheduled vaccinations"
@@ -238,9 +245,9 @@ class VaccinationScheduleActivity : AppCompatActivity() {
                 VaccinationFilter.COMPLETED -> "No completed vaccinations"
             }
         } else {
-            vaccinationRecyclerView.visibility = View.VISIBLE
-            emptyStateText.visibility = View.GONE
-            vaccinationAdapter.updateVaccinations(filteredVaccinations)
+            showRecyclerView(true)
+            showEmptyState(false)
+            vaccinationAdapter.updateVaccinations(filteredRecords)
         }
     }
 
@@ -274,7 +281,18 @@ class VaccinationScheduleActivity : AppCompatActivity() {
 
     private fun showLoading(show: Boolean) {
         progressBar.visibility = if (show) View.VISIBLE else View.GONE
-        vaccinationRecyclerView.visibility = if (show) View.GONE else View.VISIBLE
+    }
+
+    private fun showEmptyState(show: Boolean) {
+        emptyStateText.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun showRecyclerView(show: Boolean) {
+        vaccinationRecyclerView.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun showError(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     override fun onSupportNavigateUp(): Boolean {
