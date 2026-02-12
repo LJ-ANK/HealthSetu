@@ -16,7 +16,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.healthsetu.firebase.FirebaseManager
 import com.example.healthsetu.models.User
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class RegisterActivity : AppCompatActivity() {
     
     private lateinit var backButton: ImageView
@@ -38,38 +40,133 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var termsCheckbox: CheckBox
     private lateinit var registerButton: Button
     private lateinit var loginLink: TextView
+
+    // Role-specific layouts
+    private lateinit var hospitalInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var specializationInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var licenseInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var organizationInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var designationInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var confirmPasswordInputLayout: com.google.android.material.textfield.TextInputLayout
     
+    // New layouts
+    private lateinit var stateInputLayout: com.google.android.material.textfield.TextInputLayout
+    private lateinit var districtInputLayout: com.google.android.material.textfield.TextInputLayout
+
+    // Role-specific inputs
+    private lateinit var hospitalInput: TextInputEditText
+    private lateinit var specializationInput: TextInputEditText
+    private lateinit var licenseInput: TextInputEditText
+    private lateinit var organizationInput: TextInputEditText
+    private lateinit var designationInput: TextInputEditText
+    
+    // New inputs
+    private lateinit var stateInput: TextInputEditText
+    private lateinit var districtInput: TextInputEditText
+
     private var selectedLanguage = "en" // Default: English
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_register)
-        
+
         // Initialize views
         initializeViews()
         
+        // Disable auto-fill for better control
+        disableAutofill()
+
         // Set up click listeners
         setupClickListeners()
-        
+
         // Set up language selection
         setupLanguageSelection()
+
+        // Sync language selection UI with current locale
+        syncLanguageUI()
+
+        // Set up role selection listener
+        setupRoleSelection()
+    }
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.onAttach(newBase))
     }
     
+    private fun disableAutofill() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            window.decorView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+    }
+
+    private fun syncLanguageUI() {
+        val currentLang = LocaleHelper.getLanguage(this)
+        when (currentLang) {
+            "en" -> updateLanguageUI(langEnglish)
+            "hi" -> updateLanguageUI(langHindi)
+            "gu" -> updateLanguageUI(langGujarati)
+        }
+    }
+
+    private fun updateLanguageUI(selectedView: TextView) {
+        // Reset all language chips
+        resetLanguageChip(langEnglish)
+        resetLanguageChip(langHindi)
+        resetLanguageChip(langGujarati)
+
+        // Highlight selected language
+        selectedView.setBackgroundResource(R.drawable.bg_language_chip)
+        selectedView.setTextColor(ContextCompat.getColor(this, R.color.text_on_primary))
+    }
+
+    private fun setupRoleSelection() {
+        roleGroup.setOnCheckedChangeListener { _, checkedId ->
+            updateFieldsForRole(checkedId)
+        }
+        // Initialize with default selection
+        updateFieldsForRole(roleGroup.checkedRadioButtonId)
+    }
+
+    private fun updateFieldsForRole(checkedId: Int) {
+        // Hide all optional layouts first
+        hospitalInputLayout.visibility = android.view.View.GONE
+        specializationInputLayout.visibility = android.view.View.GONE
+        licenseInputLayout.visibility = android.view.View.GONE
+        organizationInputLayout.visibility = android.view.View.GONE
+        designationInputLayout.visibility = android.view.View.GONE
+        confirmPasswordInputLayout.visibility = android.view.View.VISIBLE // Visible by default
+
+        when (checkedId) {
+            R.id.roleVillager -> {
+                confirmPasswordInputLayout.visibility = android.view.View.GONE
+            }
+            R.id.roleDoctor -> {
+                hospitalInputLayout.visibility = android.view.View.VISIBLE
+                specializationInputLayout.visibility = android.view.View.VISIBLE
+                licenseInputLayout.visibility = android.view.View.VISIBLE
+            }
+            R.id.roleHealthWorker -> {
+                organizationInputLayout.visibility = android.view.View.VISIBLE
+                designationInputLayout.visibility = android.view.View.VISIBLE
+            }
+        }
+    }
+
     private fun initializeViews() {
         // Navigation
         backButton = findViewById(R.id.backButton)
-        
+
         // Language selectors
         langEnglish = findViewById(R.id.langEnglish)
         langHindi = findViewById(R.id.langHindi)
         langGujarati = findViewById(R.id.langGujarati)
-        
+
         // Text views for language updates
         registerTitle = findViewById(R.id.registerTitle)
         registerSubtitle = findViewById(R.id.registerSubtitle)
         roleLabel = findViewById(R.id.roleLabel)
         loginPrompt = findViewById(R.id.loginPrompt)
-        
+
         // Form elements
         roleGroup = findViewById(R.id.roleGroup)
         nameInput = findViewById(R.id.nameInput)
@@ -77,79 +174,61 @@ class RegisterActivity : AppCompatActivity() {
         villageInput = findViewById(R.id.villageInput)
         passwordInput = findViewById(R.id.passwordInput)
         confirmPasswordInput = findViewById(R.id.confirmPasswordInput)
+        confirmPasswordInputLayout = findViewById(R.id.confirmPasswordInputLayout)
         termsCheckbox = findViewById(R.id.termsCheckbox)
         registerButton = findViewById(R.id.registerButton)
         loginLink = findViewById(R.id.loginLink)
+        
+        // New inputs
+        stateInput = findViewById(R.id.stateInput)
+        districtInput = findViewById(R.id.districtInput)
+        stateInputLayout = findViewById(R.id.stateInputLayout)
+        districtInputLayout = findViewById(R.id.districtInputLayout)
+
+        // Role specific layouts
+        hospitalInputLayout = findViewById(R.id.hospitalInputLayout)
+        specializationInputLayout = findViewById(R.id.specializationInputLayout)
+        licenseInputLayout = findViewById(R.id.licenseInputLayout)
+        organizationInputLayout = findViewById(R.id.organizationInputLayout)
+        designationInputLayout = findViewById(R.id.designationInputLayout)
+
+        // Role specific inputs
+        hospitalInput = findViewById(R.id.hospitalInput)
+        specializationInput = findViewById(R.id.specializationInput)
+        licenseInput = findViewById(R.id.licenseInput)
+        organizationInput = findViewById(R.id.organizationInput)
+        designationInput = findViewById(R.id.designationInput)
     }
-    
+
     private fun setupLanguageSelection() {
         langEnglish.setOnClickListener {
             selectLanguage("en", langEnglish)
         }
-        
+
         langHindi.setOnClickListener {
             selectLanguage("hi", langHindi)
         }
-        
+
         langGujarati.setOnClickListener {
             selectLanguage("gu", langGujarati)
         }
     }
-    
+
     private fun selectLanguage(language: String, selectedView: TextView) {
-        selectedLanguage = language
+        if (LocaleHelper.getLanguage(this) == language) return
+
+        LocaleHelper.setLocale(this, language)
         
-        // Reset all language chips
-        resetLanguageChip(langEnglish)
-        resetLanguageChip(langHindi)
-        resetLanguageChip(langGujarati)
-        
-        // Highlight selected language
-        selectedView.setBackgroundResource(R.drawable.bg_language_chip)
-        selectedView.setTextColor(ContextCompat.getColor(this, R.color.text_on_primary))
-        
-        // Update UI text based on selected language
-        updateUILanguage(language)
+        // Safely restart activity instead of recreate()
+        val intent = intent
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        finish()
+        startActivity(intent)
     }
     
     private fun resetLanguageChip(chip: TextView) {
         chip.setBackgroundResource(R.drawable.bg_language_chip_unselected)
         chip.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-    }
-    
-    private fun updateUILanguage(language: String) {
-        when (language) {
-            "en" -> setEnglishText()
-            "hi" -> setHindiText()
-            "gu" -> setGujaratiText()
-        }
-    }
-    
-    private fun setEnglishText() {
-        registerTitle.text = "Create Account"
-        registerSubtitle.text = "Join HealthSetu Community"
-        roleLabel.text = "I am a"
-        registerButton.text = "Create Account"
-        loginPrompt.text = "Already have an account? "
-        loginLink.text = "Sign In"
-    }
-    
-    private fun setHindiText() {
-        registerTitle.text = "खाता बनाएं"
-        registerSubtitle.text = "HealthSetu समुदाय में शामिल हों"
-        roleLabel.text = "मैं हूँ"
-        registerButton.text = "खाता बनाएं"
-        loginPrompt.text = "पहले से खाता है? "
-        loginLink.text = "साइन इन करें"
-    }
-    
-    private fun setGujaratiText() {
-        registerTitle.text = "એકાઉન્ટ બનાવો"
-        registerSubtitle.text = "HealthSetu સમુદાયમાં જોડાઓ"
-        roleLabel.text = "હું છું"
-        registerButton.text = "એકાઉન્ટ બનાવો"
-        loginPrompt.text = "પહેલેથી એકાઉન્ટ છે? "
-        loginLink.text = "સાઇન ઇન કરો"
     }
     
     private fun setupClickListeners() {
@@ -173,8 +252,17 @@ class RegisterActivity : AppCompatActivity() {
         val name = nameInput.text.toString().trim()
         val phone = phoneInput.text.toString().trim()
         val village = villageInput.text.toString().trim()
+        val state = stateInput.text.toString().trim()
+        val district = districtInput.text.toString().trim()
         val password = passwordInput.text.toString().trim()
         val confirmPassword = confirmPasswordInput.text.toString().trim()
+        
+        // Role-specific fields
+        val hospital = hospitalInput.text.toString().trim()
+        val specialization = specializationInput.text.toString().trim()
+        val license = licenseInput.text.toString().trim()
+        val organization = organizationInput.text.toString().trim()
+        val designation = designationInput.text.toString().trim()
         
         // Get selected role
         val role = when (roleGroup.checkedRadioButtonId) {
@@ -185,7 +273,7 @@ class RegisterActivity : AppCompatActivity() {
         }
         
         // Validate inputs
-        if (!validateInputs(name, phone, village, password, confirmPassword)) {
+        if (!validateInputs(name, phone, village, state, district, password, confirmPassword, role)) {
             return
         }
         
@@ -195,9 +283,9 @@ class RegisterActivity : AppCompatActivity() {
         
         // Create user with Firebase Auth
         val fullPhone = "+91$phone"
-        val email = "$phone@healthsetu.app" // Using phone as email for simplicity
+        val email = "$phone@healthsetu.app"
         
-        FirebaseManager.auth.createUserWithEmailAndPassword(email, password)
+        FirebaseManager.getInstance().auth.createUserWithEmailAndPassword(email, password)
             .addOnSuccessListener { authResult ->
                 val userId = authResult.user?.uid ?: return@addOnSuccessListener
                 
@@ -208,8 +296,18 @@ class RegisterActivity : AppCompatActivity() {
                     name = name,
                     phone = fullPhone,
                     email = email,
-                    language = selectedLanguage,
-                    village = village
+                    language = LocaleHelper.getLanguage(this),
+                    village = village,
+                    district = district,
+                    state = state,
+                    hospital = if (role == "doctor") hospital else null,
+                    specialization = if (role == "doctor") specialization else null,
+                    medicalLicense = if (role == "doctor") license else null,
+                    organization = if (role == "health_worker") organization else null,
+                    designation = if (role == "health_worker") designation else null,
+                    createdAt = com.google.firebase.Timestamp.now(),
+                    lastLogin = com.google.firebase.Timestamp.now(),
+                    isActive = true
                 )
                 
                 saveUserToFirestore(user)
@@ -218,24 +316,22 @@ class RegisterActivity : AppCompatActivity() {
                 registerButton.isEnabled = true
                 registerButton.text = getRegisterButtonText()
                 
-                val errorMessage = when {
-                    exception.message?.contains("already in use") == true -> 
-                        getErrorMessage("phone_exists")
-                    exception.message?.contains("weak password") == true -> 
-                        getErrorMessage("weak_password")
-                    else -> exception.message ?: "Unknown error"
+                if (exception is com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                    phoneInput.error = getString(R.string.error_phone_exists) // "This phone number is already registered"
+                    phoneInput.requestFocus()
+                    Toast.makeText(this, getErrorMessage("phone_exists"), Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.toast_registration_failed, exception.message),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
-                
-                Toast.makeText(
-                    this,
-                    getErrorMessage("registration_failed") + ": $errorMessage",
-                    Toast.LENGTH_LONG
-                ).show()
             }
     }
     
     private fun saveUserToFirestore(user: User) {
-        FirebaseManager.getCollection(FirebaseManager.Collections.USERS)
+        FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
             .document(user.id)
             .set(user)
             .addOnSuccessListener {
@@ -257,7 +353,7 @@ class RegisterActivity : AppCompatActivity() {
                 
                 Toast.makeText(
                     this,
-                    getErrorMessage("save_failed") + ": ${exception.message}",
+                    "Error: ${exception.message}",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -267,65 +363,86 @@ class RegisterActivity : AppCompatActivity() {
         name: String,
         phone: String,
         village: String,
+        state: String,
+        district: String,
         password: String,
-        confirmPassword: String
+        confirmPassword: String,
+        role: String
     ): Boolean {
-        // Validate name
         if (name.isEmpty()) {
-            nameInput.error = getErrorMessage("name_required")
+            nameInput.error = getString(R.string.error_name_required)
             nameInput.requestFocus()
             return false
         }
         
-        // Validate phone
         if (phone.isEmpty()) {
-            phoneInput.error = getErrorMessage("phone_required")
+            phoneInput.error = getString(R.string.error_phone_required)
             phoneInput.requestFocus()
             return false
         }
         
-        if (phone.length != 10 || !phone.all { it.isDigit() }) {
-            phoneInput.error = getErrorMessage("invalid_phone")
+        if (phone.length != 10) {
+            phoneInput.error = getString(R.string.error_invalid_phone)
             phoneInput.requestFocus()
             return false
         }
         
-        // Validate village
+        if (state.isEmpty()) {
+            stateInput.error = "State is required"
+            stateInput.requestFocus()
+            return false
+        }
+
+        if (district.isEmpty()) {
+            districtInput.error = "District is required"
+            districtInput.requestFocus()
+            return false
+        }
+        
         if (village.isEmpty()) {
-            villageInput.error = getErrorMessage("village_required")
+            villageInput.error = getString(R.string.error_village_required)
             villageInput.requestFocus()
             return false
         }
+
+        // Role specific validations
+        if (role == "doctor") {
+            if (hospitalInput.text.toString().isEmpty()) {
+                hospitalInput.error = getString(R.string.error_village_required) // Reusing for now or add specific
+                hospitalInput.requestFocus()
+                return false
+            }
+        }
         
-        // Validate password
         if (password.isEmpty()) {
-            passwordInput.error = getErrorMessage("password_required")
+            passwordInput.error = "PIN is required"
             passwordInput.requestFocus()
             return false
         }
         
-        if (password.length < 6) {
-            passwordInput.error = getErrorMessage("invalid_password")
+        if (password.length != 6) {
+            passwordInput.error = "PIN must be 6 digits"
             passwordInput.requestFocus()
             return false
         }
         
-        // Validate confirm password
-        if (confirmPassword.isEmpty()) {
-            confirmPasswordInput.error = getErrorMessage("password_required")
-            confirmPasswordInput.requestFocus()
-            return false
+        // Confirm PIN is only required for non-villagers
+        if (role != "villager") {
+            if (confirmPassword.isEmpty()) {
+                confirmPasswordInput.error = "Confirm PIN is required"
+                confirmPasswordInput.requestFocus()
+                return false
+            }
+            
+            if (password != confirmPassword) {
+                confirmPasswordInput.error = "PINs do not match"
+                confirmPasswordInput.requestFocus()
+                return false
+            }
         }
         
-        if (password != confirmPassword) {
-            confirmPasswordInput.error = getErrorMessage("password_mismatch")
-            confirmPasswordInput.requestFocus()
-            return false
-        }
-        
-        // Validate terms checkbox
         if (!termsCheckbox.isChecked) {
-            Toast.makeText(this, getErrorMessage("terms_required"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.error_terms_required), Toast.LENGTH_SHORT).show()
             return false
         }
         

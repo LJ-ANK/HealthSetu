@@ -9,7 +9,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputEditText
+import com.example.healthsetu.models.User
+import com.example.healthsetu.firebase.FirebaseManager
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     
     private lateinit var langEnglish: TextView
@@ -21,7 +25,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var signInButton: Button
     private lateinit var forgotPassword: TextView
     private lateinit var registerLink: TextView
-    private lateinit var emergencyButton: Button
     
     // Text views that need to be updated based on language
     private lateinit var welcomeText: TextView
@@ -33,6 +36,14 @@ class MainActivity : AppCompatActivity() {
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // Check if user is already logged in
+        if (FirebaseManager.getInstance().isUserLoggedIn()) {
+            // Simply navigate to home - let HomeActivity handle user data loading
+            navigateToHome()
+            return
+        }
+        
         setContentView(R.layout.activity_main)
         
         // Initialize views
@@ -43,6 +54,40 @@ class MainActivity : AppCompatActivity() {
         
         // Set up language selection
         setupLanguageSelection()
+
+        // Sync language selection UI with current locale
+        syncLanguageUI()
+    }
+    
+    private fun navigateToHome() {
+        val intent = Intent(this, HomeActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
+    }
+    
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.onAttach(newBase))
+    }
+
+    private fun syncLanguageUI() {
+        val currentLang = LocaleHelper.getLanguage(this)
+        when (currentLang) {
+            "en" -> updateLanguageUI(langEnglish)
+            "hi" -> updateLanguageUI(langHindi)
+            "gu" -> updateLanguageUI(langGujarati)
+        }
+    }
+
+    private fun updateLanguageUI(selectedView: TextView) {
+        // Reset all language chips
+        resetLanguageChip(langEnglish)
+        resetLanguageChip(langHindi)
+        resetLanguageChip(langGujarati)
+        
+        // Highlight selected language
+        selectedView.setBackgroundResource(R.drawable.bg_language_chip)
+        selectedView.setTextColor(ContextCompat.getColor(this, R.color.text_on_primary))
     }
     
     private fun initializeViews() {
@@ -58,7 +103,6 @@ class MainActivity : AppCompatActivity() {
         signInButton = findViewById(R.id.signInButton)
         forgotPassword = findViewById(R.id.forgotPassword)
         registerLink = findViewById(R.id.registerLink)
-        emergencyButton = findViewById(R.id.emergencyButton)
         
         // Text views for language updates
         welcomeText = findViewById(R.id.welcomeText)
@@ -82,21 +126,15 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun selectLanguage(language: String, selectedView: TextView) {
-        selectedLanguage = language
+        if (LocaleHelper.getLanguage(this) == language) return
         
-        // Reset all language chips
-        resetLanguageChip(langEnglish)
-        resetLanguageChip(langHindi)
-        resetLanguageChip(langGujarati)
+        LocaleHelper.setLocale(this, language)
         
-        // Highlight selected language
-        selectedView.setBackgroundResource(R.drawable.bg_language_chip)
-        selectedView.setTextColor(ContextCompat.getColor(this, R.color.text_on_primary))
-        
-        // Update UI text based on selected language
-        updateUILanguage(language)
-        
-        Toast.makeText(this, "Language changed to ${getLanguageName(language)}", Toast.LENGTH_SHORT).show()
+        // Safely restart activity instead of recreate()
+        val intent = intent
+        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        finish()
+        startActivity(intent)
     }
     
     private fun resetLanguageChip(chip: TextView) {
@@ -113,47 +151,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
-    private fun updateUILanguage(language: String) {
-        when (language) {
-            "en" -> setEnglishText()
-            "hi" -> setHindiText()
-            "gu" -> setGujaratiText()
-        }
-    }
-    
-    private fun setEnglishText() {
-        welcomeText.text = "Welcome Back!"
-        subtitleText.text = "Sign in to continue"
-        roleLabel.text = "I am a"
-        signInButton.text = "Sign In"
-        forgotPassword.text = "Forgot Password?"
-        registerPrompt.text = "Don't have an account? "
-        registerLink.text = "Register"
-        emergencyButton.text = "⚠ Emergency Access"
-    }
-    
-    private fun setHindiText() {
-        welcomeText.text = "स्वागत है!"
-        subtitleText.text = "जारी रखने के लिए साइन इन करें"
-        roleLabel.text = "मैं हूँ"
-        signInButton.text = "साइन इन करें"
-        forgotPassword.text = "पासवर्ड भूल गए?"
-        registerPrompt.text = "खाता नहीं है? "
-        registerLink.text = "रजिस्टर करें"
-        emergencyButton.text = "⚠ आपातकालीन पहुंच"
-    }
-    
-    private fun setGujaratiText() {
-        welcomeText.text = "સ્વાગત છે!"
-        subtitleText.text = "ચાલુ રાખવા માટે સાઇન ઇન કરો"
-        roleLabel.text = "હું છું"
-        signInButton.text = "સાઇન ઇન કરો"
-        forgotPassword.text = "પાસવર્ડ ભૂલી ગયા?"
-        registerPrompt.text = "એકાઉન્ટ નથી? "
-        registerLink.text = "નોંધણી કરો"
-        emergencyButton.text = "⚠ કટોકટી પ્રવેશ"
-    }
-    
     private fun setupClickListeners() {
         // Sign In Button
         signInButton.setOnClickListener {
@@ -162,31 +159,20 @@ class MainActivity : AppCompatActivity() {
         
         // Forgot Password
         forgotPassword.setOnClickListener {
-            val message = when (selectedLanguage) {
-                "hi" -> "पासवर्ड भूल गए पर क्लिक किया"
-                "gu" -> "પાસવર્ડ ભૂલી ગયા પર ક્લિક કર્યું"
-                else -> "Forgot Password clicked"
-            }
-            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-            // TODO: Navigate to forgot password screen
+            Toast.makeText(this, getString(R.string.toast_forgot_password), Toast.LENGTH_SHORT).show()
         }
         
         // Register Link
         registerLink.setOnClickListener {
-            // Navigate to registration screen
             val intent = Intent(this, RegisterActivity::class.java)
             startActivity(intent)
         }
         
         // Emergency Button
+        val emergencyButton = findViewById<Button>(R.id.emergencyButton)
         emergencyButton.setOnClickListener {
-            val message = when (selectedLanguage) {
-                "hi" -> "आपातकालीन पहुंच सक्रिय"
-                "gu" -> "કટોકટી પ્રવેશ સક્રિય"
-                else -> "Emergency Access activated"
-            }
-            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-            // TODO: Handle emergency access
+            Toast.makeText(this, getString(R.string.emergency_access), Toast.LENGTH_SHORT).show()
+            // TODO: Implement emergency access functionality
         }
     }
     
@@ -204,174 +190,166 @@ class MainActivity : AppCompatActivity() {
         
         // Validate phone number
         if (phone.isEmpty()) {
-            val errorMsg = when (selectedLanguage) {
-                "hi" -> "फोन नंबर आवश्यक है"
-                "gu" -> "ફોન નંબર જરૂરી છે"
-                else -> "Phone number is required"
-            }
-            phoneInput.error = errorMsg
+            phoneInput.error = getString(R.string.error_phone_required)
             phoneInput.requestFocus()
             return
         }
         
-        // Validate phone number format (10 digits)
-        if (phone.length != 10 || !phone.all { it.isDigit() }) {
-            val errorMsg = when (selectedLanguage) {
-                "hi" -> "कृपया मान्य 10 अंकों का फोन नंबर दर्ज करें"
-                "gu" -> "કૃપા કરીને માન્ય 10 અંકનો ફોન નંબર દાખલ કરો"
-                else -> "Please enter a valid 10-digit phone number"
-            }
-            phoneInput.error = errorMsg
+        if (phone.length != 10) {
+            phoneInput.error = getString(R.string.error_invalid_phone)
             phoneInput.requestFocus()
             return
         }
         
-        // Validate password
+        // Validate PIN
         if (password.isEmpty()) {
-            val errorMsg = when (selectedLanguage) {
-                "hi" -> "पासवर्ड आवश्यक है"
-                "gu" -> "પાસવર્ડ જરૂરી છે"
-                else -> "Password is required"
-            }
-            passwordInput.error = errorMsg
-            passwordInput.requestFocus()
-            return
-        }
-        
-        if (password.length < 6) {
-            val errorMsg = when (selectedLanguage) {
-                "hi" -> "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए"
-                "gu" -> "પાસવર્ડ ઓછામાં ઓછો 6 અક્ષરોનો હોવો જોઈએ"
-                else -> "Password must be at least 6 characters"
-            }
-            passwordInput.error = errorMsg
+            passwordInput.error = "PIN is required"
             passwordInput.requestFocus()
             return
         }
         
         // Show loading state
         signInButton.isEnabled = false
-        signInButton.text = when (selectedLanguage) {
-            "hi" -> "कृपया प्रतीक्षा करें..."
-            "gu" -> "કૃપા કરીને રાહ જુઓ..."
-            else -> "Please wait..."
-        }
+        signInButton.text = getString(R.string.welcome_back)
         
         // Authenticate with Firebase
         val email = "$phone@healthsetu.app"
         
-        com.example.healthsetu.firebase.FirebaseManager.auth.signInWithEmailAndPassword(email, password)
+        FirebaseManager.getInstance().auth.signInWithEmailAndPassword(email, password)
             .addOnSuccessListener { authResult ->
-                val userId = authResult.user?.uid ?: return@addOnSuccessListener
+                val userId = authResult.user?.uid
                 
-                // Verify user exists in Firestore and check role
-                com.example.healthsetu.firebase.FirebaseManager.getCollection(
-                    com.example.healthsetu.firebase.FirebaseManager.Collections.REGISTERED_USERS
-                )
+                if (userId == null) {
+                    signInButton.isEnabled = true
+                    signInButton.text = getString(R.string.sign_in)
+                    Toast.makeText(this, "Authentication error: User ID not found", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
+                
+                // Fetch user data from Firestore - try both collections
+                android.util.Log.d("MainActivity", "User authenticated successfully. UID: $userId")
+                
+                val registeredUsersRef = FirebaseManager.getInstance().getCollection(FirebaseManager.Collections.REGISTERED_USERS)
                     .document(userId)
-                    .get()
+                
+                val usersRef = FirebaseManager.getInstance().firestore.collection("users")
+                    .document(userId)
+                
+                android.util.Log.d("MainActivity", "Attempting to fetch user document from registeredUsers collection")
+                
+                // Try registeredUsers collection first
+                registeredUsersRef.get()
                     .addOnSuccessListener { document ->
+                        android.util.Log.d("MainActivity", "registeredUsers query successful. Document exists: ${document.exists()}")
+                        
                         if (document.exists()) {
-                            val user = document.toObject(com.example.healthsetu.models.User::class.java)
-                            
-                            // Check if role matches
-                            if (user?.role == selectedRole) {
-                                // Success! Navigate to home
-                                val successMsg = when (selectedLanguage) {
-                                    "hi" -> "स्वागत है, ${user.name}!"
-                                    "gu" -> "સ્વાગત છે, ${user.name}!"
-                                    else -> "Welcome, ${user.name}!"
-                                }
-                                Toast.makeText(this, successMsg, Toast.LENGTH_SHORT).show()
-                                
-                                // Navigate to HomeActivity
-                                val intent = Intent(this, HomeActivity::class.java)
-                                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                startActivity(intent)
-                                finish()
-                            } else {
-                                // Role mismatch
-                                signInButton.isEnabled = true
-                                signInButton.text = when (selectedLanguage) {
-                                    "hi" -> "साइन इन करें"
-                                    "gu" -> "સાઇન ઇન કરો"
-                                    else -> "Sign In"
-                                }
-                                
-                                val roleError = when (selectedLanguage) {
-                                    "hi" -> "गलत भूमिका चुनी गई। आप ${getRoleText(user?.role ?: "")} हैं।"
-                                    "gu" -> "ખોટી ભૂમિકા પસંદ કરી. તમે ${getRoleText(user?.role ?: "")} છો."
-                                    else -> "Wrong role selected. You are a ${getRoleText(user?.role ?: "")}."
-                                }
-                                Toast.makeText(this, roleError, Toast.LENGTH_LONG).show()
-                            }
+                            handleUserDocument(document, selectedRole, userId)
                         } else {
-                            // User not found in database
-                            signInButton.isEnabled = true
-                            signInButton.text = when (selectedLanguage) {
-                                "hi" -> "साइन इन करें"
-                                "gu" -> "સાઇન ઇન કરો"
-                                else -> "Sign In"
-                            }
-                            
-                            val errorMsg = when (selectedLanguage) {
-                                "hi" -> "उपयोगकर्ता डेटा नहीं मिला"
-                                "gu" -> "વપરાશકર્તા ડેટા મળ્યો નહીં"
-                                else -> "User data not found"
-                            }
-                            Toast.makeText(this, errorMsg, Toast.LENGTH_SHORT).show()
+                            // Try users collection as fallback
+                            android.util.Log.d("MainActivity", "Document not found in registeredUsers, trying users collection")
+                            usersRef.get()
+                                .addOnSuccessListener { userDoc ->
+                                    android.util.Log.d("MainActivity", "users query successful. Document exists: ${userDoc.exists()}")
+                                    
+                                    if (userDoc.exists()) {
+                                        handleUserDocument(userDoc, selectedRole, userId)
+                                    } else {
+                                        // User authenticated but no profile found in either collection
+                                        FirebaseManager.getInstance().auth.signOut()
+                                        signInButton.isEnabled = true
+                                        signInButton.text = getString(R.string.sign_in)
+                                        Toast.makeText(this, "User profile not found. Please register first.", Toast.LENGTH_LONG).show()
+                                        
+                                        android.util.Log.e("MainActivity", "User authenticated (UID: $userId) but no Firestore document found in any collection")
+                                    }
+                                }
+                                .addOnFailureListener { exception ->
+                                    android.util.Log.e("MainActivity", "Failed to query users collection", exception)
+                                    handleLoginError(exception)
+                                }
                         }
                     }
                     .addOnFailureListener { exception ->
-                        signInButton.isEnabled = true
-                        signInButton.text = when (selectedLanguage) {
-                            "hi" -> "साइन इन करें"
-                            "gu" -> "સાઇન ઇન કરો"
-                            else -> "Sign In"
-                        }
-                        
-                        Toast.makeText(
-                            this,
-                            "Error: ${exception.message}",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        android.util.Log.e("MainActivity", "Failed to query registeredUsers collection", exception)
+                        handleLoginError(exception)
                     }
             }
             .addOnFailureListener { exception ->
                 signInButton.isEnabled = true
-                signInButton.text = when (selectedLanguage) {
-                    "hi" -> "साइन इन करें"
-                    "gu" -> "સાઇન ઇન કરો"
-                    else -> "Sign In"
+                signInButton.text = getString(R.string.sign_in)
+                
+                val errorMessage = when {
+                    exception.message?.contains("password") == true -> "Incorrect password"
+                    exception.message?.contains("user") == true || 
+            exception.message?.contains("no user record") == true -> "User not found. Please register first."
+                    exception.message?.contains("network") == true -> "Network error. Please check your connection."
+                    else -> "Login failed: ${exception.message}"
                 }
                 
-                val errorMsg = when {
-                    exception.message?.contains("password") == true || 
-                    exception.message?.contains("INVALID_LOGIN_CREDENTIALS") == true -> {
-                        when (selectedLanguage) {
-                            "hi" -> "गलत फोन नंबर या पासवर्ड"
-                            "gu" -> "ખોટો ફોન નંબર અથવા પાસવર્ડ"
-                            else -> "Incorrect phone number or password"
-                        }
-                    }
-                    exception.message?.contains("network") == true -> {
-                        when (selectedLanguage) {
-                            "hi" -> "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें"
-                            "gu" -> "નેટવર્ક ભૂલ. કૃપા કરીને ફરી પ્રયાસ કરો"
-                            else -> "Network error. Please try again"
-                        }
-                    }
-                    else -> {
-                        when (selectedLanguage) {
-                            "hi" -> "लॉगिन विफल: ${exception.message}"
-                            "gu" -> "લૉગિન નિષ્ફળ: ${exception.message}"
-                            else -> "Login failed: ${exception.message}"
-                        }
-                    }
-                }
-                
-                Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show()
+                Toast.makeText(this, errorMessage, Toast.LENGTH_LONG).show()
+                android.util.Log.e("MainActivity", "Authentication failed", exception)
             }
+    }
+    
+    private fun handleUserDocument(document: com.google.firebase.firestore.DocumentSnapshot, selectedRole: String, userId: String) {
+        val user = document.toObject(User::class.java)
+        
+        if (user == null) {
+            // Document exists but couldn't parse user data
+            FirebaseManager.getInstance().auth.signOut()
+            signInButton.isEnabled = true
+            signInButton.text = getString(R.string.sign_in)
+            Toast.makeText(this, "Error loading user profile. Please contact support.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("MainActivity", "Failed to parse user object from document")
+            return
+        }
+        
+        android.util.Log.d("MainActivity", "User loaded successfully: ${user.name}, role: ${user.role}")
+        
+        if (user.role == selectedRole) {
+            // Update last login timestamp
+            document.reference.update("lastLogin", com.google.firebase.Timestamp.now())
+                .addOnSuccessListener {
+                    android.util.Log.d("MainActivity", "Last login timestamp updated")
+                }
+                .addOnFailureListener { e ->
+                    android.util.Log.w("MainActivity", "Failed to update last login", e)
+                }
+            
+            Toast.makeText(this, "Welcome, ${user.name}!", Toast.LENGTH_SHORT).show()
+            
+            // Pass user data to Home so it can show UI immediately without a second Firestore fetch
+            val intent = Intent(this, HomeActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            intent.putExtra(HomeActivity.EXTRA_USER_ID, userId)
+            intent.putExtra(HomeActivity.EXTRA_USER_NAME, user.name)
+            intent.putExtra(HomeActivity.EXTRA_USER_ROLE, user.role)
+            intent.putExtra(HomeActivity.EXTRA_USER_PHONE, user.phone)
+            startActivity(intent)
+            finish()
+        } else {
+            // Sign out the user since role doesn't match
+            FirebaseManager.getInstance().auth.signOut()
+            signInButton.isEnabled = true
+            signInButton.text = getString(R.string.sign_in)
+            
+            val userRoleText = when (user.role) {
+                "villager" -> getString(R.string.role_villager)
+                "health_worker" -> getString(R.string.role_health_worker)
+                "doctor" -> getString(R.string.role_doctor)
+                else -> user.role
+            }
+            
+            Toast.makeText(this, "Wrong role selected. Your role is: $userRoleText", Toast.LENGTH_LONG).show()
+            android.util.Log.w("MainActivity", "Role mismatch: selected=$selectedRole, actual=${user.role}")
+        }
+    }
+    
+    private fun handleLoginError(exception: Exception) {
+        signInButton.isEnabled = true
+        signInButton.text = getString(R.string.sign_in)
+        Toast.makeText(this, "Error loading profile: ${exception.message}", Toast.LENGTH_LONG).show()
+        android.util.Log.e("MainActivity", "Error fetching user document", exception)
     }
     
     private fun getRoleText(role: String): String {

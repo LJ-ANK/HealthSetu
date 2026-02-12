@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.floatingactionbutton.FloatingActionButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/fabSyncTrigger"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|end"
+    android:layout_margin="16dp"
+    android:src="@drawable/ic_sync_status"
+    android:contentDescription="@string/sync_now"
+    app:backgroundTint="@color/health_green"
+    app:tint="@color/white"
+    app:elevation="6dp"
+    app:pressedTranslationZ="12dp" />

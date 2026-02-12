@@ -1,30 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Primary Colors -->
+    <!-- ========================================= -->
+    <!-- HEALTHSETU PROFESSIONAL COLOR PALETTE    -->
+    <!-- 5 Core Colors + Semantic Variations      -->
+    <!-- ========================================= -->
+    
+    <!-- PRIMARY: Medical Green (Trust, Health, Growth) -->
+    <color name="primary">#00C853</color>
+    <color name="primary_dark">#00A047</color>
+    <color name="primary_light">#69F0AE</color>
+    <color name="primary_surface">#E8F5E9</color>
+    
+    <!-- SECONDARY: Professional Blue (Reliability, Technology) -->
+    <color name="secondary">#2196F3</color>
+    <color name="secondary_dark">#1976D2</color>
+    <color name="secondary_light">#64B5F6</color>
+    <color name="secondary_surface">#E3F2FD</color>
+    
+    <!-- ACCENT: Emergency Red (Urgency, Critical) -->
+    <color name="accent">#F44336</color>
+    <color name="accent_dark">#D32F2F</color>
+    <color name="accent_light">#EF5350</color>
+    <color name="accent_surface">#FFEBEE</color>
+    
+    <!-- NEUTRAL: Warm Neutrals (Beige, Cream, Tan - pairs beautifully with green) -->
+    <color name="neutral_900">#3E2723</color>      <!-- Deep Brown for primary text -->
+    <color name="neutral_700">#6D4C41</color>      <!-- Warm Brown for secondary text -->
+    <color name="neutral_500">#A1887F</color>      <!-- Medium Tan for tertiary text -->
+    <color name="neutral_300">#E8DCC8</color>      <!-- Light Tan for borders -->
+    <color name="neutral_100">#F5F1E8</color>      <!-- Beige for surfaces -->
+    <color name="neutral_50">#FFFEF9</color>       <!-- Soft Ivory for backgrounds -->
+    
+    <!-- SUCCESS: Confirmation Green -->
+    <color name="success">#4CAF50</color>
+    <color name="success_surface">#E8F5E9</color>
+    
+    <!-- ========================================= -->
+    <!-- SEMANTIC COLORS (Mapped to Core Colors)  -->
+    <!-- ========================================= -->
+    
+    <!-- Backgrounds -->
+    <color name="background">#FFFFFF</color>
+    <color name="background_secondary">#FFF8F0</color>     <!-- Warm Cream -->
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#F5F1E8</color>          <!-- Beige -->
+    
+    <!-- Text -->
+    <color name="text_primary">#3E2723</color>             <!-- Deep Brown -->
+    <color name="text_secondary">#6D4C41</color>           <!-- Warm Brown -->
+    <color name="text_tertiary">#A1887F</color>            <!-- Medium Tan -->
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="text_on_secondary">#FFFFFF</color>
+    <color name="text_on_accent">#FFFFFF</color>
+    
+    <!-- Borders & Dividers -->
+    <color name="border">#E8DCC8</color>                   <!-- Light Tan -->
+    <color name="divider">#E8DCC8</color>                  <!-- Light Tan -->
+    
+    <!-- Input Fields -->
+    <color name="input_background">#FFFEF9</color>         <!-- Soft Ivory -->
+    <color name="input_border">#E8DCC8</color>             <!-- Light Tan -->
+    <color name="input_border_focused">#00C853</color>
+    
+    <!-- Cards -->
+    <color name="card_background">#FFFFFF</color>
+    <color name="card_border">#F5F1E8</color>              <!-- Beige -->
+    
+    <!-- ========================================= -->
+    <!-- LEGACY SUPPORT (Backward Compatibility)  -->
+    <!-- ========================================= -->
+    <color name="primary_color">#00C853</color>
     <color name="health_green">#00C853</color>
-    <color name="health_green_dark">#00A843</color>
+    <color name="health_green_dark">#00A047</color>
+    <color name="health_green_light">#E8F5E9</color>
     <color name="health_blue">#2196F3</color>
+    <color name="accent_red">#F44336</color>
+    <color name="accent_orange">#FF9800</color>
+    <color name="accent_purple">#9C27B0</color>
+    <color name="purple_500">#00C853</color>
+    <color name="purple_700">#00A047</color>
+    
+    <!-- Legacy backgrounds -->
+    <color name="light_background">#FFF8F0</color>        <!-- Warm Cream -->
+    <color name="light_surface_variant">#F5F1E8</color>   <!-- Beige -->
+    <color name="light_surface">#FFFEF9</color>           <!-- Soft Ivory -->
+    <color name="background_light">#FFF8F0</color>        <!-- Warm Cream -->
+    <color name="card_stroke">#E8DCC8</color>             <!-- Light Tan -->
+    
+    <!-- Legacy blue variants -->
     <color name="health_blue_dark">#1976D2</color>
+    <color name="health_blue_light">#E3F2FD</color>
     
-    <!-- Background Colors -->
-    <color name="light_background">#F8FFFE</color>
-    <color name="light_surface">#FFFFFF</color>
-    <color name="light_surface_variant">#F1F8F6</color>
+    <!-- Legacy soft colors -->
+    <color name="soft_blue">#E3F2FD</color>
+    <color name="soft_purple">#F3E5F5</color>
+    <color name="soft_orange">#FFF3E0</color>
     
-    <!-- Accent Colors -->
-    <color name="accent_orange">#FF6F00</color>
-    <color name="accent_red">#D32F2F</color>
-    <color name="accent_yellow">#FFC107</color>
+    <!-- Legacy success colors -->
     <color name="success_green">#4CAF50</color>
     
-    <!-- Text Colors -->
-    <color name="text_primary">#1C1C1E</color>
-    <color name="text_secondary">#6C6C70</color>
-    <color name="text_tertiary">#9C9CA0</color>
-    <color name="text_on_primary">#FFFFFF</color>
+    <!-- Legacy accent colors -->
+    <color name="accent_yellow">#FFC107</color>
+    <color name="health_lime">#8BC34A</color>
     
-    <!-- Standard Colors -->
+    <!-- Legacy role chip colors -->
+    <color name="role_chip_text_default">#00C853</color>
+    <color name="role_chip_text_unselected">#6D4C41</color>  <!-- Warm Brown -->
+    
+    <!-- ========================================= -->
+    <!-- UTILITY COLORS                           -->
+    <!-- ========================================= -->
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
     <color name="transparent">#00000000</color>
+    <color name="overlay_dark">#80000000</color>
+    <color name="overlay_light">#80FFFFFF</color>
+    <color name="bg_color">#F5F1E8</color>                 <!-- Beige -->
+    <color name="bg_language_selector">#E8DCC8</color>    <!-- Light Tan -->
+    <color name="warning_orange">#FF9800</color>
+    <color name="divider_color">#E8DCC8</color>            <!-- Light Tan -->
+    <color name="unread_notification_bg">#E8F5E9</color>  <!-- Light Green for unread notifications -->
 </resources>

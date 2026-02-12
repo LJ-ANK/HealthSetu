@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="8dp"
+    android:background="@drawable/bg_sync_status"
+    android:elevation="2dp">
+
+    <!-- Sync Status Icon -->
+    <ImageView
+        android:id="@+id/ivSyncIcon"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginEnd="4dp"
+        android:src="@drawable/ic_sync_status"
+        android:contentDescription="@string/sync_status_icon" />
+
+    <!-- Sync Status Text -->
+    <TextView
+        android:id="@+id/tvSyncStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/sync_status_synced"
+        android:textSize="12sp"
+        android:textColor="@color/text_secondary"
+        android:fontFamily="sans-serif-medium" />
+
+    <!-- Progress Bar (visible when syncing) -->
+    <ProgressBar
+        android:id="@+id/pbSyncProgress"
+        style="?android:attr/progressBarStyleSmall"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginStart="4dp"
+        android:visibility="gone"
+        android:indeterminateTint="@color/health_green" />
+
+</LinearLayout>

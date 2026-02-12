@@ -4,14 +4,14 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/light_background"
+    android:background="@color/background_secondary"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="@dimen/screen_padding">
 
         <!-- Top Bar with Language Selection -->
         <LinearLayout
@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="end"
-            android:layout_marginBottom="16dp">
+            android:layout_marginBottom="@dimen/spacing_xxl">
 
             <!-- Language Selector -->
             <LinearLayout
@@ -35,12 +35,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="EN"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingTop="6dp"
-                    android:paddingBottom="6dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:background="@drawable/bg_language_chip"
                     android:textColor="@color/text_on_primary"
                     android:clickable="true"
@@ -51,12 +51,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="हिं"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingTop="6dp"
-                    android:paddingBottom="6dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:layout_marginStart="4dp"
                     android:background="@drawable/bg_language_chip_unselected"
                     android:textColor="@color/text_secondary"
@@ -68,12 +68,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ગુ"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:paddingTop="6dp"
-                    android:paddingBottom="6dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:layout_marginStart="4dp"
                     android:background="@drawable/bg_language_chip_unselected"
                     android:textColor="@color/text_secondary"
@@ -82,91 +82,108 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Simple Header -->
+        <!-- Brand Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:gravity="center"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp">
+            android:gravity="center_horizontal"
+            android:layout_marginBottom="@dimen/spacing_xl">
 
-            <!-- Small Icon -->
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
                 android:src="@android:drawable/ic_menu_add"
-                android:tint="@color/health_green"
-                app:tint="@color/health_green" />
+                app:tint="@color/primary"
+                android:background="@drawable/bg_logo_white_circle"
+                android:padding="20dp"
+                android:elevation="8dp"/>
 
-            <!-- App Name - Smaller -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="20dp"
                 android:text="@string/app_name"
-                android:textSize="20sp"
+                android:textSize="40sp"
                 android:textStyle="bold"
-                android:textColor="@color/health_green" />
+                android:textColor="@color/primary"
+                android:letterSpacing="0.03"
+                android:lineSpacingMultiplier="1.2"/>
+                
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Smart Village Health System"
+                android:textSize="17sp"
+                android:textColor="@color/text_secondary"
+                android:layout_marginTop="8dp"
+                android:letterSpacing="0.02"
+                android:lineSpacingMultiplier="1.3"/>
         </LinearLayout>
 
         <!-- Main Login Card -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/white">
+            app:cardCornerRadius="@dimen/card_corner_radius"
+            app:cardElevation="@dimen/card_elevation"
+            app:cardBackgroundColor="@color/card_background"
+            app:strokeColor="@color/border"
+            app:strokeWidth="0dp"
+            android:layout_marginBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="@dimen/card_padding">
 
-                <!-- Welcome Text -->
                 <TextView
                     android:id="@+id/welcomeText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/welcome_back"
-                    android:textSize="22sp"
+                    android:textSize="32sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/text_primary"
+                    android:lineSpacingMultiplier="1.2" />
 
                 <TextView
                     android:id="@+id/subtitleText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="12dp"
                     android:text="@string/sign_in_continue"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary" />
+                    android:textSize="17sp"
+                    android:textColor="@color/text_secondary"
+                    android:lineSpacingMultiplier="1.4"/>
 
                 <!-- Role Selection -->
                 <TextView
                     android:id="@+id/roleLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="32dp"
                     android:text="@string/i_am_a"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/text_primary" 
+                    android:textAllCaps="true"
+                    android:letterSpacing="0.05"/>
 
-                <!-- Role Chips - Larger and More Visual -->
                 <RadioGroup
                     android:id="@+id/roleGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="16dp"
                     android:orientation="horizontal"
-                    android:checkedButton="@id/roleVillager">
+                    android:checkedButton="@id/roleVillager"
+                    android:baselineAligned="false">
 
                     <RadioButton
                         android:id="@+id/roleVillager"
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="80dp"
                         android:layout_weight="1"
                         android:layout_marginEnd="6dp"
                         android:button="@null"
@@ -175,33 +192,31 @@
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
-                        android:drawableTop="@android:drawable/ic_menu_myplaces"
-                        android:drawableTint="@color/role_chip_text"
-                        android:drawablePadding="4dp" />
+                        android:textColor="@color/selector_role_text"
+                        android:elevation="4dp"
+                        android:stateListAnimator="@null"/>
 
                     <RadioButton
                         android:id="@+id/roleHealthWorker"
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="80dp"
                         android:layout_weight="1"
                         android:layout_marginStart="3dp"
                         android:layout_marginEnd="3dp"
                         android:button="@null"
                         android:background="@drawable/bg_role_chip"
                         android:text="@string/role_health_worker"
-                        android:textSize="13sp"
+                        android:textSize="14sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
-                        android:drawableTop="@android:drawable/ic_menu_compass"
-                        android:drawableTint="@color/role_chip_text"
-                        android:drawablePadding="4dp" />
+                        android:textColor="@color/selector_role_text"
+                        android:elevation="4dp"
+                        android:stateListAnimator="@null"/>
 
                     <RadioButton
                         android:id="@+id/roleDoctor"
                         android:layout_width="0dp"
-                        android:layout_height="64dp"
+                        android:layout_height="80dp"
                         android:layout_weight="1"
                         android:layout_marginStart="6dp"
                         android:button="@null"
@@ -210,28 +225,30 @@
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:gravity="center"
-                        android:textColor="@color/role_chip_text"
-                        android:drawableTop="@android:drawable/ic_menu_agenda"
-                        android:drawableTint="@color/role_chip_text"
-                        android:drawablePadding="4dp" />
+                        android:textColor="@color/selector_role_text"
+                        android:elevation="4dp"
+                        android:stateListAnimator="@null"/>
                 </RadioGroup>
 
-                <!-- Phone Number Input - Larger -->
+                <!-- Phone Number Input -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/phoneInputLayout"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="32dp"
                     android:hint="@string/phone_number"
                     app:startIconDrawable="@android:drawable/ic_menu_call"
-                    app:startIconTint="@color/health_green"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxStrokeWidth="2dp">
+                    app:startIconTint="@color/primary"
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="2dp"
+                    app:boxBackgroundColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/phoneInput"
@@ -240,36 +257,42 @@
                         android:inputType="phone"
                         android:maxLines="1"
                         android:textSize="18sp"
-                        android:padding="16dp" />
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Password Input - Larger -->
+                <!-- Password Input -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/passwordInputLayout"
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:hint="@string/password"
+                    android:layout_marginTop="20dp"
+                    android:hint="Secure PIN"
                     app:startIconDrawable="@android:drawable/ic_lock_lock"
-                    app:startIconTint="@color/health_green"
+                    app:startIconTint="@color/primary"
                     app:endIconMode="password_toggle"
                     app:endIconTint="@color/text_secondary"
-                    app:boxStrokeColor="@color/health_green"
-                    app:hintTextColor="@color/health_green"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxStrokeWidth="2dp">
+                    app:boxStrokeColor="@color/input_border_focused"
+                    app:hintTextColor="@color/primary"
+                    app:boxCornerRadiusTopStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusTopEnd="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomStart="@dimen/input_corner_radius"
+                    app:boxCornerRadiusBottomEnd="@dimen/input_corner_radius"
+                    app:boxStrokeWidth="1dp"
+                    app:boxStrokeWidthFocused="2dp"
+                    app:boxBackgroundColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/passwordInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textPassword"
+                        android:inputType="numberPassword"
+                        android:maxLength="6"
                         android:maxLines="1"
                         android:textSize="18sp"
-                        android:padding="16dp" />
+                        android:paddingTop="20dp"
+                        android:paddingBottom="20dp"/>
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <!-- Forgot Password -->
@@ -278,35 +301,37 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="16dp"
                     android:text="@string/forgot_password"
-                    android:textSize="14sp"
-                    android:textColor="@color/health_blue"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/secondary"
                     android:clickable="true"
                     android:focusable="true"
                     android:padding="8dp" />
 
-                <!-- Sign In Button - Larger and More Prominent -->
+                <!-- Sign In Button -->
                 <Button
                     android:id="@+id/signInButton"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"
-                    android:layout_marginTop="20dp"
+                    android:layout_marginTop="@dimen/spacing_xl"
                     android:background="@drawable/bg_button_primary"
                     android:text="@string/sign_in"
-                    android:textSize="18sp"
+                    android:textSize="19sp"
                     android:textStyle="bold"
                     android:textColor="@android:color/white"
-                    android:elevation="2dp" />
+                    android:elevation="@dimen/elevation_md"
+                    android:letterSpacing="0.05"
+                    android:stateListAnimator="@null"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
         <!-- Register Section -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="24dp"
             android:orientation="horizontal"
             android:gravity="center">
 
@@ -318,39 +343,46 @@
                 android:textSize="15sp"
                 android:textColor="@color/text_secondary" />
 
-            <TextView
-                android:id="@+id/registerLink"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/register"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="@color/health_green"
-                android:clickable="true"
-                android:focusable="true"
-                android:padding="8dp" />
+                <TextView
+                    android:id="@+id/registerLink"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/register"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="8dp" />
         </LinearLayout>
 
-        <!-- Emergency Access Button - More Prominent -->
-        <Button
-            android:id="@+id/emergencyButton"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_button_emergency"
-            android:text="@string/emergency_access"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="@color/accent_red"
-            android:drawableStart="@android:drawable/ic_dialog_alert"
-            android:drawableTint="@color/accent_red"
-            android:drawablePadding="8dp"
-            android:gravity="center"
-            android:elevation="0dp" />
 
         <Space
             android:layout_width="match_parent"
             android:layout_height="20dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="48dp"/>
+
+        <!-- Emergency Access Button -->
+        <Button
+            android:id="@+id/emergencyButton"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_button_emergency"
+            android:text="@string/emergency_access"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/accent_red"
+            android:drawableStart="@android:drawable/ic_dialog_alert"
+            android:drawableTint="@color/accent_red"
+            android:drawablePadding="12dp"
+            android:gravity="center"
+            android:elevation="0dp"
+            android:layout_marginBottom="24dp"/>
     </LinearLayout>
 </ScrollView>
