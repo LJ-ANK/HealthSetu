@@ -222,6 +222,22 @@
             android:theme="@style/Theme.HealthSetu"
             android:label="Sync Status"
             android:parentActivityName=".HomeActivity" />
+
+        <!-- Edit Villager Profile Activity -->
+        <activity
+            android:name=".EditVillagerProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Edit Patient Profile"
+            android:parentActivityName=".PatientDetailsActivity" />
+
+        <!-- Notifications Activity -->
+        <activity
+            android:name=".NotificationsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.HealthSetu"
+            android:label="Notifications"
+            android:parentActivityName=".HomeActivity" />
     </application>
 
 </manifest>

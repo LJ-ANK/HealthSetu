@@ -331,8 +331,7 @@ class HomeActivity : AppCompatActivity() {
         }
 
         notificationIcon.setOnClickListener {
-            Toast.makeText(this, "Notifications", Toast.LENGTH_SHORT).show()
-            // TODO: Navigate to notifications
+            startActivity(Intent(this, NotificationsActivity::class.java))
         }
         
         // Setup bottom navigation

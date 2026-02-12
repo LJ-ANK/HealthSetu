@@ -21,6 +21,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,8 @@ class HealthAlertsActivity : AppCompatActivity() {
     private fun loadAlerts() {
         val userId = FirebaseManager.getInstance().getCurrentUserId()
         if (userId == null) {
+            android.util.Log.e("HealthAlerts", "User not logged in")
+            Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -83,6 +86,8 @@ class HealthAlertsActivity : AppCompatActivity() {
         showLoading(true)
         lifecycleScope.launch {
             try {
+                android.util.Log.d("HealthAlerts", "Loading health alerts for user: $userId")
+                
                 val snapshot = FirebaseManager.getInstance()
                     .getCollection("health_alerts")
                     .whereEqualTo("userId", userId)
@@ -90,20 +95,57 @@ class HealthAlertsActivity : AppCompatActivity() {
                     .get()
                     .await()
 
+                android.util.Log.d("HealthAlerts", "Query successful. Documents found: ${snapshot.size()}")
+                
                 val loadedAlerts = snapshot.toObjects(HealthAlert::class.java)
                 allAlerts.clear()
                 allAlerts.addAll(loadedAlerts)
                 
-                filterAlerts(R.id.chipAll) // Default to All
-
-            } catch (e: Exception) {
+                android.util.Log.d("HealthAlerts", "Loaded ${allAlerts.size} health alerts")
+                
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HealthAlertsActivity, "Error loading alerts: ${e.message}", Toast.LENGTH_LONG).show()
+                    filterAlerts(R.id.chipAll) // Default to All
+                }
+
+            } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+                android.util.Log.e("HealthAlerts", "Firestore error loading alerts", e)
+                withContext(Dispatchers.Main) {
+                    showErrorDialog(
+                        "Failed to load health alerts",
+                        "Firestore error: ${e.message}\n\nPlease check your internet connection and try again.",
+                        canRetry = true
+                    )
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("HealthAlerts", "Error loading alerts", e)
+                withContext(Dispatchers.Main) {
+                    showErrorDialog(
+                        "Failed to load health alerts",
+                        "Error: ${e.message ?: "Unknown error occurred"}\n\nPlease try again.",
+                        canRetry = true
+                    )
                 }
             } finally {
                 showLoading(false)
             }
         }
+    }
+    
+    private fun showErrorDialog(title: String, message: String, canRetry: Boolean) {
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Close") { dialog, _ ->
+                dialog.dismiss()
+            }
+        
+        if (canRetry) {
+            builder.setPositiveButton("Retry") { _, _ ->
+                loadAlerts()
+            }
+        }
+        
+        builder.show()
     }
 
     private fun filterAlerts(checkedId: Int?) {

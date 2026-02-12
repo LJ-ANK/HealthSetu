@@ -53,12 +53,14 @@
                 app:tint="@color/divider" />
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="No Medical Records Found"
-                android:textColor="@color/text_secondary"
-                android:textSize="18sp" />
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Medical Records"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary"
+            android:layout_marginStart="8dp"
+            android:letterSpacing="0.02"/>
 
             <TextView
                 android:layout_width="wrap_content"

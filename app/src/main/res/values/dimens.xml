@@ -49,6 +49,16 @@
     <dimen name="text_size_xxl">24sp</dimen>
     <dimen name="text_size_xxxl">32sp</dimen>
     
+    <!-- Typography Line Heights -->
+    <dimen name="line_height_sm">20sp</dimen>
+    <dimen name="line_height_md">24sp</dimen>
+    <dimen name="line_height_lg">28sp</dimen>
+    <dimen name="line_height_xl">32sp</dimen>
+    
+    <!-- Icon-Text Spacing -->
+    <dimen name="icon_text_spacing">8dp</dimen>
+    <dimen name="icon_text_spacing_lg">12dp</dimen>
+    
     <!-- Divider -->
     <dimen name="divider_height">1dp</dimen>
     

@@ -102,21 +102,23 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="20dp"
                 android:text="@string/app_name"
-                android:textSize="36sp"
+                android:textSize="40sp"
                 android:textStyle="bold"
                 android:textColor="@color/primary"
-                android:letterSpacing="0.02"/>
+                android:letterSpacing="0.03"
+                android:lineSpacingMultiplier="1.2"/>
                 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Smart Village Health System"
-                android:textSize="16sp"
+                android:textSize="17sp"
                 android:textColor="@color/text_secondary"
-                android:layout_marginTop="4dp"
-                android:letterSpacing="0.01"/>
+                android:layout_marginTop="8dp"
+                android:letterSpacing="0.02"
+                android:lineSpacingMultiplier="1.3"/>
         </LinearLayout>
 
         <!-- Main Login Card -->
@@ -141,19 +143,20 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/welcome_back"
-                    android:textSize="28sp"
+                    android:textSize="32sp"
                     android:textStyle="bold"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="@color/text_primary"
+                    android:lineSpacingMultiplier="1.2" />
 
                 <TextView
                     android:id="@+id/subtitleText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:text="@string/sign_in_continue"
-                    android:textSize="16sp"
+                    android:textSize="17sp"
                     android:textColor="@color/text_secondary"
-                    android:lineSpacingMultiplier="1.3"/>
+                    android:lineSpacingMultiplier="1.4"/>
 
                 <!-- Role Selection -->
                 <TextView
@@ -311,14 +314,15 @@
                 <Button
                     android:id="@+id/signInButton"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/button_height_large"
+                    android:layout_height="60dp"
                     android:layout_marginTop="@dimen/spacing_xl"
                     android:background="@drawable/bg_button_primary"
                     android:text="@string/sign_in"
-                    android:textSize="18sp"
+                    android:textSize="19sp"
                     android:textStyle="bold"
                     android:textColor="@android:color/white"
                     android:elevation="@dimen/elevation_md"
+                    android:letterSpacing="0.05"
                     android:stateListAnimator="@null"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>

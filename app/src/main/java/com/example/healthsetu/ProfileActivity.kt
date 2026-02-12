@@ -34,6 +34,7 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var hospitalEditText: TextInputEditText
     private lateinit var districtEditText: TextInputEditText
     private lateinit var stateEditText: TextInputEditText
+    private lateinit var abhaNumberEditText: TextInputEditText
     
     private lateinit var nameInputLayout: TextInputLayout
     private lateinit var phoneInputLayout: TextInputLayout
@@ -43,6 +44,7 @@ class ProfileActivity : AppCompatActivity() {
     private lateinit var hospitalInputLayout: TextInputLayout
     private lateinit var districtInputLayout: TextInputLayout
     private lateinit var stateInputLayout: TextInputLayout
+    private lateinit var abhaNumberInputLayout: TextInputLayout
     
     private lateinit var locationCard: CardView
     private lateinit var createdAtText: TextView
@@ -78,6 +80,7 @@ class ProfileActivity : AppCompatActivity() {
         hospitalEditText = findViewById(R.id.hospitalEditText)
         districtEditText = findViewById(R.id.districtEditText)
         stateEditText = findViewById(R.id.stateEditText)
+        abhaNumberEditText = findViewById(R.id.abhaNumberEditText)
         
         nameInputLayout = findViewById(R.id.nameInputLayout)
         phoneInputLayout = findViewById(R.id.phoneInputLayout)
@@ -87,6 +90,7 @@ class ProfileActivity : AppCompatActivity() {
         hospitalInputLayout = findViewById(R.id.hospitalInputLayout)
         districtInputLayout = findViewById(R.id.districtInputLayout)
         stateInputLayout = findViewById(R.id.stateInputLayout)
+        abhaNumberInputLayout = findViewById(R.id.abhaNumberInputLayout)
         
         locationCard = findViewById(R.id.locationCard)
         createdAtText = findViewById(R.id.createdAtText)
@@ -246,6 +250,10 @@ class ProfileActivity : AppCompatActivity() {
         districtEditText.setText(user.district ?: "")
         stateEditText.setText(user.state ?: "")
         
+        // Set ABHA number (Note: User model doesn't have ABHA, this would need to be fetched from villager profile)
+        // For now, leave empty - full implementation requires loading villager profile
+        abhaNumberEditText.setText("")
+        
         // Show/hide hospital field based on role
         if (user.role == "health_worker" || user.role == "doctor") {
             hospitalInputLayout.visibility = android.view.View.VISIBLE
@@ -291,6 +299,7 @@ class ProfileActivity : AppCompatActivity() {
         hospitalEditText.isEnabled = enabled
         districtEditText.isEnabled = enabled
         stateEditText.isEnabled = enabled
+        abhaNumberEditText.isEnabled = enabled
     }
 
     private fun saveProfileChanges() {
@@ -319,10 +328,18 @@ class ProfileActivity : AppCompatActivity() {
             return
         }
         
+        // Validate ABHA number if provided
+        val abhaNumber = abhaNumberEditText.text.toString().trim()
+        if (abhaNumber.isNotEmpty() && !abhaNumber.matches(Regex("^[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}$"))) {
+            abhaNumberInputLayout.error = "ABHA number must be in format XX-XXXX-XXXX-XXXX"
+            return
+        }
+        
         // Clear errors
         nameInputLayout.error = null
         phoneInputLayout.error = null
         emailInputLayout.error = null
+        abhaNumberInputLayout.error = null
         
         // Prepare updates
         val languageCode = when (languageDropdown.text.toString()) {

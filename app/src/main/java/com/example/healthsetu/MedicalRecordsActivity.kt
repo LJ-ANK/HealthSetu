@@ -88,6 +88,8 @@ class MedicalRecordsActivity : AppCompatActivity() {
         showLoading(true)
         lifecycleScope.launch {
             try {
+                android.util.Log.d("MedicalRecords", "Loading medical records for user: $userId")
+                
                 val snapshot = FirebaseManager.getInstance()
                     .getCollection("health_records")
                     .whereEqualTo("patientId", userId)
@@ -95,19 +97,56 @@ class MedicalRecordsActivity : AppCompatActivity() {
                     .get()
                     .await()
 
+                android.util.Log.d("MedicalRecords", "Query successful. Documents found: ${snapshot.size()}")
+                
                 val loadedRecords = snapshot.toObjects(HealthRecord::class.java)
                 records.clear()
                 records.addAll(loadedRecords)
 
-                updateUI()
-            } catch (e: Exception) {
+                android.util.Log.d("MedicalRecords", "Loaded ${records.size} medical records")
+                
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MedicalRecordsActivity, "Error loading records: ${e.message}", Toast.LENGTH_LONG).show()
+                    updateUI()
+                }
+            } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+                android.util.Log.e("MedicalRecords", "Firestore error loading records", e)
+                withContext(Dispatchers.Main) {
+                    showErrorDialog(
+                        "Failed to load medical records",
+                        "Firestore error: ${e.message}\n\nPlease check your internet connection and try again.",
+                        canRetry = true
+                    )
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("MedicalRecords", "Error loading records", e)
+                withContext(Dispatchers.Main) {
+                    showErrorDialog(
+                        "Failed to load medical records",
+                        "Error: ${e.message ?: "Unknown error occurred"}\n\nPlease try again.",
+                        canRetry = true
+                    )
                 }
             } finally {
                 showLoading(false)
             }
         }
+    }
+    
+    private fun showErrorDialog(title: String, message: String, canRetry: Boolean) {
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setNegativeButton("Close") { dialog, _ ->
+                dialog.dismiss()
+            }
+        
+        if (canRetry) {
+            builder.setPositiveButton("Retry") { _, _ ->
+                loadMedicalRecords()
+            }
+        }
+        
+        builder.show()
     }
 
     private fun updateUI() {

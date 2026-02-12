@@ -69,7 +69,8 @@ data class PersonalInfo(
     val village: String = "",
     val district: String = "",
     val state: String = "",
-    val pinCode: String = ""
+    val pinCode: String = "",
+    val abhaNumber: String = "" // ABHA (Ayushman Bharat Health Account) Number
 ) {
     /**
      * Validates personal information
@@ -111,6 +112,11 @@ data class PersonalInfo(
         
         if (pinCode.isNotBlank() && !pinCode.matches(Regex("^[0-9]{6}$"))) {
             errors.add("PIN code must be 6 digits")
+        }
+        
+        // Validate ABHA number format (XX-XXXX-XXXX-XXXX)
+        if (abhaNumber.isNotBlank() && !abhaNumber.matches(Regex("^[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}$"))) {
+            errors.add("ABHA number must be in format XX-XXXX-XXXX-XXXX")
         }
         
         return ValidationResult(errors.isEmpty(), errors)

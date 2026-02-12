@@ -72,6 +72,23 @@ class PatientDetailsActivity : AppCompatActivity() {
         householdButton.layoutParams = buttonParams
         mainLayout.addView(householdButton)
         
+        // Add Edit Profile button
+        val editProfileButton = Button(this).apply {
+            text = "Edit Patient Profile"
+            textSize = 16f
+            setPadding(24, 24, 24, 24)
+            setOnClickListener {
+                openEditProfile()
+            }
+        }
+        val editButtonParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        editButtonParams.topMargin = 16
+        editProfileButton.layoutParams = editButtonParams
+        mainLayout.addView(editProfileButton)
+        
         setContentView(mainLayout)
         
         // Load patient data to get household address
@@ -99,6 +116,12 @@ class PatientDetailsActivity : AppCompatActivity() {
         val intent = Intent(this, HouseholdVitalsActivity::class.java)
         intent.putExtra("patient_id", patientId)
         intent.putExtra("household_address", householdAddress)
+        startActivity(intent)
+    }
+    
+    private fun openEditProfile() {
+        val intent = Intent(this, EditVillagerProfileActivity::class.java)
+        intent.putExtra("villager_id", patientId)
         startActivity(intent)
     }
 

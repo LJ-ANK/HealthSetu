@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -13,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.healthsetu.models.*
 import com.example.healthsetu.services.HealthCardService
 import com.example.healthsetu.services.Result
+import com.example.healthsetu.components.HelpDialogFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.Timestamp

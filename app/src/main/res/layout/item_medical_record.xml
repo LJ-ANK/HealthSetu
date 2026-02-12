@@ -30,7 +30,8 @@
                 android:layout_weight="1"
                 android:textStyle="bold"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="17sp"
+                android:letterSpacing="0.01"
                 tools:text="Feb 12, 2026" />
 
             <com.google.android.material.chip.Chip
@@ -51,10 +52,11 @@
             android:id="@+id/recordDiagnosis"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:textStyle="bold"
             android:textColor="@color/text_primary"
-            android:textSize="18sp"
+            android:textSize="19sp"
+            android:lineSpacingMultiplier="1.2"
             tools:text="Viral Fever" />
 
         <LinearLayout
@@ -74,10 +76,10 @@
                 android:id="@+id/doctorName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 tools:text="Dr. Rajesh Kumar" />
 
             <ImageView
